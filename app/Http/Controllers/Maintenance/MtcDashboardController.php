@@ -1183,18 +1183,46 @@ class MtcDashboardController extends Controller
     }
 
     /**
-     * Compute MTTR: waktu mulai dan waktu selesai lalu di-average
+     * Helper hitung durasi perbaikan aktual satu record korektif (dalam jam)
+     * Tidak mengecualikan mesin ber-backup (digunakan untuk MTTR & MTBF).
      */
-    private function getMttrData(array $breakdownData, float $downtimeHours): array
+    private function computeRecordRepairHours($rec): float
     {
-        $breakdowns = $breakdownData['kpi_breakdowns'];
+        if (!empty($rec->waktu_mulai) && !empty($rec->waktu_selesai)) {
+            $tDate = $rec->tanggal ? Carbon::parse($rec->tanggal)->format('Y-m-d') : date('Y-m-d');
+            $tDateEnd = !empty($rec->tanggal_selesai) ? Carbon::parse($rec->tanggal_selesai)->format('Y-m-d') : $tDate;
+            $startT = Carbon::parse($tDate . ' ' . $rec->waktu_mulai);
+            $endT = Carbon::parse($tDateEnd . ' ' . $rec->waktu_selesai);
+            if ($endT->lessThan($startT)) {
+                $endT->addDay();
+            }
+            return max(0.1, $startT->diffInMinutes($endT) / 60);
+        }
+
+        return 1.5; // fallback estimasi jika waktu tidak diisi
+    }
+
+    /**
+     * Compute MTTR: rata-rata durasi perbaikan (waktu mulai s/d waktu selesai)
+     * Catatan: Semua korektif tetap dihitung termasuk mesin yang memiliki backup unit
+     * (pengecualian backup hanya berlaku untuk Downtime Lost).
+     */
+    private function getMttrData(array $breakdownData, float $downtimeHours = 0.0): array
+    {
+        $kpiRecords = $breakdownData['kpi_records'] ?? collect([]);
+        $breakdowns = $kpiRecords->count();
         if ($breakdowns <= 0) {
             return [
                 'value' => 0.0,
             ];
         }
 
-        $mttr = round($downtimeHours / $breakdowns, 1);
+        $totalRepairHours = 0.0;
+        foreach ($kpiRecords as $rec) {
+            $totalRepairHours += $this->computeRecordRepairHours($rec);
+        }
+
+        $mttr = round($totalRepairHours / $breakdowns, 1);
         return [
             'value' => (float) max(0.1, $mttr),
         ];
@@ -2018,16 +2046,14 @@ class MtcDashboardController extends Controller
             });
 
             $breakdownCount = $wRecords->count();
-            // Ambil jam downtime yang sudah mengecualikan unit backup
-            $downtimeHours = isset($downtimeData['chart']['hours_series'][$idx]) 
-                ? (float) $downtimeData['chart']['hours_series'][$idx] 
-                : 0.0;
 
             if ($breakdownCount > 0) {
-                if ($downtimeHours <= 0) {
-                    $downtimeHours = round($breakdownCount * 1.5, 1);
+                // MTTR menghitung durasi perbaikan aktual seluruh unit korektif (tidak mengecualikan unit backup)
+                $repairHours = 0.0;
+                foreach ($wRecords as $rec) {
+                    $repairHours += $this->computeRecordRepairHours($rec);
                 }
-                $weekMttr = round($downtimeHours / $breakdownCount, 1);
+                $weekMttr = round($repairHours / $breakdownCount, 1);
                 $weekMtbf = round($this->computeAverageMtbf($wRecords, $baseHours), 0);
             } else {
                 $weekMttr = 0.0;
@@ -2061,21 +2087,11 @@ class MtcDashboardController extends Controller
             });
             $cFreq = $cRecords->count();
             if ($cFreq > 0) {
-                $cDtHours = 0;
+                $cRepairHours = 0.0;
                 foreach ($cRecords as $rec) {
-                    $mInfo = $this->resolveMachineInfo($rec);
-                    if (!empty($mInfo['has_backup'])) {
-                        continue;
-                    }
-                    if (!empty($rec->waktu_mulai) && !empty($rec->waktu_selesai)) {
-                        $startT = Carbon::parse($rec->waktu_mulai);
-                        $endT = Carbon::parse($rec->waktu_selesai);
-                        $cDtHours += max(0.1, $startT->diffInMinutes($endT) / 60);
-                    } else {
-                        $cDtHours += 1.5;
-                    }
+                    $cRepairHours += $this->computeRecordRepairHours($rec);
                 }
-                $cMttr = round($cDtHours / $cFreq, 1);
+                $cMttr = round($cRepairHours / $cFreq, 1);
                 $cMtbf = round($this->computeAverageMtbf($cRecords, $baseHours), 0);
                 $corrByJenis[$key] = [
                     'mttr' => $cMttr,
