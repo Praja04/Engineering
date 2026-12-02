@@ -21,7 +21,7 @@
 
      <tr>
          <th width="150">Tanggal</th>
-         <td>: {{ $main->tanggal ?? '-' }}</td>
+         <td>: {{ $main->tanggal ? $main->tanggal->translatedFormat('d M Y') : '-' }}</td>
      </tr>
      <tr>
          <th>Waktu Mulai</th>
