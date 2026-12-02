@@ -106,9 +106,13 @@
 
                     {{-- FILTER --}}
                     <div class="row g-3 mb-4">
-                        <div class="col-md-3">
-                            <label class="form-label">Tanggal</label>
-                            <input type="date" class="form-control" id="filterDate">
+                        <div class="col-md-2">
+                            <label class="form-label">Tanggal Mulai</label>
+                            <input type="date" class="form-control" id="filterStartDate">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Tanggal Selesai</label>
+                            <input type="date" class="form-control" id="filterEndDate">
                         </div>
                         <div class="col-md-3">
                             <label class="form-label">Area</label>
@@ -118,14 +122,11 @@
                             <label class="form-label">Departemen</label>
                             <input type="text" class="form-control" id="filterDepartmen">
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-2">
                             <label class="form-label d-block">&nbsp;</label>
-                            <div class="d-flex gap-2 text-nowrap">
-                                <button type="button" class="btn btn-outline-primary w-100" id="btnApply">
-                                    <i class="mdi mdi-filter me-2"></i> Terapkan</button>
-                                <button type="button" class="btn btn-outline-secondary w-100" id="btnReset">
-                                    <i class="mdi mdi-restart"></i> Reset</button>
-                            </div>
+                            <button type="button" class="btn btn-outline-secondary w-100" id="btnReset">
+                                <i class="mdi mdi-restart"></i> Reset
+                            </button>
                         </div>
                     </div>
 
@@ -613,7 +614,8 @@
                 `);
 
                 const filters = {
-                    date: $('#filterDate').val() || null,
+                    start_date: $('#filterStartDate').val() || null,
+                    end_date: $('#filterEndDate').val() || null,
                     area: $('#filterArea').val() || null,
                     departemen: $('#filterDepartmen').val() || null,
                     start: start,
@@ -759,11 +761,31 @@
                 }
             });
 
-            // Apply/reset filter
-            $('#btnApply').on('click', () => loadTableData(1));
+            // Auto filter on change
+            let filterTimer = null;
+            $('#filterStartDate').on('change', function() {
+                const startVal = $(this).val();
+                $('#filterEndDate').attr('min', startVal || null);
+                loadTableData(1);
+            });
+            $('#filterEndDate').on('change', function() {
+                const endVal = $(this).val();
+                $('#filterStartDate').attr('max', endVal || null);
+                loadTableData(1);
+            });
+            $('#filterArea, #filterDepartmen').on('input', function() {
+                clearTimeout(filterTimer);
+                filterTimer = setTimeout(() => loadTableData(1), 350);
+            }).on('change', function() {
+                clearTimeout(filterTimer);
+                loadTableData(1);
+            });
 
             $('#btnReset').on('click', () => {
-                $('#filterDate, #filterArea, #filterDepartmen').val('');
+                clearTimeout(filterTimer);
+                $('#filterStartDate').val('').removeAttr('max');
+                $('#filterEndDate').val('').removeAttr('min');
+                $('#filterArea, #filterDepartmen').val('');
                 loadTableData(1);
             });
 
