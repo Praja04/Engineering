@@ -1417,15 +1417,29 @@
                 });
             });
 
-            // Download handler for maintenance data
+            // Download handler for maintenance data (PDF / Excel)
             $(document).on('click', '.btn-print', function() {
                 const id = $(this).data('id');
-                // The 'jenis_mtc' for this specific view is 'Motor Pump'
                 const jenisMtc = 'Sipil';
-                const downloadUrl = `/mtc/download-data/${jenisMtc}/` + id;
 
-                // Trigger the download
-                window.open(downloadUrl, '_blank');
+                Swal.fire({
+                    title: 'Pilih Format Download',
+                    text: 'Pilih PDF untuk dokumen read-only yang tidak dapat diubah.',
+                    icon: 'question',
+                    showDenyButton: true,
+                    showCancelButton: true,
+                    confirmButtonText: '<i class="mdi mdi-file-pdf-box me-1"></i> Download PDF',
+                    denyButtonText: '<i class="mdi mdi-file-excel-box me-1"></i> Download Excel',
+                    cancelButtonText: 'Batal',
+                    confirmButtonColor: '#dc3545',
+                    denyButtonColor: '#198754',
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        window.open(`/mtc/download-data/${encodeURIComponent(jenisMtc)}/${id}?format=pdf`, '_blank');
+                    } else if (result.isDenied) {
+                        window.open(`/mtc/download-data/${encodeURIComponent(jenisMtc)}/${id}?format=excel`, '_blank');
+                    }
+                });
             });
         });
     </script>

@@ -636,20 +636,20 @@
 
             $('.status-radio').on('change', function() {
                 const $row = $(this).closest('.item-row');
-                // const isOk = $row.find('input[value="1"]').is(':checked');
+                const isOk = $row.find('input[value="1"]').is(':checked');
                 const isNg = $row.find('input[value="0"]').is(':checked');
                 const $ket = $row.find('.keterangan-wrapper input');
 
-                // if (isOk || isNg) {
-                //     $row.find('.status-label-default').addClass('d-none');
-                // }
-
                 if (isNg) {
-                    $row.addClass('not-ok');
+                    $row.addClass('not-ok').removeClass('is-ok');
                     $row.find('.keterangan-wrapper').removeClass('d-none');
-                    $ket.attr('required', true);
+                    $ket.attr('required', true).attr('placeholder', 'Wajib diisi jika Tidak OK');
+                } else if (isOk) {
+                    $row.removeClass('not-ok').addClass('is-ok');
+                    $row.find('.keterangan-wrapper').removeClass('d-none');
+                    $ket.removeClass('is-invalid').removeAttr('required').attr('placeholder', 'Keterangan tambahan (opsional)');
                 } else {
-                    $row.removeClass('not-ok');
+                    $row.removeClass('not-ok is-ok');
                     $row.find('.keterangan-wrapper').addClass('d-none');
                     $ket.val('').removeClass('is-invalid').removeAttr('required');
                 }
@@ -682,7 +682,7 @@
                         $row.find('input[type="number"]').val('');
                         $row.find('.keterangan-wrapper').addClass('d-none');
                         $row.find('input[type="text"]').val('').removeAttr('required');
-                        $row.removeClass('not-ok');
+                        $row.removeClass('not-ok is-ok');
                     }
                 });
             }
@@ -692,11 +692,12 @@
 
                 $('.item-row:visible').each(function() {
                     const $row = $(this);
+                    const isOk = $row.find('input[value="1"]').is(':checked');
                     const isNg = $row.find('input[value="0"]').is(':checked');
-                    if (!isNg) return;
+                    if (!isOk && !isNg) return;
 
                     const label = $row.find('label.form-label').data('label');
-                    const keterangan = $row.find('input[name^="keterangan_"]').val().trim();
+                    const keterangan = ($row.find('input[name^="keterangan_"]').val() || '').trim();
 
                     if (keterangan) {
                         details.push(`${label}: ${keterangan}`);
@@ -855,7 +856,7 @@
                 $('input[name="tanggal_selesai"]').val('').removeAttr('required');
                 // Reset UI checklist
                 $('.keterangan-wrapper').addClass('d-none');
-                $('.item-row').removeClass('not-ok');
+                $('.item-row').removeClass('not-ok is-ok');
                 $('.is-invalid').removeClass('is-invalid');
 
                 $('#materialTable tbody').empty();
