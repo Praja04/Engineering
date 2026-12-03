@@ -17,7 +17,19 @@ class MtcMasterMesinController extends Controller
 
     public function index()
     {
-        return view('maintenance.master.master_mesin');
+        $jenis_mtc = MtcMasterMesinModel::whereNotNull('jenis_mtc')
+            ->where('jenis_mtc', '!=', '')
+            ->distinct()
+            ->orderBy('jenis_mtc', 'asc')
+            ->pluck('jenis_mtc');
+
+        $dept = MtcMasterMesinModel::whereNotNull('dept')
+            ->where('dept', '!=', '')
+            ->distinct()
+            ->orderBy('dept', 'asc')
+            ->pluck('dept');
+
+        return view('maintenance.master.master_mesin', compact('jenis_mtc', 'dept'));
     }
 
     // ── CRUD ─────────────────────────────────────────────────────────────────

@@ -980,18 +980,15 @@
                             </div>
                             <select class="filter-select" id="filterJenis">
                                 <option value="">Semua Jenis</option>
-                                <option value="Diesel Engine">Diesel Engine</option>
-                                <option value="Electric Engine">Electric Engine</option>
-                                <option value="Refrigerasi">Refrigerasi</option>
-                                <option value="Sipil">Sipil</option>
-                                <option value="Utility">Utility</option>
-                                <option value="Motor Pompa">Motor Pump</option>
-                                <option value="Electrical">Electrical</option>
-                                <option value="Battery">Battery</option>
-                                <option value="Electric P2H">Electric P2H</option>
-                                <option value="Diesel P2H">Diesel P2H</option>
-                                <option value="Genset P2H">Genset P2H</option>
-                                <option value="Lainnya">Lainnya</option>
+                                @foreach ($jenis_mtc as $jenis)
+                                    <option value="{{ $jenis }}">{{ $jenis }}</option>
+                                @endforeach
+                            </select>
+                            <select class="filter-select" id="filterDept">
+                                <option value="">Semua Dept</option>
+                                @foreach ($dept as $dpt)
+                                    <option value="{{ $dpt }}">{{ $dpt }}</option>
+                                @endforeach
                             </select>
                             <select class="filter-select" id="filterAktif">
                                 <option value="">Semua Status</option>
@@ -1101,8 +1098,17 @@
                                     </div>
                                     <div class="form-group-c">
                                         <label class="form-label-c">Departemen</label>
-                                        <input type="text" class="form-control-c" id="dept"
-                                            placeholder="Contoh: Produksi">
+                                        <select class="form-control-c" id="dept" required>
+                                            <option value="">— Pilih Dept —</option>
+                                            <option value="ENG">ENG</option>
+                                            <option value="WRH">WRH</option>
+                                            <option value="PRD">PRD</option>
+                                            <option value="HRGA">HRGA</option>
+                                            <option value="QC">QC</option>
+                                            <option value="XPE">XPE</option>
+                                        </select>
+                                        {{-- <input type="text" class="form-control-c" id="dept"
+                                            placeholder="Contoh: Produksi"> --}}
                                     </div>
                                 </div>
 
@@ -1127,11 +1133,13 @@
                                     <div class="form-group-c" id="groupBackupNotes" style="display:none">
                                         <label class="form-label-c">Pilih Mesin Backup / Cadangan (Bisa > 1 Unit) <span
                                                 class="req">*</span></label>
-                                        <select class="form-control-c" id="backup_mesin_ids" multiple="multiple" style="width: 100%;">
+                                        <select class="form-control-c" id="backup_mesin_ids" multiple="multiple"
+                                            style="width: 100%;">
                                         </select>
                                         <input type="hidden" id="backup_notes">
                                         <div style="font-size: 11px; color: #059669; margin-top: 5px;">
-                                            <i class="mdi mdi-sync"></i> <strong>Multi-Backup 2 Arah:</strong> Semua mesin yang
+                                            <i class="mdi mdi-sync"></i> <strong>Multi-Backup 2 Arah:</strong> Semua mesin
+                                            yang
                                             dipilih otomatis saling terhubung sebagai unit cadangan.
                                         </div>
                                     </div>
@@ -1324,6 +1332,7 @@
             function applyFilter() {
                 const q = $('#searchInput').val().toLowerCase().trim();
                 const jenis = $('#filterJenis').val();
+                const dept = $('#filterDept').val();
                 const aktif = $('#filterAktif').val();
                 const backup = $('#filterBackup').val();
 
@@ -1331,9 +1340,10 @@
                     const matchQ = !q || [d.nama_mesin, d.lokasi, d.dept, d.kode_mesin, d.backup_notes]
                         .some(v => (v ?? '').toLowerCase().includes(q));
                     const matchJ = !jenis || d.jenis_mtc === jenis;
+                    const matchD = !dept || (d.dept ?? '') === dept;
                     const matchA = aktif === '' || String(d.aktif ? 1 : 0) === aktif;
                     const matchB = backup === '' || String(d.has_backup ? 1 : 0) === backup;
-                    return matchQ && matchJ && matchA && matchB;
+                    return matchQ && matchJ && matchD && matchA && matchB;
                 });
 
                 page = 1;
@@ -1376,12 +1386,13 @@
                             </div>
                         `;
                     } else if (item.backup_notes) {
-                        backupDetailHtml = `<div class="text-muted small mt-1 font-monospace" style="font-size:11px;">${item.backup_notes}</div>`;
+                        backupDetailHtml =
+                            `<div class="text-muted small mt-1 font-monospace" style="font-size:11px;">${item.backup_notes}</div>`;
                     }
 
-                    const backupCountText = item.backup_mesin_list && item.backup_mesin_list.length > 1
-                        ? `Ada Backup (${item.backup_mesin_list.length})`
-                        : 'Ada Backup';
+                    const backupCountText = item.backup_mesin_list && item.backup_mesin_list.length > 1 ?
+                        `Ada Backup (${item.backup_mesin_list.length})` :
+                        'Ada Backup';
 
                     const hasBackupBadge = item.has_backup ?
                         `<span class="badge bg-success"><i class="mdi mdi-shield-check me-1"></i>${backupCountText}</span>${backupDetailHtml}` :
@@ -1450,7 +1461,7 @@
                 clearTimeout(searchTimer);
                 searchTimer = setTimeout(applyFilter, 280);
             });
-            $('#filterJenis, #filterAktif, #filterBackup').on('change', applyFilter);
+            $('#filterJenis, #filterDept, #filterAktif, #filterBackup').on('change', applyFilter);
 
             /* ── Backup Select2 Searchable Dropdown (Multi-Select) ──────────────── */
             function initBackupSelect2(currentId = null, selectedBackupIds = []) {
@@ -1541,9 +1552,9 @@
                 $('#kode_mesin').val(d.kode_mesin ?? '');
                 $('#has_backup').val(d.has_backup ? '1' : '0');
 
-                const bIds = (d.backup_mesin_ids && d.backup_mesin_ids.length)
-                    ? d.backup_mesin_ids
-                    : (d.backup_mesin_id ? [d.backup_mesin_id] : []);
+                const bIds = (d.backup_mesin_ids && d.backup_mesin_ids.length) ?
+                    d.backup_mesin_ids :
+                    (d.backup_mesin_id ? [d.backup_mesin_id] : []);
 
                 initBackupSelect2(d.id, bIds);
                 if (d.has_backup) {
