@@ -27,12 +27,21 @@
                         </a>
                     </li>
                 @endcan
-                @can('permission', 'mtc_machine_ledger_dashboard')
+                @can('permission', 'mtc_breakdown_dashboard')
                     <li class="nav-item">
-                        <a href="{{ route('mtc.dashboard.material') }}"
-                            class="nav-link {{ request()->routeIs('mtc.dashboard.material') ? 'active' : '' }}"
-                            data-key="t-machine-ledger">
-                            <i class="mdi mdi-file-cog-outline me-2"></i> Machine Ledger
+                        <a href="{{ route('mtc.dashboard.breakdown-performance') }}"
+                            class="nav-link {{ request()->routeIs('mtc.dashboard.breakdown-performance', 'mtc.dashboard.material') ? 'active' : '' }}"
+                            data-key="t-breakdown-performance">
+                            <i class="mdi mdi-chart-timeline-variant me-2"></i> Breakdown Performance
+                        </a>
+                    </li>
+                @endcan
+                @can('permission', 'mtc_result_dashboard')
+                    <li class="nav-item">
+                        <a href="{{ route('mtc.dashboard.maintenance-result') }}"
+                            class="nav-link {{ request()->routeIs('mtc.dashboard.maintenance-result') ? 'active' : '' }}"
+                            data-key="t-maintenance-result">
+                            <i class="mdi mdi-clipboard-check-multiple-outline me-2"></i> Maintenance Result
                         </a>
                     </li>
                 @endcan

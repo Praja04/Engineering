@@ -18,6 +18,7 @@ use App\Http\Controllers\Maintenance\MtcMainController;
 use App\Http\Controllers\Maintenance\MtcMasterMesinController;
 use App\Http\Controllers\Maintenance\MtcMasterMaterialController;
 use App\Http\Controllers\Maintenance\MtcMasterChecklistController;
+use App\Http\Controllers\Maintenance\MtcAnalyticsDashboardController;
 use App\Http\Controllers\Maintenance\MtcMaterialDashboardController;
 use App\Http\Controllers\Maintenance\MtcDashboardController;
 use App\Http\Controllers\Maintenance\MtcP2hController;
@@ -193,7 +194,15 @@ Route::middleware(['auth'])->group(function () {
                 });
 
                 Route::middleware('permission:mtc_machine_ledger_dashboard')->group(function () {
-                    Route::get('/material', [MtcMaterialDashboardController::class, 'index'])->name('mtc.dashboard.material');
+                    // 2 Redesigned Dashboards (Breakdown Performance & Maintenance Result)
+                    Route::get('/breakdown-performance', [MtcAnalyticsDashboardController::class, 'breakdownPerformanceIndex'])->name('mtc.dashboard.breakdown-performance');
+                    Route::get('/breakdown-performance/data', [MtcAnalyticsDashboardController::class, 'getBreakdownPerformanceData'])->name('mtc.dashboard.breakdown-performance.data');
+
+                    Route::get('/maintenance-result', [MtcAnalyticsDashboardController::class, 'maintenanceResultIndex'])->name('mtc.dashboard.maintenance-result');
+                    Route::get('/maintenance-result/data', [MtcAnalyticsDashboardController::class, 'getMaintenanceResultData'])->name('mtc.dashboard.maintenance-result.data');
+
+                    // Legacy Machine Ledger routes kept for compatibility
+                    Route::get('/material', [MtcAnalyticsDashboardController::class, 'breakdownPerformanceIndex'])->name('mtc.dashboard.material');
                     Route::get('/material/charts', [MtcMaterialDashboardController::class, 'getDashboardCharts'])->name('mtc.dashboard.material.charts');
                     Route::get('/material/ledger', [MtcMaterialDashboardController::class, 'getMachineLedger'])->name('mtc.dashboard.material.ledger');
                     Route::get('/material/machine-details', [MtcMaterialDashboardController::class, 'getMachineDetails'])->name('mtc.dashboard.material.machine-details');
