@@ -26,6 +26,11 @@ $bagian = trim(Auth::user()->bagian ?? '');
                     <i class="ri-pulse-line me-2"></i> OEE Mesin Retail
                 </a>
             </li>
+            <li class="nav-item">
+                <a href="{{ route('dashboard.downtime.hmi') }}" class="nav-link" data-key="t-analytics">
+                    <i class="ri-alarm-warning-line me-2"></i> Retail Machine Monitor
+                </a>
+            </li>
         </ul>
     </div>
 </li>
