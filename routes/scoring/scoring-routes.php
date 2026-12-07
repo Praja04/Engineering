@@ -9,6 +9,7 @@ use App\Http\Controllers\ScoringMesin\StandardStateController;
 use App\Http\Controllers\ScoringMesin\MachineScoringController;
 use App\Http\Controllers\ScoringMesin\MachineProcessController;
 use App\Http\Controllers\ScoringMesin\DashboardController;
+use App\Http\Controllers\ScoringMesin\HmiDowntimeMonitorController;
 ////////// Scoring Mesin Routes ///////////
 
 Route::prefix('dashboard')->name('dashboard.')->middleware(['auth'])->group(function () {
@@ -16,6 +17,11 @@ Route::prefix('dashboard')->name('dashboard.')->middleware(['auth'])->group(func
     Route::get('/mesin/downtime', [DashboardController::class, 'dashboard_downtime_all'])->name('downtimemesin');
     Route::get('/mesin/downtime/all', [DashboardController::class, 'dashboard_downtime_all'])->name('downtimemesin.all');
     Route::get('/mesin/downtime/detail/{machine?}', [DashboardController::class, 'dashboard_downtime_detail'])->name('downtimemesin.detail');
+
+    // HMI Realtime Downtime Monitor (D1 - D20, Style v14)
+    Route::get('/mesin/downtime-hmi', [HmiDowntimeMonitorController::class, 'index'])->name('downtime.hmi');
+    Route::get('/mesin/downtime-hmi/live', [HmiDowntimeMonitorController::class, 'liveStatus'])->name('downtime.hmi.live');
+    Route::get('/mesin/downtime-hmi/history/{machine}', [HmiDowntimeMonitorController::class, 'machineHistory'])->name('downtime.hmi.history');
 });
 
 Route::prefix('scoring-mesin')->name('scoring-mesin.')->group(function () {
