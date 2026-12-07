@@ -55,7 +55,7 @@ class MtcMaterialDashboardController extends Controller
         // Simplified 2 options for Paket Filter: Maintenance & Korektif
         $paketList = ['Maintenance', 'Korektif'];
 
-        return view('dashboard.maintenance.material', compact('jenisMtcList', 'paketList'));
+        return view('dashboard.maintenance.machine_ledger', compact('jenisMtcList', 'paketList'));
     }
 
     /**
@@ -265,8 +265,8 @@ class MtcMaterialDashboardController extends Controller
         $forkliftMainsQuery = MtcMainModel::whereBetween('tanggal', [$startDate, $endDate])
             ->where(function ($q) {
                 $q->whereIn('jenis_mtc', ['Electric Engine', 'Diesel Engine'])
-                  ->orWhereHas('electricEngine')
-                  ->orWhereHas('dieselEngine');
+                    ->orWhereHas('electricEngine')
+                    ->orWhereHas('dieselEngine');
             })
             ->where(function ($q) {
                 $q->whereHas('penggantianMaterial', function ($p) {

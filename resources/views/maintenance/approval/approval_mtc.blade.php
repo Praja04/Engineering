@@ -61,9 +61,17 @@
                                         <td>{{ $i + 1 }}</td>
                                         <td>{{ Str::title(str_replace('_', ' ', $approval->main->jenis_mtc)) }}</td>
                                         <td>
-                                            <div>{{ $approval->main->tanggal ?? '-' }}</div>
+                                            <div>{{ $approval->main->tanggal ? $approval->main->tanggal->translatedFormat('d M Y') : '-' }}</div>
                                             <small class="text-muted">
-                                                {{ $approval->main->waktu ?? '' }}
+                                                @if ($approval->main->waktu_mulai && $approval->main->waktu_selesai)
+                                                    {{ substr($approval->main->waktu_mulai, 0, 5) }} - {{ substr($approval->main->waktu_selesai, 0, 5) }}
+                                                @elseif ($approval->main->waktu_mulai)
+                                                    {{ substr($approval->main->waktu_mulai, 0, 5) }}
+                                                @elseif ($approval->main->created_at)
+                                                    {{ $approval->main->created_at->format('H:i') }}
+                                                @else
+                                                    -
+                                                @endif
                                             </small>
                                         </td>
                                         <td>{{ $approval->main->createdBy->username ?? '-' }}</td>
@@ -73,7 +81,7 @@
                                         <td class="text-center">
                                             <button class="btn btn-sm btn-info btn-detail"
                                                 data-main-id="{{ $approval->mtc_main_id }}">
-                                                <i class="mdi mdi-eye"></i> Reveiew
+                                                <i class="mdi mdi-eye"></i> Review
                                             </button>
 
                                             <button class="btn btn-sm btn-success btn-approve"

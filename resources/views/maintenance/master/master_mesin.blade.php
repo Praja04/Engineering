@@ -980,23 +980,25 @@
                             </div>
                             <select class="filter-select" id="filterJenis">
                                 <option value="">Semua Jenis</option>
-                                <option value="Diesel Engine">Diesel Engine</option>
-                                <option value="Electric Engine">Electric Engine</option>
-                                <option value="Refrigerasi">Refrigerasi</option>
-                                <option value="Sipil">Sipil</option>
-                                <option value="Utility">Utility</option>
-                                <option value="Motor Pompa">Motor Pump</option>
-                                <option value="Electrical">Electrical</option>
-                                <option value="Battery">Battery</option>
-                                <option value="Electric P2H">Electric P2H</option>
-                                <option value="Diesel P2H">Diesel P2H</option>
-                                <option value="Genset P2H">Genset P2H</option>
-                                <option value="Lainnya">Lainnya</option>
+                                @foreach ($jenis_mtc as $jenis)
+                                    <option value="{{ $jenis }}">{{ $jenis }}</option>
+                                @endforeach
+                            </select>
+                            <select class="filter-select" id="filterDept">
+                                <option value="">Semua Dept</option>
+                                @foreach ($dept as $dpt)
+                                    <option value="{{ $dpt }}">{{ $dpt }}</option>
+                                @endforeach
                             </select>
                             <select class="filter-select" id="filterAktif">
                                 <option value="">Semua Status</option>
                                 <option value="1">Aktif</option>
                                 <option value="0">Non-Aktif</option>
+                            </select>
+                            <select class="filter-select" id="filterBackup">
+                                <option value="">Semua Backup</option>
+                                <option value="1">Ada Backup</option>
+                                <option value="0">Tanpa Backup</option>
                             </select>
                         </div>
                         <div class="toolbar-right">
@@ -1014,6 +1016,7 @@
                                     <th>Lokasi</th>
                                     <th>Dept</th>
                                     <th>Kode Mesin</th>
+                                    <th>Backup Unit</th>
                                     <th>Frekuensi</th>
                                     <th>Status</th>
                                     <th>Dibuat</th>
@@ -1022,7 +1025,7 @@
                             </thead>
                             <tbody id="tableBody">
                                 <tr>
-                                    <td colspan="10">
+                                    <td colspan="11">
                                         <div class="table-empty">
                                             <i class="mdi mdi-loading spin"></i>
                                             <div>Memuat data…</div>
@@ -1095,8 +1098,17 @@
                                     </div>
                                     <div class="form-group-c">
                                         <label class="form-label-c">Departemen</label>
-                                        <input type="text" class="form-control-c" id="dept"
-                                            placeholder="Contoh: Produksi">
+                                        <select class="form-control-c" id="dept" required>
+                                            <option value="">— Pilih Dept —</option>
+                                            <option value="ENG">ENG</option>
+                                            <option value="WRH">WRH</option>
+                                            <option value="PRD">PRD</option>
+                                            <option value="HRGA">HRGA</option>
+                                            <option value="QC">QC</option>
+                                            <option value="XPE">XPE</option>
+                                        </select>
+                                        {{-- <input type="text" class="form-control-c" id="dept"
+                                            placeholder="Contoh: Produksi"> --}}
                                     </div>
                                 </div>
 
@@ -1104,6 +1116,33 @@
                                     <label class="form-label-c">Kode Mesin</label>
                                     <input type="text" class="form-control-c" id="kode_mesin"
                                         placeholder="Contoh: MES-001">
+                                </div>
+
+                                <div class="form-row">
+                                    <div class="form-group-c">
+                                        <label class="form-label-c">Status Backup Unit</label>
+                                        <select class="form-control-c" id="has_backup">
+                                            <option value="0">Tanpa Backup (Single Unit)</option>
+                                            <option value="1">Ada Backup Unit</option>
+                                        </select>
+                                        <div style="font-size: 11px; color: var(--ink-muted); margin-top: 4px;">
+                                            <i class="mdi mdi-information-outline"></i> Jika Ada Backup, perbaikan korektif
+                                            mesin ini <strong>tidak dihitung sebagai Downtime Lost</strong>.
+                                        </div>
+                                    </div>
+                                    <div class="form-group-c" id="groupBackupNotes" style="display:none">
+                                        <label class="form-label-c">Pilih Mesin Backup / Cadangan (Bisa > 1 Unit) <span
+                                                class="req">*</span></label>
+                                        <select class="form-control-c" id="backup_mesin_ids" multiple="multiple"
+                                            style="width: 100%;">
+                                        </select>
+                                        <input type="hidden" id="backup_notes">
+                                        <div style="font-size: 11px; color: #059669; margin-top: 5px;">
+                                            <i class="mdi mdi-sync"></i> <strong>Multi-Backup 2 Arah:</strong> Semua mesin
+                                            yang
+                                            dipilih otomatis saling terhubung sebagai unit cadangan.
+                                        </div>
+                                    </div>
                                 </div>
 
                                 <div class="form-group-c">
@@ -1293,14 +1332,18 @@
             function applyFilter() {
                 const q = $('#searchInput').val().toLowerCase().trim();
                 const jenis = $('#filterJenis').val();
+                const dept = $('#filterDept').val();
                 const aktif = $('#filterAktif').val();
+                const backup = $('#filterBackup').val();
 
                 filtered = allData.filter(d => {
-                    const matchQ = !q || [d.nama_mesin, d.lokasi, d.dept, d.kode_mesin]
+                    const matchQ = !q || [d.nama_mesin, d.lokasi, d.dept, d.kode_mesin, d.backup_notes]
                         .some(v => (v ?? '').toLowerCase().includes(q));
                     const matchJ = !jenis || d.jenis_mtc === jenis;
+                    const matchD = !dept || (d.dept ?? '') === dept;
                     const matchA = aktif === '' || String(d.aktif ? 1 : 0) === aktif;
-                    return matchQ && matchJ && matchA;
+                    const matchB = backup === '' || String(d.has_backup ? 1 : 0) === backup;
+                    return matchQ && matchJ && matchD && matchA && matchB;
                 });
 
                 page = 1;
@@ -1317,7 +1360,7 @@
                 if (!paged.length) {
                     $('#tableBody').html(`
                         <tr>
-                            <td colspan="10">
+                            <td colspan="11">
                                 <div class="table-empty">
                                     <i class="mdi mdi-magnify" style="font-size:28px; color:var(--ink-muted)"></i>
                                     <div style="margin-top:8px; font-size:13px; color:var(--ink-muted)">
@@ -1333,7 +1376,28 @@
                 }
 
                 let html = '';
+
                 paged.forEach((item, i) => {
+                    let backupDetailHtml = '';
+                    if (item.backup_mesin_list && item.backup_mesin_list.length > 0) {
+                        backupDetailHtml = `
+                            <div class="d-flex flex-wrap gap-1 mt-1">
+                                ${item.backup_mesin_list.map(b => `<span class="badge bg-dark border border-secondary text-info font-monospace" style="font-size:10.5px;" title="${b.nama_mesin}">${b.kode_mesin || b.nama_mesin}</span>`).join('')}
+                            </div>
+                        `;
+                    } else if (item.backup_notes) {
+                        backupDetailHtml =
+                            `<div class="text-muted small mt-1 font-monospace" style="font-size:11px;">${item.backup_notes}</div>`;
+                    }
+
+                    const backupCountText = item.backup_mesin_list && item.backup_mesin_list.length > 1 ?
+                        `Ada Backup (${item.backup_mesin_list.length})` :
+                        'Ada Backup';
+
+                    const hasBackupBadge = item.has_backup ?
+                        `<span class="badge bg-success"><i class="mdi mdi-shield-check me-1"></i>${backupCountText}</span>${backupDetailHtml}` :
+                        `<span class="badge bg-secondary">Tanpa Backup</span>`;
+
                     html += `
                         <tr>
                             <td style="color:var(--ink-muted);font-size:12px">${start + i + 1}</td>
@@ -1342,6 +1406,9 @@
                             <td>${item.lokasi ?? '—'}</td>
                             <td>${item.dept ?? '<span style="color:var(--ink-muted)">—</span>'}</td>
                             <td style="font-family:monospace;font-size:12px">${item.kode_mesin ?? '—'}</td>
+                            <td>
+                                ${hasBackupBadge}
+                            </td>
                             <td>${item.frekuensi_list && item.frekuensi_list.length
                                 ? item.frekuensi_list.map(f => `<span class="badge-frek">${f.label ?? (f.interval + ' ' + f.satuan)}</span>`).join('')
                                 : '<span style="color:var(--ink-muted)">—</span>'
@@ -1394,7 +1461,58 @@
                 clearTimeout(searchTimer);
                 searchTimer = setTimeout(applyFilter, 280);
             });
-            $('#filterJenis, #filterAktif').on('change', applyFilter);
+            $('#filterJenis, #filterDept, #filterAktif, #filterBackup').on('change', applyFilter);
+
+            /* ── Backup Select2 Searchable Dropdown (Multi-Select) ──────────────── */
+            function initBackupSelect2(currentId = null, selectedBackupIds = []) {
+                const $sel = $('#backup_mesin_ids');
+                $sel.empty();
+
+                const selIds = (Array.isArray(selectedBackupIds) ? selectedBackupIds : [selectedBackupIds])
+                    .filter(x => x !== null && x !== undefined && x !== '')
+                    .map(x => String(x));
+
+                // Urutkan mesin berdasarkan nama
+                const sorted = [...allData].sort((a, b) => (a.nama_mesin || '').localeCompare(b.nama_mesin || ''));
+                sorted.forEach(m => {
+                    // Jangan tampilkan mesin itu sendiri sebagai opsi backup dirinya
+                    if (currentId && String(m.id) === String(currentId)) return;
+                    const code = m.kode_mesin ? `[${m.kode_mesin}] ` : '';
+                    const loc = m.lokasi ? ` (${m.lokasi})` : '';
+                    const label = `${code}${m.nama_mesin}${loc}`;
+                    const isSelected = selIds.includes(String(m.id));
+                    $sel.append(new Option(label, m.id, false, isSelected));
+                });
+
+                $sel.val(selIds);
+
+                if (!$sel.hasClass('select2-hidden-accessible')) {
+                    $sel.select2({
+                        theme: 'bootstrap-5',
+                        dropdownParent: $('#modalMesin'),
+                        placeholder: '— Cari & Pilih Satu atau Lebih Mesin Backup —',
+                        allowClear: true,
+                        width: '100%',
+                        closeOnSelect: false
+                    });
+                } else {
+                    $sel.trigger('change.select2');
+                }
+            }
+
+            /* Toggle backup select */
+            $('#has_backup').on('change', function() {
+                if ($(this).val() === '1') {
+                    $('#groupBackupNotes').slideDown(150, function() {
+                        const curId = $('#mesinId').val();
+                        initBackupSelect2(curId, $('#backup_mesin_ids').val() || []);
+                    });
+                } else {
+                    $('#groupBackupNotes').slideUp(150);
+                    $('#backup_mesin_ids').val([]).trigger('change.select2');
+                    $('#backup_notes').val('');
+                }
+            });
 
             /* ── Pagination click ────────────────────────────────────────────────────── */
             $(document).on('click', '.page-btn:not([disabled]):not(.active)', function() {
@@ -1412,6 +1530,11 @@
                 $('#modalMesinTitle').text('Tambah Mesin');
                 $('#groupAktif').hide();
                 $('#aktif').prop('checked', true);
+                $('#has_backup').val('0');
+                initBackupSelect2(null, []);
+                $('#backup_mesin_ids').val([]).trigger('change.select2');
+                $('#backup_notes').val('');
+                $('#groupBackupNotes').hide();
                 $('input[name="frekuensi[]"]').prop('checked', false);
                 $('#modalMesin').modal('show');
             });
@@ -1427,6 +1550,20 @@
                 $('#lokasi').val(d.lokasi);
                 $('#dept').val(d.dept ?? '');
                 $('#kode_mesin').val(d.kode_mesin ?? '');
+                $('#has_backup').val(d.has_backup ? '1' : '0');
+
+                const bIds = (d.backup_mesin_ids && d.backup_mesin_ids.length) ?
+                    d.backup_mesin_ids :
+                    (d.backup_mesin_id ? [d.backup_mesin_id] : []);
+
+                initBackupSelect2(d.id, bIds);
+                if (d.has_backup) {
+                    $('#groupBackupNotes').show();
+                    $('#backup_mesin_ids').val(bIds.map(String)).trigger('change.select2');
+                } else {
+                    $('#groupBackupNotes').hide();
+                }
+                $('#backup_notes').val(d.backup_notes ?? '');
                 $('#aktif').prop('checked', !!d.aktif);
                 $('#aktifLabel').text(d.aktif ? 'Aktif' : 'Non-Aktif');
                 $('#groupAktif').show();
@@ -1455,6 +1592,12 @@
                 const isUpdate = !!id;
                 const url = isUpdate ? R.update(id) : R.store;
 
+                const hasBackupVal = $('#has_backup').val();
+                let backupMesinIdsVal = [];
+                if (hasBackupVal === '1') {
+                    backupMesinIdsVal = $('#backup_mesin_ids').val() || [];
+                }
+
                 const payload = {
                     _token: R.csrf,
                     _method: 'POST',
@@ -1463,6 +1606,10 @@
                     lokasi: $('#lokasi').val(),
                     dept: $('#dept').val() || null,
                     kode_mesin: $('#kode_mesin').val() || null,
+                    has_backup: hasBackupVal,
+                    backup_mesin_ids: backupMesinIdsVal,
+                    backup_mesin_id: backupMesinIdsVal.length ? backupMesinIdsVal[0] : null,
+                    backup_notes: $('#backup_notes').val() || null,
                     'frekuensi[]': $('input[name="frekuensi[]"]:checked').map(function() {
                         return this.value;
                     }).get(),

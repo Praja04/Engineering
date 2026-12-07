@@ -68,13 +68,13 @@
 
                     {{-- FILTER --}}
                     <div class="row g-3 mb-4">
-                        {{-- <div class="col-md-3">
-                            <label class="form-label">Start Date</label>
-                            <input type="date" class="form-control" id="filterStart">
-                        </div> --}}
-                        <div class="col-md-3">
-                            <label class="form-label">Tanggal</label>
-                            <input type="date" class="form-control" id="filterDate">
+                        <div class="col-md-2">
+                            <label class="form-label">Tanggal Mulai</label>
+                            <input type="date" class="form-control" id="filterStartDate">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Tanggal Selesai</label>
+                            <input type="date" class="form-control" id="filterEndDate">
                         </div>
                         <div class="col-md-3">
                             <label class="form-label">Tipe baterai</label>
@@ -83,16 +83,12 @@
                         <div class="col-md-3">
                             <label class="form-label">Cari no unit atau no seri</label>
                             <input type="text" class="form-control" id="filterUnit">
-
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-2">
                             <label class="form-label d-block">&nbsp;</label>
-                            <div class="d-flex gap-2 text-nowrap">
-                                {{-- <button type="button" class="btn btn-outline-primary w-100" id="btnApply">
-                                    <i class="mdi mdi-filter me-2"></i> Terapkan</button> --}}
-                                <button type="button" class="btn btn-outline-secondary w-100" id="btnReset">
-                                    <i class="mdi mdi-restart"></i> Reset</button>
-                            </div>
+                            <button type="button" class="btn btn-outline-secondary w-100" id="btnReset">
+                                <i class="mdi mdi-restart"></i> Reset
+                            </button>
                         </div>
                     </div>
 
@@ -375,7 +371,8 @@
                 `);
 
                 const filters = {
-                    date: $('#filterDate').val() || null,
+                    start_date: $('#filterStartDate').val() || null,
+                    end_date: $('#filterEndDate').val() || null,
                     tipe_baterai: $('#filterTipeBaterai').val() || null,
                     unit: $('#filterUnit').val() || null,
                     start: start,
@@ -1022,14 +1019,30 @@
             // Trigger SETELAH plotting keterangan
             $('.form-select').trigger('change');
 
-            $('#filterDate, #filterTipeBaterai, #filterUnit').on('change keyup', function() {
+            let filterTimer = null;
+            $('#filterStartDate').on('change', function() {
+                const startVal = $(this).val();
+                $('#filterEndDate').attr('min', startVal || null);
+                loadTableData(1);
+            });
+            $('#filterEndDate').on('change', function() {
+                const endVal = $(this).val();
+                $('#filterStartDate').attr('max', endVal || null);
+                loadTableData(1);
+            });
+            $('#filterTipeBaterai, #filterUnit').on('input', function() {
+                clearTimeout(filterTimer);
+                filterTimer = setTimeout(() => loadTableData(1), 350);
+            }).on('change', function() {
+                clearTimeout(filterTimer);
                 loadTableData(1);
             });
 
-            $('#btnApply').on('click', () => loadTableData(1));
-
             $('#btnReset').on('click', () => {
-                $('#filterDate, #filterUnit, #filterTipeBaterai').val('');
+                clearTimeout(filterTimer);
+                $('#filterStartDate').val('').removeAttr('max');
+                $('#filterEndDate').val('').removeAttr('min');
+                $('#filterUnit, #filterTipeBaterai').val('');
                 loadTableData(1);
             });
 
@@ -1171,15 +1184,29 @@
                 });
             });
 
-            // Download handler for maintenance data
+            // Download handler for maintenance data (PDF / Excel)
             $(document).on('click', '.btn-print', function() {
                 const id = $(this).data('id');
-                // The 'jenis_mtc' for this specific view is 'Motor Pump'
                 const jenisMtc = 'Battery';
-                const downloadUrl = `/mtc/download-data/${jenisMtc}/` + id;
 
-                // Trigger the download
-                window.open(downloadUrl, '_blank');
+                Swal.fire({
+                    title: 'Pilih Format Download',
+                    text: 'Pilih PDF untuk dokumen read-only yang tidak dapat diubah.',
+                    icon: 'question',
+                    showDenyButton: true,
+                    showCancelButton: true,
+                    confirmButtonText: '<i class="mdi mdi-file-pdf-box me-1"></i> Download PDF',
+                    denyButtonText: '<i class="mdi mdi-file-excel-box me-1"></i> Download Excel',
+                    cancelButtonText: 'Batal',
+                    confirmButtonColor: '#dc3545',
+                    denyButtonColor: '#198754',
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        window.open(`/mtc/download-data/${encodeURIComponent(jenisMtc)}/${id}?format=pdf`, '_blank');
+                    } else if (result.isDenied) {
+                        window.open(`/mtc/download-data/${encodeURIComponent(jenisMtc)}/${id}?format=excel`, '_blank');
+                    }
+                });
             });
         });
     </script>

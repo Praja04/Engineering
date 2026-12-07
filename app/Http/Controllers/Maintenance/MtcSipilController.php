@@ -205,8 +205,15 @@ class MtcSipilController extends Controller
                 'checklistResults.checklist.group',
             ]);
 
-        // 🔍 filter tanggal
-        if ($request->filled('date')) {
+        // 🔍 filter tanggal (range / single date)
+        if ($request->filled('start_date') && $request->filled('end_date')) {
+            $query->whereDate('tanggal', '>=', $request->start_date)
+                ->whereDate('tanggal', '<=', $request->end_date);
+        } elseif ($request->filled('start_date')) {
+            $query->whereDate('tanggal', '>=', $request->start_date);
+        } elseif ($request->filled('end_date')) {
+            $query->whereDate('tanggal', '<=', $request->end_date);
+        } elseif ($request->filled('date')) {
             $query->whereDate('tanggal', $request->date);
         }
 

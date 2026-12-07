@@ -11,6 +11,7 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use App\Services\Maintenance\MaintenancePdfService;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Worksheet\Drawing;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -89,6 +90,11 @@ class MtcMainController extends Controller
     public function downloadMaintenanceData(Request $request, $jenis_mtc, $id)
     {
         try {
+            $format = strtolower((string) $request->query('format', 'excel'));
+            if ($format === 'pdf') {
+                return app(MaintenancePdfService::class)->download($jenis_mtc, $id);
+            }
+
             switch ($jenis_mtc) {
                 case 'Motor Pompa':
                     return $this->exportMotorPump($id);

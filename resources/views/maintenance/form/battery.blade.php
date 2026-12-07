@@ -530,7 +530,7 @@
                 if (!$noteContainer.length) {
                     $noteContainer = $(`
                         <div class="note-container mt-2 d-none">
-                            <label class="form-label text-danger small">Keterangan kenapa Tidak OK</label>
+                            <label class="form-label note-label small mb-1">Keterangan</label>
                             <input type="text" class="form-control form-control-sm note-input"
                                 name="${$(this).attr('name')}_note">
                         </div>
@@ -540,25 +540,29 @@
 
                 const $checked = $container.find('input.status-radio:checked');
                 const $label = $container.find('.status-label-default');
+                const $noteLabel = $noteContainer.find('.note-label');
+                const $noteInput = $noteContainer.find('.note-input');
 
                 if (!$checked.length) {
                     $noteContainer.addClass('d-none');
-                    $noteContainer.find('input').val('');
+                    $noteInput.val('').removeClass('is-invalid').removeAttr('required');
                     $label.text('Belum dicek').removeClass('text-success text-danger').addClass('fst-italic text-muted');
                     return;
                 }
 
                 const isNG = $checked.val() === '0' || $checked.val() === 'Tidak OK';
-                $noteContainer.toggleClass('d-none', !isNG);
-                if (!isNG) {
-                    $noteContainer.find('input').val('');
-                }
+                const isOK = $checked.val() === '1' || $checked.val() === 'OK';
 
-                // Update label status juga (untuk visual)
-                if ($checked.val() === '1' || $checked.val() === 'OK') {
-                    $label.text('OK').removeClass('text-danger fst-italic text-muted').addClass('text-success');
-                } else if ($checked.val() === '0' || $checked.val() === 'Tidak OK') {
+                if (isNG) {
+                    $noteContainer.removeClass('d-none');
+                    $noteLabel.text('Keterangan kenapa Tidak OK').removeClass('text-muted').addClass('text-danger');
+                    $noteInput.attr('placeholder', 'Wajib diisi jika Tidak OK').attr('required', true);
                     $label.text('Tidak OK').removeClass('text-success fst-italic text-muted').addClass('text-danger');
+                } else if (isOK) {
+                    $noteContainer.removeClass('d-none');
+                    $noteLabel.text('Keterangan tambahan (opsional)').removeClass('text-danger').addClass('text-muted');
+                    $noteInput.attr('placeholder', 'Keterangan tambahan (opsional)').removeClass('is-invalid').removeAttr('required');
+                    $label.text('OK').removeClass('text-danger fst-italic text-muted').addClass('text-success');
                 }
             });
 
@@ -594,10 +598,14 @@
                 $('.item-card').each(function() {
                     const $item = $(this);
 
-                    // Cek apakah field ini NG (0 atau Tidak OK)
-                    const $ngRadio = $item.find(
-                        '.status-radio[value="0"]:checked, .status-radio[value="Tidak OK"]:checked');
-                    if (!$ngRadio.length) return;
+                    const $checkedRadio = $item.find('.status-radio:checked');
+                    if (!$checkedRadio.length) return;
+
+                    const isNG = $checkedRadio.val() === '0' || $checkedRadio.val() === 'Tidak OK';
+                    const rawNote = ($item.find('.note-input').val() || '').trim();
+
+                    // Jika OK dan keterangan kosong (opsional), tidak perlu ditambahkan
+                    if (!isNG && !rawNote) return;
 
                     // Label field
                     const label = $item.find('label.form-label.fw-semibold').text().trim();
@@ -607,8 +615,7 @@
                     const cellNumber = cellCard.length ? cellCard.find('input[name$="[cell]"]').val() :
                         null;
 
-                    // Ambil catatan NG
-                    const note = $item.find('.note-input').val()?.trim() || '(tidak ada keterangan)';
+                    const note = rawNote || '(tidak ada keterangan)';
 
                     if (cellNumber) {
                         notOkList.push(`${label} ${cellNumber}: ${note}`);

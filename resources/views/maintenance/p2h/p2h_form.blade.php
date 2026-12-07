@@ -276,7 +276,7 @@
                 }
             });
 
-            // Toggle keterangan input when NOK is checked
+            // Toggle keterangan input when OK (optional) or NOK (required) is checked
             $(document).on('change', '.radio-checklist', function() {
                 const val = $(this).val();
                 const $row = $(this).closest('.item-row');
@@ -284,13 +284,17 @@
                 const $input = $wrapper.find('input');
 
                 if (val === '0') {
-                    $row.addClass('not-ok');
+                    $row.addClass('not-ok').removeClass('is-ok');
                     $wrapper.removeClass('d-none');
-                    $input.attr('required', true);
+                    $input.attr('required', true).attr('placeholder', 'Wajib diisi jika Tidak OK');
+                } else if (val === '1') {
+                    $row.removeClass('not-ok').addClass('is-ok');
+                    $wrapper.removeClass('d-none');
+                    $input.removeClass('is-invalid').removeAttr('required').attr('placeholder', 'Keterangan tambahan (opsional)');
                 } else {
-                    $row.removeClass('not-ok');
+                    $row.removeClass('not-ok is-ok');
                     $wrapper.addClass('d-none');
-                    $input.val('').removeAttr('required');
+                    $input.val('').removeClass('is-invalid').removeAttr('required');
                 }
             });
 
@@ -348,15 +352,17 @@
                 pendingFormData.append('staff_id', selectedStaff);
                 pendingFormData.append('user_id', selectedUser);
 
-                // Collect NOK details
-                let nokList = [];
-                $('.item-row.not-ok').each(function() {
+                // Collect NOK & optional OK details
+                let ketList = [];
+                $('.item-row.not-ok, .item-row.is-ok').each(function() {
                     const name = $(this).find('.fw-semibold').text().trim();
-                    const ket = $(this).find('.keterangan-wrapper input').val().trim();
-                    nokList.push(`${name}: ${ket}`);
+                    const ket = ($(this).find('.keterangan-wrapper input').val() || '').trim();
+                    if (ket) {
+                        ketList.push(`${name}: ${ket}`);
+                    }
                 });
-                if (nokList.length > 0) {
-                    pendingFormData.append('keterangan', nokList.join(' | '));
+                if (ketList.length > 0) {
+                    pendingFormData.append('keterangan', ketList.join(' | '));
                 }
 
                 $('#modalApprover').modal('hide');
@@ -413,7 +419,7 @@
                         $('#form-mtc-p2h')[0].reset();
                         $('.radio-checklist').data('waschecked', false);
                         $('.radio-checklist[value=""]').prop('checked', true).data('waschecked', true);
-                        $('.item-row').removeClass('not-ok');
+                        $('.item-row').removeClass('not-ok is-ok');
                         $('.keterangan-wrapper').addClass('d-none').find('input').val('');
                     }
                 });
