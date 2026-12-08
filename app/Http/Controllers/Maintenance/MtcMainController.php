@@ -1315,119 +1315,164 @@ class MtcMainController extends Controller
 
         $data = MtcMainModel::where('jenis_mtc', 'Sipil')
             ->where('id', $id)
-            ->with('sipil', 'kebutuhanMaterial', 'penggantianMaterial', 'approvals')
+            ->with('sipil', 'checklistResults.checklist', 'kebutuhanMaterial', 'penggantianMaterial', 'approvals.approver')
             ->orderBy('tanggal', 'desc')
             ->get();
 
-        $fieldRowMap = [
-            'plumbing' => 8,
-            'plafon' => 9,
-            'lantai' => 10,
-            'dinding' => 11,
-            'jendela' => 12,
-            'pintu' => 13,
-            'rooling_fast_door' => 14,
+        // Mapping row sesuai template sipil.xlsx terbaru (FRM/EUT/01/009/019-01)
+        $rowSpecMap = [
+            8  => ['keys' => ['plafon'], 'labels' => ['plafon']],
+            9  => ['keys' => ['lantai'], 'labels' => ['lantai']],
+            10 => ['keys' => ['dinding'], 'labels' => ['dinding']],
+            11 => ['keys' => ['jendela'], 'labels' => ['jendela']],
+            12 => ['keys' => ['pintu'], 'labels' => ['pintu']],
+            13 => ['keys' => ['platform_struktur', 'platform', 'struktur'], 'labels' => ['platformstruktur', 'platform']],
+            14 => ['keys' => ['stop_kontak_saklar', 'stop_kontak', 'saklar'], 'labels' => ['stopkontaksaklar', 'stopkontak']],
+            15 => ['keys' => ['lampu', 'pencahayaan'], 'labels' => ['lampu']],
+            16 => ['keys' => ['plumbing'], 'labels' => ['plumbing']],
+            17 => ['keys' => ['keran_shower_wastafel', 'keran_shower_dan_wastafel', 'keran'], 'labels' => ['keranshowerdanwastafel', 'keranshowerwastafel', 'keran']],
+            18 => ['keys' => ['toilet_flush_valve', 'toilet_dan_flush_valve', 'toilet'], 'labels' => ['toiletdanflushvalve', 'toiletflushvalve', 'toilet']],
+            19 => ['keys' => ['exhaust_fan_wall_fan', 'exhaust_fan', 'wall_fan'], 'labels' => ['exhaustfanwallfan', 'exhaustfan']],
+            20 => ['keys' => ['furniture'], 'labels' => ['furniture']],
         ];
 
         foreach ($data as $main) {
             $inspection = $main->sipil;
-            if (!$inspection) continue;
+            $hasDynamic = $main->checklistResults && $main->checklistResults->isNotEmpty();
+            if (!$inspection && !$hasDynamic) continue;
 
-            // header (sekali isi aja, bukan per row)
-            $sheet->setCellValue('C3', $main->tanggal ? \Carbon\Carbon::parse($main->tanggal)->format('d-m-Y') : '-');
-            $sheet->setCellValue('C4', $main->waktu_mulai ?? '-');
-            $sheet->setCellValue('C5', $main->waktu_selesai ?? '-');
-            $sheet->setCellValue('G3', ': ' . $main->area ?? '-');
-            $sheet->setCellValue('G4', ': ' . $main->lokasi ?? '-');
-            $sheet->setCellValue('G5', ': ' . $main->departemen ?? '-');
-            $sheet->setCellValue('A16', 'Rekomendasi : ' . $main->rekomendasi);
-            $sheet->setCellValue('A34', 'Tindakan Korektif : ' . $main->korektif);
+            // Header (B3:E3, B4:E4, B5:E5 & H3:J3, H4:J4, H5:J5)
+            $sheet->setCellValue('B3', ': ' . ($main->tanggal ? \Carbon\Carbon::parse($main->tanggal)->format('d-m-Y') : '-'));
+            $sheet->setCellValue('B4', ': ' . ($main->waktu_mulai ?? '-'));
+            $sheet->setCellValue('B5', ': ' . ($main->waktu_selesai ?? '-'));
+            $sheet->setCellValue('H3', ': ' . ($main->area ?? '-'));
+            $sheet->setCellValue('H4', ': ' . ($main->lokasi ?? '-'));
+            $sheet->setCellValue('H5', ': ' . ($main->departemen ?? '-'));
+            $sheet->setCellValue('A21', 'Rekomendasi : ' . ($main->rekomendasi ?? ''));
+            $sheet->setCellValue('A31', 'Tindakan Korektif : ' . ($main->korektif ?? ''));
 
             $keteranganMap = [];
-
             if (!empty($main->keterangan)) {
                 $items = explode('|', $main->keterangan);
-
                 foreach ($items as $item) {
                     $parts = explode(':', $item, 2);
-
                     if (count($parts) == 2) {
-                        $key = trim($parts[0]);
-                        $val = trim($parts[1]);
-
-                        $keteranganMap[$key] = $val;
+                        $keteranganMap[trim($parts[0])] = trim($parts[1]);
                     }
                 }
             }
 
-            foreach ($fieldRowMap as $field => $row) {
-
-                $value = $inspection->{$field};
-
-                // Kosongkan dulu dua kolom biar aman
-                $sheet->setCellValue('D' . $row, '');
-                $sheet->setCellValue('E' . $row, '');
-
-                if ($value === true) {
-                    $sheet->setCellValue('D' . $row, '✓');
-                } elseif ($value === false) {
-                    $sheet->setCellValue('E' . $row, '✗');
+            // Index dynamic checklistResults by normalized field_key & label
+            $dynamicByKey = [];
+            $dynamicByLabel = [];
+            if ($hasDynamic) {
+                foreach ($main->checklistResults as $res) {
+                    if (!$res->checklist) continue;
+                    $fk = strtolower(trim((string) $res->checklist->field_key));
+                    $lbl = preg_replace('/[^a-z0-9]+/', '', strtolower((string) $res->checklist->label));
+                    if ($fk !== '') {
+                        $dynamicByKey[$fk] = $res;
+                    }
+                    if ($lbl !== '') {
+                        $dynamicByLabel[$lbl] = $res;
+                    }
                 }
-
-                $ket = $keteranganMap[$field] ?? '';
-                $sheet->setCellValue('F' . $row, $ket);
             }
 
-            // PENGGANTIAN SPAREPART
-            $sparepartRow = 19;
+            foreach ($rowSpecMap as $row => $spec) {
+                $sheet->setCellValue('E' . $row, '');
+                $sheet->setCellValue('F' . $row, '');
+                $sheet->setCellValue('G' . $row, '');
 
+                $value = null;
+                $ket = '';
+
+                // 1. Cek dynamic checklistResults terlebih dahulu
+                $matchedDynamic = null;
+                foreach ($spec['keys'] as $k) {
+                    if (isset($dynamicByKey[$k])) {
+                        $matchedDynamic = $dynamicByKey[$k];
+                        break;
+                    }
+                }
+                if (!$matchedDynamic) {
+                    foreach ($spec['labels'] as $lbl) {
+                        if (isset($dynamicByLabel[$lbl])) {
+                            $matchedDynamic = $dynamicByLabel[$lbl];
+                            break;
+                        }
+                    }
+                }
+
+                if ($matchedDynamic) {
+                    if ($matchedDynamic->status === 'ok') {
+                        $value = true;
+                    } elseif ($matchedDynamic->status === 'ng') {
+                        $value = false;
+                    }
+                    $ket = $matchedDynamic->keterangan ?? ($matchedDynamic->nilai ?? '');
+                } elseif ($inspection) {
+                    // 2. Fallback ke kolom legacy mtc_sipil_inspections
+                    foreach ($spec['keys'] as $k) {
+                        if (isset($inspection->{$k})) {
+                            $value = $inspection->{$k};
+                            $ket = $keteranganMap[$k] ?? '';
+                            break;
+                        }
+                    }
+                }
+
+                if ($value === true) {
+                    $sheet->setCellValue('E' . $row, '✓');
+                } elseif ($value === false) {
+                    $sheet->setCellValue('F' . $row, '✗');
+                }
+
+                $sheet->setCellValue('G' . $row, $ket);
+            }
+
+            // LIST PENGGANTIAN MATERIAL (Rows 24 - 30)
+            $sparepartRow = 24;
             if ($main->penggantianMaterial && $main->penggantianMaterial->count()) {
                 foreach ($main->penggantianMaterial as $item) {
-
+                    if ($sparepartRow > 30) break;
                     $sheet->setCellValue('A' . $sparepartRow, $item->mid ?? '');
                     $sheet->setCellValue('B' . $sparepartRow, $item->deskripsi ?? '');
-                    $sheet->setCellValue('d' . $sparepartRow, $item->qty ?? '');
-
+                    $sheet->setCellValue('D' . $sparepartRow, $item->qty ?? '');
                     $sparepartRow++;
                 }
             }
 
-            // KEBUTUHAN MATERIAL
-            $materialRow = 19;
-
+            // KEBUTUHAN MATERIAL AGENDA SELANJUTNYA (Rows 24 - 30)
+            $materialRow = 24;
             if ($main->kebutuhanMaterial && $main->kebutuhanMaterial->count()) {
                 foreach ($main->kebutuhanMaterial as $item) {
-
+                    if ($materialRow > 30) break;
                     $sheet->setCellValue('E' . $materialRow, $item->mid ?? '');
                     $sheet->setCellValue('G' . $materialRow, $item->deskripsi ?? '');
-                    $sheet->setCellValue('H' . $materialRow, $item->qty ?? '');
-                    $sheet->setCellValue('I' . $materialRow, $item->uom ?? '');
-
+                    $sheet->setCellValue('I' . $materialRow, $item->qty ?? '');
+                    $sheet->setCellValue('J' . $materialRow, $item->uom ?? '');
                     $materialRow++;
                 }
             }
 
-            // Sticker Approval
+            // Sticker Approval (H31:J32, H33:J34, H35:J36)
             if ($main->approvals && $main->approvals->count()) {
-
                 foreach ($main->approvals as $item) {
-
-                    // hanya kalau approved
                     if ($item->status !== 'approved') continue;
 
                     switch (strtolower($item->role)) {
-
                         case 'teknisi':
-                            $sheet->setCellValue('E34', 'Dibuat: ' . $item->approver?->username ?? '-');
-                            $this->insertApprovalSticker($sheet, 'H34');
+                            $sheet->setCellValue('E31', 'Dibuat : ' . ($item->approver?->username ?? '-'));
+                            $this->insertApprovalSticker($sheet, 'H31');
                             break;
 
                         case 'staff':
-                            $this->insertApprovalSticker($sheet, 'H36');
+                            $this->insertApprovalSticker($sheet, 'H33');
                             break;
 
                         case 'user':
-                            $this->insertApprovalSticker($sheet, 'H38');
+                            $this->insertApprovalSticker($sheet, 'H35');
                             break;
                     }
                 }

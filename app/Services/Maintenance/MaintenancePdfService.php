@@ -831,14 +831,15 @@ class MaintenancePdfService
                 ],
             ],
             'Sipil' => [
-                'Pemeriksaan Sipil' => [
-                    'plumbing'          => ['label' => 'Plumbing',          'standar' => 'Tidak ada kebocoran dan mampet saluran air pada pipa'],
-                    'plafon'            => ['label' => 'Plafon',            'standar' => 'Tidak berlubang, berjamur dan retakan pada plafon'],
-                    'lantai'            => ['label' => 'Lantai',            'standar' => 'Tidak berlubang, retak, gompal dan jamur pada lantai'],
-                    'dinding'           => ['label' => 'Dinding',           'standar' => 'Tidak ada dinding retak, gompal dan cat mengelupas/berjamur'],
-                    'jendela'           => ['label' => 'Jendela',           'standar' => 'Engsel berfungsi baik, tidak ada retakan kaca/cover dan tulangan tidak cacat'],
-                    'pintu'             => ['label' => 'Pintu',             'standar' => 'Engsel berfungsi baik, tidak ada retakan kaca/cover dan tulangan tidak cacat'],
-                    'rooling_fast_door' => ['label' => 'Rolling / Fast Door', 'standar' => 'Suara halus, rel terlubrikasi, naik dan turun normal'],
+                'Building' => [
+                    'plafon'  => ['label' => 'Plafon',  'standar' => 'Struktur dan finishing plafon kokoh, tidak retak, berlubang, melendut, atau mengalami kerusakan akibat kelembapan.'],
+                    'lantai'  => ['label' => 'Lantai',  'standar' => 'Permukaan rata, kokoh, tidak retak, gompal, terkelupas, atau mengalami kerusakan material.'],
+                    'dinding' => ['label' => 'Dinding', 'standar' => 'Struktur dinding utuh, tidak retak, gompal, lembap, serta finishing cat dalam kondisi baik.'],
+                    'jendela' => ['label' => 'Jendela', 'standar' => 'Kaca dan kusen utuh, tidak mengalami deformasi, serta engsel dan sistem pengunci berfungsi normal.'],
+                    'pintu'   => ['label' => 'Pintu',   'standar' => 'Kusen kokoh, tidak mengalami deformasi, serta engsel, handle, dan sistem pengunci berfungsi optimal.'],
+                ],
+                'Plumbing' => [
+                    'plumbing' => ['label' => 'Plumbing', 'standar' => 'Sistem perpipaan bebas kebocoran, korosi, dan penyumbatan, dengan tekanan serta debit aliran sesuai kebutuhan operasional.'],
                 ],
             ],
             default => [],
