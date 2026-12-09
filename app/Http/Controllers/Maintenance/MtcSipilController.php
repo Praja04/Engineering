@@ -146,12 +146,22 @@ class MtcSipilController extends Controller
                     'approver_id' => $mainRequest->staff_id,
                     'auto' => false,
                 ],
-                [
+            ];
+
+            if (!empty($mainRequest->staff_2_id)) {
+                $approvalFlows[] = [
                     'level' => 3,
-                    'role' => 'user',
-                    'approver_id' => $mainRequest->user_id,
+                    'role' => 'staff',
+                    'approver_id' => $mainRequest->staff_2_id,
                     'auto' => false,
-                ],
+                ];
+            }
+
+            $approvalFlows[] = [
+                'level' => !empty($mainRequest->staff_2_id) ? 4 : 3,
+                'role' => 'user',
+                'approver_id' => $mainRequest->user_id,
+                'auto' => false,
             ];
 
             $notificationSent = false;

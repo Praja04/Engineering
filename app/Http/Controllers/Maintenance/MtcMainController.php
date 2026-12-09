@@ -41,27 +41,27 @@ class MtcMainController extends Controller
         ]);
     }
 
+    private function getUsersByPermission(string $permissionName, array $columns = ['id', 'username'])
+    {
+        return User::where(function ($q) use ($permissionName) {
+            $q->whereHas('directPermissions', function ($p) use ($permissionName) {
+                $p->where('name', $permissionName);
+            })->orWhereHas('customRoles.permissions', function ($p) use ($permissionName) {
+                $p->where('name', $permissionName);
+            });
+        })
+            ->orderBy('username')
+            ->get($columns);
+    }
+
     public function getApprovers()
     {
-        $staff = User::where('departemen', 'engineering')
-            ->whereIn('jabatan', ['foreman', 'supervisor'])
-            ->where(function ($q) {
-                $q->where('bagian', 'Engineering Maintenance & Improvement')
-                    ->orWhere('bagian', 'Engineering');
-            })
-            ->get(['id', 'username']);
-
-        $user = User::where('departemen', 'engineering')
-            ->where('jabatan', 'supervisor')
-            ->where(function ($q) {
-                $q->where('bagian', 'Engineering Maintenance & Improvement')
-                    ->orWhere('bagian', 'Engineering');
-            })
-            ->get(['id', 'username', 'departemen']);
+        $staff = $this->getUsersByPermission('mtc_approval_staff', ['id', 'username']);
+        $user  = $this->getUsersByPermission('mtc_approval_supervisor', ['id', 'username', 'departemen']);
 
         return response()->json([
             'staff' => $staff,
-            'user'  => $user
+            'user'  => $user,
         ]);
     }
 
@@ -1458,21 +1458,25 @@ class MtcMainController extends Controller
 
             // Sticker Approval (H31:J32, H33:J34, H35:J36)
             if ($main->approvals && $main->approvals->count()) {
+                $staffApprovals = $main->approvals->filter(fn($a) => strtolower($a->role) === 'staff');
+                $allStaffApproved = $staffApprovals->isNotEmpty()
+                    && $staffApprovals->every(fn($a) => $a->status === 'approved');
+
+                if ($allStaffApproved) {
+                    $this->insertApprovalSticker($sheet, 'H33', 40, 40, 0);
+                }
+
                 foreach ($main->approvals as $item) {
                     if ($item->status !== 'approved') continue;
 
                     switch (strtolower($item->role)) {
                         case 'teknisi':
                             $sheet->setCellValue('E31', 'Dibuat : ' . ($item->approver?->username ?? '-'));
-                            $this->insertApprovalSticker($sheet, 'H31');
-                            break;
-
-                        case 'staff':
-                            $this->insertApprovalSticker($sheet, 'H33');
+                            $this->insertApprovalSticker($sheet, 'H31', 40, 40, 0);
                             break;
 
                         case 'user':
-                            $this->insertApprovalSticker($sheet, 'H35');
+                            $this->insertApprovalSticker($sheet, 'H35', 40, 40, 0);
                             break;
                     }
                 }

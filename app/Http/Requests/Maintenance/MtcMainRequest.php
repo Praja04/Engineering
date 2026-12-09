@@ -36,6 +36,7 @@ class MtcMainRequest extends FormRequest
             'running_hour' => ['nullable', 'numeric'],
 
             'staff_id' => ['nullable', 'string'],
+            'staff_2_id' => ['nullable', 'string'],
             'user_id' => ['nullable', 'string']
         ];
     }
