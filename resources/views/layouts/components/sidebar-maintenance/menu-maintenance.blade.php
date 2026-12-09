@@ -64,6 +64,13 @@
                                         <i class="mdi mdi-file-document"></i>Form Sipil</a>
                                 </li>
                             @endcan
+                            @can('permission', 'mtc_form_sipil_user')
+                                <li class="nav-item">
+                                    <a href="{{ route('mtc.sipil-user.index') }}"
+                                        class="nav-link {{ request()->routeIs('mtc.sipil-user.index') ? 'active' : '' }}">
+                                        <i class="mdi mdi-clipboard-check-outline"></i>Form Sipil (User)</a>
+                                </li>
+                            @endcan
                             @can('permission', 'mtc_form_battery')
                                 <li class="nav-item">
                                     <a href="{{ route('mtc.battery.index') }}"

@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Maintenance\MtcSipilController;
+use App\Http\Controllers\Maintenance\MtcSipilUserController;
 use App\Http\Controllers\Maintenance\MtcBatteryController;
 use App\Http\Controllers\Maintenance\MtcUtilityController;
 use App\Http\Controllers\Maintenance\MtcDieselP2hController;
@@ -24,6 +25,10 @@ Route::prefix('mtc')->group(function () {
     Route::get('/electric-engine/get-data', [MtcElectricEngineController::class, 'getData']);
     Route::get('/diesel-engine/get-data', [MtcDieselEngineController::class, 'getData']);
     Route::get('/sipil/get-data', [MtcSipilController::class, 'getData']);
+    Route::get('/sipil-user/config', [MtcSipilUserController::class, 'getConfig']);
+    Route::post('/sipil-user/store', [MtcSipilUserController::class, 'store']);
+    Route::get('/sipil-user/data', [MtcSipilUserController::class, 'getData']);
+    Route::get('/sipil-user/detail/{id}', [MtcSipilUserController::class, 'detail']);
     Route::get('/battery/get-data', [MtcBatteryController::class, 'getData']);
     Route::get('/electric-p2h/get-data', [MtcElectricP2hController::class, 'getData']);
     Route::get('/diesel-p2h/get-data', [MtcDieselP2hController::class, 'getData']);

@@ -42,9 +42,21 @@
      }
  @endphp
 
- <h5 class="mb-3">Mtc Sipil Inspection</h5>
+ <h5 class="mb-3">
+     {{ $main->jenis_mtc === 'Sipil User' ? 'Inspeksi Sipil (User Area)' : 'Mtc Sipil Inspection' }}
+ </h5>
 
  <table class="table table-sm table-borderless mb-4">
+     @if ($main->jenis_mtc === 'Sipil User')
+         <tr>
+             <th>Pelapor / Sumber</th>
+             <td>: {{ $main->submitted_by_name ?? ($main->createdBy?->username ?? '-') }}
+                 @if (!empty($main->source_app))
+                     <span class="badge bg-info-subtle text-info ms-1">{{ strtoupper($main->source_app) }}</span>
+                 @endif
+             </td>
+         </tr>
+     @endif
      <tr>
          <th>Tanggal</th>
          <td>: {{ $main->tanggal ? $main->tanggal->translatedFormat('d M Y') : '-' }}</td>
@@ -70,14 +82,21 @@
          <th>Area</th>
          <td>: {{ $main->area ?? '-' }}</td>
      </tr>
-     <tr>
-         <th>Korektif</th>
-         <td>: {{ $main->korektif ?? '-' }}</td>
-     </tr>
-     <tr>
-         <th>Rekomendasi</th>
-         <td>: {{ $main->rekomendasi ?? '-' }}</td>
-     </tr>
+     @if ($main->jenis_mtc === 'Sipil User')
+         <tr>
+             <th>Catatan</th>
+             <td>: {{ $main->catatan ?? '-' }}</td>
+         </tr>
+     @else
+         <tr>
+             <th>Korektif</th>
+             <td>: {{ $main->korektif ?? '-' }}</td>
+         </tr>
+         <tr>
+             <th>Rekomendasi</th>
+             <td>: {{ $main->rekomendasi ?? '-' }}</td>
+         </tr>
+     @endif
      <tr>
          <th>Keterangan NOK</th>
          <td>: {{ $main->keterangan ?? '-' }}</td>
@@ -111,56 +130,58 @@
      </table>
  @endif
 
- <h6 class="mt-4 mb-2">Kebutuhan Material</h6>
+ @if ($main->jenis_mtc !== 'Sipil User')
+     <h6 class="mt-4 mb-2">Kebutuhan Material</h6>
 
- @if ($main->kebutuhanMaterial->isEmpty())
-     <div class="text-muted fst-italic">
-         Tidak ada kebutuhan material
-     </div>
- @else
-     <table class="table table-sm table-bordered align-middle">
-         <thead class="table-light text-center">
-             <tr>
-                 <th width="120">MID</th>
-                 <th>Deskripsi</th>
-                 <th width="80">Qty</th>
-             </tr>
-         </thead>
-         <tbody>
-             @foreach ($main->kebutuhanMaterial as $material)
+     @if ($main->kebutuhanMaterial->isEmpty())
+         <div class="text-muted fst-italic">
+             Tidak ada kebutuhan material
+         </div>
+     @else
+         <table class="table table-sm table-bordered align-middle">
+             <thead class="table-light text-center">
                  <tr>
-                     <td class="text-center">{{ $material->mid }}</td>
-                     <td>{{ $material->deskripsi }}</td>
-                     <td class="text-center">{{ $material->qty }}</td>
+                     <th width="120">MID</th>
+                     <th>Deskripsi</th>
+                     <th width="80">Qty</th>
                  </tr>
-             @endforeach
-         </tbody>
-     </table>
- @endif
+             </thead>
+             <tbody>
+                 @foreach ($main->kebutuhanMaterial as $material)
+                     <tr>
+                         <td class="text-center">{{ $material->mid }}</td>
+                         <td>{{ $material->deskripsi }}</td>
+                         <td class="text-center">{{ $material->qty }}</td>
+                     </tr>
+                 @endforeach
+             </tbody>
+         </table>
+     @endif
 
- <h6 class="mt-4 mb-2">Penggantian Material</h6>
+     <h6 class="mt-4 mb-2">Penggantian Material</h6>
 
- @if ($main->penggantianMaterial->isEmpty())
-     <div class="text-muted fst-italic">
-         Tidak ada penggantian material
-     </div>
- @else
-     <table class="table table-sm table-bordered align-middle">
-         <thead class="table-light text-center">
-             <tr>
-                 <th width="120">MID</th>
-                 <th>Deskripsi</th>
-                 <th width="80">Qty</th>
-             </tr>
-         </thead>
-         <tbody>
-             @foreach ($main->penggantianMaterial as $replacement)
+     @if ($main->penggantianMaterial->isEmpty())
+         <div class="text-muted fst-italic">
+             Tidak ada penggantian material
+         </div>
+     @else
+         <table class="table table-sm table-bordered align-middle">
+             <thead class="table-light text-center">
                  <tr>
-                     <td class="text-center">{{ $replacement->mid }}</td>
-                     <td>{{ $replacement->deskripsi }}</td>
-                     <td class="text-center">{{ $replacement->qty }}</td>
+                     <th width="120">MID</th>
+                     <th>Deskripsi</th>
+                     <th width="80">Qty</th>
                  </tr>
-             @endforeach
-         </tbody>
-     </table>
+             </thead>
+             <tbody>
+                 @foreach ($main->penggantianMaterial as $replacement)
+                     <tr>
+                         <td class="text-center">{{ $replacement->mid }}</td>
+                         <td>{{ $replacement->deskripsi }}</td>
+                         <td class="text-center">{{ $replacement->qty }}</td>
+                     </tr>
+                 @endforeach
+             </tbody>
+         </table>
+     @endif
  @endif

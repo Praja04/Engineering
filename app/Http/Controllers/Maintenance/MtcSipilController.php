@@ -206,7 +206,6 @@ class MtcSipilController extends Controller
     public function getData(Request $request)
     {
         $query = MtcMainModel::query()
-            ->where('jenis_mtc', 'Sipil')
             ->with([
                 'createdBy:id,username',
                 'Sipil',
@@ -214,6 +213,12 @@ class MtcSipilController extends Controller
                 'penggantianMaterial',
                 'checklistResults.checklist.group',
             ]);
+
+        if ($request->filled('jenis_mtc') && in_array($request->jenis_mtc, ['Sipil', 'Sipil User'], true)) {
+            $query->where('jenis_mtc', $request->jenis_mtc);
+        } else {
+            $query->whereIn('jenis_mtc', ['Sipil', 'Sipil User']);
+        }
 
         // 🔍 filter tanggal (range / single date)
         if ($request->filled('start_date') && $request->filled('end_date')) {

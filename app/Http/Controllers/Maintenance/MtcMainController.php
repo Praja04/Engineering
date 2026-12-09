@@ -111,6 +111,7 @@ class MtcMainController extends Controller
                 case 'Battery':
                     return $this->exportBattery($id);
                 case 'Sipil':
+                case 'Sipil User':
                     return $this->exportSipil($id);
                 case 'Electric P2h':
                     return $this->exportElectricP2h($id);
@@ -1313,7 +1314,7 @@ class MtcMainController extends Controller
         $spreadsheet = IOFactory::load($path);
         $sheet = $spreadsheet->getActiveSheet();
 
-        $data = MtcMainModel::where('jenis_mtc', 'Sipil')
+        $data = MtcMainModel::whereIn('jenis_mtc', ['Sipil', 'Sipil User'])
             ->where('id', $id)
             ->with('sipil', 'checklistResults.checklist', 'kebutuhanMaterial', 'penggantianMaterial', 'approvals.approver')
             ->orderBy('tanggal', 'desc')
@@ -1326,13 +1327,13 @@ class MtcMainController extends Controller
             10 => ['keys' => ['dinding'], 'labels' => ['dinding']],
             11 => ['keys' => ['jendela'], 'labels' => ['jendela']],
             12 => ['keys' => ['pintu'], 'labels' => ['pintu']],
-            13 => ['keys' => ['platform_struktur', 'platform', 'struktur'], 'labels' => ['platformstruktur', 'platform']],
+            13 => ['keys' => ['platform_struktur', 'platform', 'struktur', 'rooling_fast_door'], 'labels' => ['platformstruktur', 'platform', 'roolingfastdoor']],
             14 => ['keys' => ['stop_kontak_saklar', 'stop_kontak', 'saklar'], 'labels' => ['stopkontaksaklar', 'stopkontak']],
             15 => ['keys' => ['lampu', 'pencahayaan'], 'labels' => ['lampu']],
             16 => ['keys' => ['plumbing'], 'labels' => ['plumbing']],
             17 => ['keys' => ['keran_shower_wastafel', 'keran_shower_dan_wastafel', 'keran'], 'labels' => ['keranshowerdanwastafel', 'keranshowerwastafel', 'keran']],
             18 => ['keys' => ['toilet_flush_valve', 'toilet_dan_flush_valve', 'toilet'], 'labels' => ['toiletdanflushvalve', 'toiletflushvalve', 'toilet']],
-            19 => ['keys' => ['exhaust_fan_wall_fan', 'exhaust_fan', 'wall_fan'], 'labels' => ['exhaustfanwallfan', 'exhaustfan']],
+            19 => ['keys' => ['exhaust_fan_wall_fan', 'exhaust_fan', 'wall_fan', 'wall_fan_kipas_angin'], 'labels' => ['exhaustfanwallfan', 'exhaustfan', 'wallfankipasangin']],
             20 => ['keys' => ['furniture'], 'labels' => ['furniture']],
         ];
 
@@ -1349,7 +1350,11 @@ class MtcMainController extends Controller
             $sheet->setCellValue('H4', ': ' . ($main->lokasi ?? '-'));
             $sheet->setCellValue('H5', ': ' . ($main->departemen ?? '-'));
             $sheet->setCellValue('A21', 'Rekomendasi : ' . ($main->rekomendasi ?? ''));
-            $sheet->setCellValue('A31', 'Tindakan Korektif : ' . ($main->korektif ?? ''));
+            if ($main->jenis_mtc === 'Sipil User') {
+                $sheet->setCellValue('A31', 'Catatan : ' . ($main->catatan ?? ''));
+            } else {
+                $sheet->setCellValue('A31', 'Tindakan Korektif : ' . ($main->korektif ?? ''));
+            }
 
             $keteranganMap = [];
             if (!empty($main->keterangan)) {
@@ -1458,12 +1463,19 @@ class MtcMainController extends Controller
 
             // Sticker Approval (H31:J32, H33:J34, H35:J36)
             if ($main->approvals && $main->approvals->count()) {
-                $staffApprovals = $main->approvals->filter(fn($a) => strtolower($a->role) === 'staff');
-                $allStaffApproved = $staffApprovals->isNotEmpty()
-                    && $staffApprovals->every(fn($a) => $a->status === 'approved');
+                $approvedStaff = $main->approvals
+                    ->filter(fn($a) => strtolower($a->role) === 'staff' && $a->status === 'approved')
+                    ->values();
 
-                if ($allStaffApproved) {
-                    $this->insertApprovalSticker($sheet, 'H33', 40, 40, 0);
+                if ($main->jenis_mtc === 'Sipil User') {
+                    if ($approvedStaff->isNotEmpty()) {
+                        $this->insertApprovalSticker($sheet, 'H33', 40, 40, 0);
+                    }
+                } else {
+                    foreach ($approvedStaff->take(2) as $idx => $staffApproval) {
+                        $offsetX = $idx === 0 ? 25 : 110;
+                        $this->insertApprovalSticker($sheet, 'H33', 40, $offsetX, 0);
+                    }
                 }
 
                 foreach ($main->approvals as $item) {
@@ -1476,6 +1488,15 @@ class MtcMainController extends Controller
                             break;
 
                         case 'user':
+                            if ($main->jenis_mtc === 'Sipil User') {
+                                $sheet->setCellValue('E31', 'Dibuat : ' . ($main->submitted_by_name ?? ($item->approver?->username ?? '-')));
+                                $this->insertApprovalSticker($sheet, 'H31', 40, 40, 0);
+                            } else {
+                                $this->insertApprovalSticker($sheet, 'H35', 40, 40, 0);
+                            }
+                            break;
+
+                        case 'supervisor':
                             $this->insertApprovalSticker($sheet, 'H35', 40, 40, 0);
                             break;
                     }

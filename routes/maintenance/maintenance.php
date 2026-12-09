@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Utility\KpiController;
 use App\Http\Controllers\Maintenance\MtcAgendaController;
 use App\Http\Controllers\Maintenance\MtcSipilController;
+use App\Http\Controllers\Maintenance\MtcSipilUserController;
 use App\Http\Controllers\Maintenance\MtcBatteryController;
 use App\Http\Controllers\Maintenance\MtcUtilityController;
 use App\Http\Controllers\Maintenance\MtcDieselP2hController;
@@ -54,6 +55,9 @@ Route::middleware(['auth'])->group(function () {
                 Route::prefix('sipil')->middleware('permission:mtc_form_sipil')->group(function () {
                     Route::get('/index', [MtcSipilController::class, 'index'])->name('mtc.sipil.index');
                     Route::post('/store', [MtcSipilController::class, 'store'])->name('mtc.sipil.store');
+                });
+                Route::prefix('sipil-user')->middleware('permission:mtc_form_sipil_user')->group(function () {
+                    Route::get('/index', [MtcSipilUserController::class, 'index'])->name('mtc.sipil-user.index');
                 });
                 Route::prefix('battery')->middleware('permission:mtc_form_battery')->group(function () {
                     Route::get('/index', [MtcBatteryController::class, 'index'])->name('mtc.battery.index');

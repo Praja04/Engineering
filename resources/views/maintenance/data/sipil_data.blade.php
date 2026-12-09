@@ -96,6 +96,11 @@
                         <div class="small-muted">List inspeksi + detail hasil pengecekan</div>
                     </div>
                     <div class="d-flex gap-2">
+                        @can('permission', 'mtc_form_sipil_user')
+                            <a href="{{ route('mtc.sipil-user.index') }}" class="btn btn-outline-info">
+                                + Input User Area
+                            </a>
+                        @endcan
                         <a href="{{ url('/mtc/form/sipil/index') }}" class="btn btn-primary">
                             + Input Baru
                         </a>
@@ -114,11 +119,19 @@
                             <label class="form-label">Tanggal Selesai</label>
                             <input type="date" class="form-control" id="filterEndDate">
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-2">
+                            <label class="form-label">Tipe Form</label>
+                            <select class="form-select" id="filterJenisMtc">
+                                <option value="">Semua Tipe</option>
+                                <option value="Sipil">Teknisi (Sipil)</option>
+                                <option value="Sipil User">User Area (Sipil User)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
                             <label class="form-label">Area</label>
                             <input type="text" class="form-control" id="filterArea">
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-2">
                             <label class="form-label">Departemen</label>
                             <input type="text" class="form-control" id="filterDepartmen">
                         </div>
@@ -136,6 +149,7 @@
                             <thead class="table-light">
                                 <tr>
                                     <th>No</th>
+                                    <th>Tipe</th>
                                     <th>Tanggal</th>
                                     <th>Waktu Mulai</th>
                                     <th>Waktu Selesai</th>
@@ -147,7 +161,7 @@
                             </thead>
                             <tbody id="tbodySipil">
                                 <tr>
-                                    <td colspan="8" class="text-center small-muted py-4">Memuat data...</td>
+                                    <td colspan="9" class="text-center small-muted py-4">Memuat data...</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -461,8 +475,21 @@
                         checklistContent = section('Sipil', sipil, row.sipil);
                     }
 
+                    const isUserSipil = row.jenis_mtc === 'Sipil User';
+                    const reporterName = row.submitted_by_name || row.created_by?.username || '-';
+                    const tipeBadge = isUserSipil
+                        ? `<span class="badge bg-info-subtle text-info">User Area</span>`
+                        : `<span class="badge bg-primary-subtle text-primary">Teknisi</span>`;
+                    const sourceBadge = (row.source_app && row.source_app !== 'engineering')
+                        ? ` <span class="badge bg-secondary-subtle text-secondary">${String(row.source_app).toUpperCase()}</span>`
+                        : '';
+
                     return `
                         <div class="detail-meta row g-3 mb-2">
+                            <div class="col-md-3">
+                                <div class="meta-label">Tipe Form</div>
+                                <div class="meta-value">${tipeBadge}${sourceBadge}</div>
+                            </div>
                             <div class="col-md-3">
                                 <div class="meta-label">Tanggal</div>
                                 <div class="meta-value">${row.tanggal ?? '-'}</div>
@@ -485,17 +512,23 @@
                             </div>
                             <div class="col-md-3">
                                 <div class="meta-label">Dibuat oleh</div>
-                                <div class="meta-value">${row.created_by.username ?? row.created_by.created_by ?? '-'}</div>
+                                <div class="meta-value">${reporterName}</div>
                             </div>
                         </div>
 
                         ${checklistContent}
 
                     <div class="row g-3 mt-2">
-                        <div class="col-md-4">
+                        <div class="col-md-${isUserSipil ? '6' : '4'}">
                             <div class="group-title">Keterangan</div>
                             <div>${row.keterangan ?? '-'}</div>
                         </div>
+                        ${isUserSipil ? `
+                        <div class="col-md-6">
+                            <div class="group-title">Catatan</div>
+                            <div>${row.catatan ?? '-'}</div>
+                        </div>
+                        ` : `
                         <div class="col-md-4">
                             <div class="group-title">Tindakan Korektif</div>
                             <div>${row.korektif ?? '-'}</div>
@@ -520,6 +553,7 @@
                                 : '<div>-</div>'
                             }
                         </div>
+                        `}
                     </div>
                 `;
             }
@@ -604,7 +638,7 @@
 
                 $('#tbodySipil').html(`
                     <tr>
-                        <td colspan="8" class="text-center py-4">
+                        <td colspan="9" class="text-center py-4">
                             <div class="spinner-border spinner-border-sm text-primary" role="status">
                                 <span class="visually-hidden">Loading...</span>
                             </div>
@@ -616,6 +650,7 @@
                 const filters = {
                     start_date: $('#filterStartDate').val() || null,
                     end_date: $('#filterEndDate').val() || null,
+                    jenis_mtc: $('#filterJenisMtc').val() || null,
                     area: $('#filterArea').val() || null,
                     departemen: $('#filterDepartmen').val() || null,
                     start: start,
@@ -634,7 +669,7 @@
                         if (currentRows.length === 0) {
                             $('#tbodySipil').html(`
                                 <tr>
-                                    <td colspan="8" class="text-center text-muted py-4">Tidak ada data ditemukan</td>
+                                    <td colspan="9" class="text-center text-muted py-4">Tidak ada data ditemukan</td>
                                 </tr>
                             `);
                             $('#paginationInfo').text('Menampilkan 0 sampai 0 dari 0 data');
@@ -645,19 +680,27 @@
                         let html = '';
                         currentRows.forEach((row, index) => {
                             const rowNum = start + index + 1;
+                            const isUserSipil = row.jenis_mtc === 'Sipil User';
+                            const tipeBadge = isUserSipil
+                                ? `<span class="badge bg-info-subtle text-info">User Area</span>`
+                                : `<span class="badge bg-primary-subtle text-primary">Teknisi</span>`;
+                            const sourceTag = (row.source_app && row.source_app !== 'engineering')
+                                ? `<div><small class="text-muted">${String(row.source_app).toUpperCase()}</small></div>`
+                                : '';
                             const showBtn =
                                 `<button class="btn btn-sm btn-primary btn-detail me-1" data-id="${row.id}" title="Detail"><i class="mdi mdi-eye"></i></button>`;
-                            const editDisabled = row.status === 'rejected';
+                            const editDisabled = row.status === 'rejected' || isUserSipil;
                             const editBtn =
-                                `<button class="btn btn-sm btn-info btn-edit me-1" data-id="${row.id}" title="${editDisabled ? 'Silakan isi form kembali' : 'Edit'}" ${editDisabled ? 'disabled style="pointer-events: auto;"' : ''}><i class="mdi mdi-pencil"></i></button>`;
+                                `<button class="btn btn-sm btn-info btn-edit me-1" data-id="${row.id}" title="${isUserSipil ? 'Data dari User Area' : (row.status === 'rejected' ? 'Silakan isi form kembali' : 'Edit')}" ${editDisabled ? 'disabled style="pointer-events: auto;"' : ''}><i class="mdi mdi-pencil"></i></button>`;
                             const delBtn =
                                 `<button class="btn btn-sm btn-danger btn-delete me-1" data-id="${row.id}" title="Hapus"><i class="mdi mdi-delete"></i></button>`;
                             const printBtn =
-                                `<button class="btn btn-sm btn-warning btn-print" data-id="${row.id}" title="Download"><i class="mdi mdi-download"></i></button>`;
+                                `<button class="btn btn-sm btn-warning btn-print" data-id="${row.id}" data-jenis="${row.jenis_mtc || 'Sipil'}" title="Download"><i class="mdi mdi-download"></i></button>`;
 
                             html += `
                                 <tr>
                                     <td class="text-center">${rowNum}</td>
+                                    <td>${tipeBadge}${sourceTag}</td>
                                     <td>${fmtDate(row.tanggal)}</td>
                                     <td>${row.waktu_mulai ?? '-'}</td>
                                     <td>${row.waktu_selesai ?? '-'}</td>
@@ -780,11 +823,16 @@
                 clearTimeout(filterTimer);
                 loadTableData(1);
             });
+            $('#filterJenisMtc').on('change', function() {
+                clearTimeout(filterTimer);
+                loadTableData(1);
+            });
 
             $('#btnReset').on('click', () => {
                 clearTimeout(filterTimer);
                 $('#filterStartDate').val('').removeAttr('max');
                 $('#filterEndDate').val('').removeAttr('min');
+                $('#filterJenisMtc').val('');
                 $('#filterArea, #filterDepartmen').val('');
                 loadTableData(1);
             });
@@ -1420,7 +1468,7 @@
             // Download handler for maintenance data (PDF / Excel)
             $(document).on('click', '.btn-print', function() {
                 const id = $(this).data('id');
-                const jenisMtc = 'Sipil';
+                const jenisMtc = $(this).data('jenis') || 'Sipil';
 
                 Swal.fire({
                     title: 'Pilih Format Download',

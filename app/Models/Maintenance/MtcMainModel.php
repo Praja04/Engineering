@@ -37,6 +37,10 @@ class MtcMainModel extends Model
         'departemen',
         'area',
         'rekomendasi',
+        'catatan',
+        'source_app',
+        'submitted_by_name',
+        'external_approvers',
         'lokasi',
         'running_hour',
         'created_by',
@@ -44,7 +48,8 @@ class MtcMainModel extends Model
     ];
 
     protected $casts = [
-        'tanggal' => 'date',
+        'tanggal'            => 'date',
+        'external_approvers' => 'array',
     ];
 
     // ================= RELATIONS =================

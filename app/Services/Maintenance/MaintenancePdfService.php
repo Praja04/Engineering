@@ -58,6 +58,13 @@ class MaintenancePdfService
             'rel'   => 'sipil',
             'prop'  => 'sipil',
         ],
+        'Sipil User' => [
+            'title' => 'LAPORAN MAINTENANCE SIPIL',
+            'code'  => 'FRM/EUT/01/009/019-01',
+            'slug'  => 'sipil_user',
+            'rel'   => 'sipil',
+            'prop'  => 'sipil',
+        ],
         'Battery' => [
             'title' => 'LAPORAN MAINTENANCE BATTERY',
             'code'  => 'FRM/EUT/01/009/022-01',
@@ -201,7 +208,7 @@ class MaintenancePdfService
                 ['label' => 'Dibuat Oleh',  'value' => $main->createdBy->username ?? '-'],
                 ['label' => 'No. Seri',     'value' => $inspection->no_seri ?? '-'],
             ];
-        } elseif ($jenisMtc === 'Sipil') {
+        } elseif (in_array($jenisMtc, ['Sipil', 'Sipil User'], true)) {
             $metaFields = [
                 ['label' => 'Tanggal',       'value' => $tanggalFmt],
                 ['label' => 'Area',          'value' => $main->area ?? '-'],
@@ -338,8 +345,8 @@ class MaintenancePdfService
             'summary'                 => $summary['total'] > 0 ? $summary : null,
             'battery_cells'           => $batteryCells,
             'battery_overall'         => $batteryOverall,
-            'catatan'                 => $catatanBattery,
-            'show_materials'          => !in_array($jenisMtc, ['Battery']),
+            'catatan'                 => $jenisMtc === 'Sipil User' ? trim((string) ($main->catatan ?? '')) : $catatanBattery,
+            'show_materials'          => !in_array($jenisMtc, ['Battery', 'Sipil User'], true),
             'penggantian_material'    => $penggantian,
             'kebutuhan_material'      => $kebutuhan,
             'korektif'                => trim((string) ($main->korektif ?? '')),
@@ -471,41 +478,99 @@ class MaintenancePdfService
 
     private function buildApprovals(MtcMainModel $main): array
     {
-        $slots = [
-            'teknisi' => [
-                'header'     => 'Dibuat Oleh',
-                'role_label' => 'Teknisi Engineering',
-                'name'       => $main->createdBy->username ?? '-',
-                'status'     => 'pending',
-                'action_at'  => null,
-            ],
-            'staff' => [
-                'header'     => 'Diperiksa Oleh',
-                'role_label' => 'Staff / Foreman Engineering',
-                'name'       => '-',
-                'status'     => 'pending',
-                'action_at'  => null,
-            ],
-            'user' => [
+        if ($main->jenis_mtc === 'Sipil User') {
+            $slots = [
+                'user' => [
+                    'header'     => 'Dibuat Oleh',
+                    'role_label' => 'User',
+                    'name'       => $main->submitted_by_name ?: ($main->createdBy->username ?? '-'),
+                    'status'     => 'approved',
+                    'action_at'  => null,
+                ],
+                'staff' => [
+                    'header'     => 'Diperiksa Oleh',
+                    'role_label' => 'Staff',
+                    'name'       => '-',
+                    'status'     => 'pending',
+                    'action_at'  => null,
+                ],
+                'supervisor' => [
+                    'header'     => 'Diketahui Oleh',
+                    'role_label' => 'Supervisor',
+                    'name'       => '-',
+                    'status'     => 'pending',
+                    'action_at'  => null,
+                ],
+            ];
+        } else {
+            $staffCount = $main->approvals
+                ? $main->approvals->filter(fn($ap) => strtolower((string) $ap->role) === 'staff')->count()
+                : 0;
+
+            $slots = [
+                'teknisi' => [
+                    'header'     => 'Dibuat Oleh',
+                    'role_label' => 'Teknisi Engineering',
+                    'name'       => $main->createdBy->username ?? '-',
+                    'status'     => 'pending',
+                    'action_at'  => null,
+                ],
+            ];
+
+            if ($main->jenis_mtc === 'Sipil' && $staffCount >= 2) {
+                $slots['staff_1'] = [
+                    'header'     => 'Diperiksa Oleh (1)',
+                    'role_label' => 'Staff Engineering',
+                    'name'       => '-',
+                    'status'     => 'pending',
+                    'action_at'  => null,
+                ];
+                $slots['staff_2'] = [
+                    'header'     => 'Diperiksa Oleh (2)',
+                    'role_label' => 'Staff Engineering',
+                    'name'       => '-',
+                    'status'     => 'pending',
+                    'action_at'  => null,
+                ];
+            } else {
+                $slots['staff'] = [
+                    'header'     => 'Diperiksa Oleh',
+                    'role_label' => 'Staff / Foreman Engineering',
+                    'name'       => '-',
+                    'status'     => 'pending',
+                    'action_at'  => null,
+                ];
+            }
+
+            $slots['user'] = [
                 'header'     => 'Diketahui Oleh',
                 'role_label' => 'Supervisor / User',
                 'name'       => '-',
                 'status'     => 'pending',
                 'action_at'  => null,
-            ],
-        ];
+            ];
+        }
 
         if ($main->approvals && $main->approvals->count()) {
+            $staffIndex = 1;
             foreach ($main->approvals as $ap) {
                 $roleKey = strtolower((string) $ap->role);
-                if (!isset($slots[$roleKey])) continue;
 
-                $slots[$roleKey]['status'] = strtolower((string) ($ap->status ?? 'pending'));
+                if ($roleKey === 'staff' && isset($slots['staff_1'], $slots['staff_2'])) {
+                    $targetKey = 'staff_' . $staffIndex;
+                    $staffIndex++;
+                } else {
+                    $targetKey = $roleKey;
+                }
+
+                if (!isset($slots[$targetKey])) continue;
+
+                $slots[$targetKey]['status'] = strtolower((string) ($ap->status ?? 'pending'));
                 if ($ap->approver && $ap->approver->username) {
-                    $slots[$roleKey]['name'] = $ap->approver->username;
+                    $slots[$targetKey]['name'] = $ap->approver->username;
                 }
                 if (!empty($ap->action_at)) {
-                    $slots[$roleKey]['action_at'] = Carbon::parse($ap->action_at)->translatedFormat('d M Y H:i');
+                    $slots[$targetKey]['action_at'] = Carbon::parse($ap->action_at)->translatedFormat('d M Y H:i');
                 }
             }
         }
@@ -840,6 +905,29 @@ class MaintenancePdfService
                 ],
                 'Plumbing' => [
                     'plumbing' => ['label' => 'Plumbing', 'standar' => 'Sistem perpipaan bebas kebocoran, korosi, dan penyumbatan, dengan tekanan serta debit aliran sesuai kebutuhan operasional.'],
+                ],
+            ],
+            'Sipil User' => [
+                'Building' => [
+                    'plafon'            => ['label' => 'Plafon',              'standar' => 'Tidak berlubang, berjamur dan retakan pada plafon'],
+                    'lantai'            => ['label' => 'Lantai',              'standar' => 'Tidak berlubang, retakan, gompalan dan jamur pada lantai'],
+                    'dinding'           => ['label' => 'Dinding',             'standar' => 'Tidak ada dinding retak, gompal dan cat (mengelupas, berjamur, kusam)'],
+                    'jendela'           => ['label' => 'Jendela',             'standar' => 'Tidak ada retakan kaca dan tulangan tidak cacat'],
+                    'pintu'             => ['label' => 'Pintu',               'standar' => 'Engsel dan handle berfungsi dengan baik, tidak ada retakan kaca, cat tidak kusam dan tulangan tidak cacat'],
+                    'rooling_fast_door' => ['label' => 'Rooling / Fast Door', 'standar' => 'Suara halus, naik dan turun normal'],
+                ],
+                'Elektrikal' => [
+                    'stop_kontak_saklar' => ['label' => 'Stop Kontak , Saklar', 'standar' => 'Utuh, tidak retak atau menghitam pada bagian lubang saklar'],
+                    'lampu'              => ['label' => 'Lampu',                'standar' => 'Tidak mati, menyala normal, pencahayaan memadai'],
+                ],
+                'Plumbing' => [
+                    'plumbing'              => ['label' => 'Plumbing',                    'standar' => 'Tidak ada kebocoran dan mampet saluran air pada pipa'],
+                    'keran_shower_wastafel' => ['label' => 'Keran, shower, dan wastafel', 'standar' => 'Tidak bocor, aliran dan drainase lancar'],
+                    'toilet_flush_valve'    => ['label' => 'Toilet dan flush valve',      'standar' => 'Berfungsi normal, tidak bocor atau tersumbat'],
+                ],
+                'Aksesoris' => [
+                    'wall_fan_kipas_angin' => ['label' => 'Wall Fan, Kipas Angin', 'standar' => 'Berfungsi normal, tidak kotor'],
+                    'furniture'            => ['label' => 'Furniture',             'standar' => 'Kondisi baik, tidak retak, pecah, patah, berkarat parah, atau mengelupas.'],
                 ],
             ],
             default => [],
