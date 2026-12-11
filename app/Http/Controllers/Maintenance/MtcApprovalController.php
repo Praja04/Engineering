@@ -138,8 +138,9 @@ class MtcApprovalController extends Controller
                 return view('maintenance.approval.partials.diesel_engine_partials', compact('data', 'main'));
 
             case 'Sipil':
+            case 'Sipil User':
                 $data = MtcSipilInspectionModel::where('mtc_main_id', $main->id)
-                    ->firstOrFail();
+                    ->first();
 
                 return view('maintenance.approval.partials.sipil_partials', compact('data', 'main'));
 

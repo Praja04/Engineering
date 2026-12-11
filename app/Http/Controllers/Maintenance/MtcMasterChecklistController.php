@@ -21,6 +21,7 @@ class MtcMasterChecklistController extends Controller
         'Diesel Engine',
         'Battery',
         'Sipil',
+        'Sipil User',
     ];
 
     /**
@@ -28,7 +29,13 @@ class MtcMasterChecklistController extends Controller
      */
     public function index()
     {
-        $jenisList = $this->jenisMtcList;
+        $dbJenis = MtcMasterChecklistGroup::select('jenis_mtc')
+            ->distinct()
+            ->pluck('jenis_mtc')
+            ->filter()
+            ->toArray();
+
+        $jenisList = array_values(array_unique(array_merge($this->jenisMtcList, $dbJenis)));
         $groups = MtcMasterChecklistGroup::orderBy('jenis_mtc')->orderBy('urutan')->get();
 
         return view('maintenance.master.master_checklist', compact('jenisList', 'groups'));

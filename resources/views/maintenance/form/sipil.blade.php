@@ -410,9 +410,15 @@
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label">Staff Engineering</label>
+                        <label class="form-label">Staff Engineering 1</label>
                         <select class="form-select" id="staffDropdown">
-                            <option value="">Pilih staff</option>
+                            <option value="">Pilih staff 1</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Staff Engineering 2</label>
+                        <select class="form-select" id="staff2Dropdown">
+                            <option value="">Pilih staff 2</option>
                         </select>
                     </div>
                     <div class="mb-3">
@@ -691,6 +697,7 @@
 
             let pendingFormData = null;
             let selectedStaff = null;
+            let selectedStaff2 = null;
             let selectedUser = null;
 
             $('#form-mtc-sipil').on('submit', function(e) {
@@ -732,11 +739,17 @@
 
                 $.get('/api/mtc/users/approvers', function(res) {
                     const $staffDropdown = $('#staffDropdown');
-                    $staffDropdown.empty().append('<option value="">Pilih staff</option>');
+                    const $staff2Dropdown = $('#staff2Dropdown');
+                    $staffDropdown.empty().append('<option value="">Pilih staff 1</option>');
+                    $staff2Dropdown.empty().append('<option value="">Pilih staff 2</option>');
                     res.staff.forEach(u => {
                         $staffDropdown.append(
                             `<option value="${u.id}">${u.username}</option>`);
+                        $staff2Dropdown.append(
+                            `<option value="${u.id}">${u.username}</option>`);
                     });
+                    selectedStaff = null;
+                    selectedStaff2 = null;
 
                     const $userDropdown = $('#userDropdown');
                     $userDropdown.empty().append('<option value="">Pilih user</option>');
@@ -745,11 +758,16 @@
                             `<option value="${u.id}">${u.username}</option>`
                         );
                     });
+                    selectedUser = null;
                 });
             });
 
             $(document).on('change', '#staffDropdown', function() {
                 selectedStaff = $(this).val() || null;
+            });
+
+            $(document).on('change', '#staff2Dropdown', function() {
+                selectedStaff2 = $(this).val() || null;
             });
 
             $(document).on('change', '#userDropdown', function() {
@@ -775,12 +793,18 @@
 
             // Klik tombol pilih
             $('#btnSelectApprover').on('click', function() {
-                if (!selectedStaff || !selectedUser) {
-                    Swal.fire('Pilih staff dan user maintenance terlebih dahulu');
+                if (!selectedStaff || !selectedStaff2 || !selectedUser) {
+                    Swal.fire('Pilih Staff 1, Staff 2, dan User maintenance terlebih dahulu');
+                    return;
+                }
+
+                if (selectedStaff === selectedStaff2) {
+                    Swal.fire('Staff Engineering 1 dan Staff Engineering 2 tidak boleh user yang sama');
                     return;
                 }
 
                 pendingFormData.append('staff_id', selectedStaff);
+                pendingFormData.append('staff_2_id', selectedStaff2);
                 pendingFormData.append('user_id', selectedUser);
 
                 $('#modalApprover').modal('hide');

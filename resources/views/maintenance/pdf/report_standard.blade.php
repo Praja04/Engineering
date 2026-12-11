@@ -601,8 +601,8 @@
         </table>
     @endif
 
-    {{-- TINDAKAN KOREKTIF & REKOMENDASI --}}
-    @if (!empty($report['korektif']) || !empty($report['rekomendasi']))
+    {{-- TINDAKAN KOREKTIF, REKOMENDASI & CATATAN --}}
+    @if (!empty($report['korektif']) || !empty($report['rekomendasi']) || !empty($report['catatan']))
         <div class="notes-box">
             @if (!empty($report['korektif']))
                 <div class="notes-header">Tindakan Korektif</div>
@@ -611,6 +611,10 @@
             @if (!empty($report['rekomendasi']))
                 <div class="notes-header" style="{{ !empty($report['korektif']) ? 'border-top: 1px solid #cbd5e1;' : '' }}">Rekomendasi</div>
                 <div class="notes-body">{{ $report['rekomendasi'] }}</div>
+            @endif
+            @if (!empty($report['catatan']))
+                <div class="notes-header" style="{{ (!empty($report['korektif']) || !empty($report['rekomendasi'])) ? 'border-top: 1px solid #cbd5e1;' : '' }}">Catatan</div>
+                <div class="notes-body">{{ $report['catatan'] }}</div>
             @endif
         </div>
     @else
