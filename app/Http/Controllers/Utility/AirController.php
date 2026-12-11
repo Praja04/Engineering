@@ -27,6 +27,36 @@ class AirController extends Controller
 
     public function storeAir(Request $request)
     {
+        // Request dikirim sebagai multipart (FormData): 'data' berupa JSON string, foto di photos[<area>]
+        if (is_string($request->input('data'))) {
+            $request->merge(['data' => json_decode($request->input('data'), true) ?? []]);
+        }
+
+        $areaWajibFoto = ['Sumur 1', 'Sumur 2', 'Sumur 4', 'Sumur 5', 'PDAM'];
+        $photoErrors = [];
+        foreach ((array) $request->input('data', []) as $entry) {
+            $a = $entry['area'] ?? null;
+            if (!$a) {
+                continue;
+            }
+            $file = $request->file("photos.$a");
+            if (!$file && in_array($a, $areaWajibFoto, true)) {
+                $photoErrors["photos.$a"] = ["Foto wajib diisi untuk area $a."];
+            } elseif ($file) {
+                if (!$file->isValid() || !str_starts_with((string) $file->getMimeType(), 'image/')) {
+                    $photoErrors["photos.$a"] = ["File foto $a harus berupa gambar."];
+                } elseif ($file->getSize() > 1024 * 1024) {
+                    $photoErrors["photos.$a"] = ["Ukuran foto $a maksimal 1 MB."];
+                }
+            }
+        }
+        if (!empty($photoErrors)) {
+            return response()->json([
+                'message' => 'Validasi gagal.',
+                'errors' => $photoErrors,
+            ], 422);
+        }
+
         $validator = Validator::make($request->all(), [
             'tanggal' => 'required|date',
             'data' => 'required|array|min:1',
@@ -101,6 +131,9 @@ class AirController extends Controller
             $air->jenis_pemakaian = $area;
             $air->created_by = $createdBy;
             $air->notes = $notes;
+            if ($request->hasFile("photos.$area")) {
+                $air->foto = $request->file("photos.$area")->store('air', 'public');
+            }
             $air->save();
 
             if ($area === 'CT RO') {
@@ -220,6 +253,7 @@ class AirController extends Controller
                         'jenis_pemakaian' => $item->jenis_pemakaian,
                         'created_by' => $item->created_by,
                         'notes' => $item->notes,
+                        'foto_url' => $item->foto ? asset('storage/' . $item->foto) : null,
                         'created_at' => $item->created_at,
                         'updated_at' => $item->updated_at,
                     ];

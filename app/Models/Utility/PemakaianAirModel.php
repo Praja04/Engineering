@@ -21,6 +21,7 @@ class PemakaianAirModel extends Model
         'pemakaian_akhir',
         'jenis_pemakaian',
         'created_by',
-        'notes'
+        'notes',
+        'foto'
     ];
 }

@@ -380,7 +380,101 @@
                 });
             });
 
+            const wajibFotoAreas = ['Sumur 1', 'Sumur 2', 'Sumur 4', 'Sumur 5', 'PDAM'];
+            const MAX_FOTO_BYTES = 1024 * 1024; // 1 MB
+            let airPhotos = {}; // { namaArea: File }
+
+            // Kompres gambar via canvas: maks sisi 1280px, kualitas diturunkan sampai <= ~400KB
+            function compressImage(file) {
+                return new Promise(function(resolve, reject) {
+                    const url = URL.createObjectURL(file);
+                    const img = new Image();
+                    img.onload = function() {
+                        URL.revokeObjectURL(url);
+                        const maxDim = 1280;
+                        let w = img.width, h = img.height;
+                        const scale = Math.min(1, maxDim / Math.max(w, h));
+                        w = Math.round(w * scale);
+                        h = Math.round(h * scale);
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.fillStyle = '#fff';
+                        ctx.fillRect(0, 0, w, h);
+                        ctx.drawImage(img, 0, 0, w, h);
+                        let q = 0.8;
+                        const attempt = function() {
+                            canvas.toBlob(function(blob) {
+                                if (!blob) return reject(new Error('Gagal kompres'));
+                                if (blob.size > 400 * 1024 && q > 0.35) {
+                                    q -= 0.1;
+                                    return attempt();
+                                }
+                                resolve(blob);
+                            }, 'image/jpeg', q);
+                        };
+                        attempt();
+                    };
+                    img.onerror = function() {
+                        URL.revokeObjectURL(url);
+                        reject(new Error('File bukan gambar valid'));
+                    };
+                    img.src = url;
+                });
+            }
+
+            function handleFotoFile($input) {
+                const file = $input[0].files[0];
+                $input.val('');
+                if (!file) return;
+                const $wrap = $input.closest('.foto-area-wrap');
+                const area = $input.closest('.card-body').find('input[name="areas[]"]').val();
+                if (!file.type.startsWith('image/')) {
+                    Swal.fire({ icon: 'error', title: 'File tidak valid', text: 'Hanya file gambar yang diperbolehkan.' });
+                    return;
+                }
+                $wrap.find('.foto-info').text('Mengompres foto...');
+                compressImage(file).then(function(blob) {
+                    if (blob.size > MAX_FOTO_BYTES) {
+                        $wrap.find('.foto-info').text('');
+                        Swal.fire({ icon: 'error', title: 'Foto terlalu besar', text: 'Ukuran foto maksimal 1 MB.' });
+                        return;
+                    }
+                    const safe = area.replace(/[^a-z0-9]+/gi, '_').toLowerCase();
+                    airPhotos[area] = new File([blob], safe + '.jpg', { type: 'image/jpeg' });
+                    const $prev = $wrap.find('.foto-preview');
+                    if ($prev.data('url')) URL.revokeObjectURL($prev.data('url'));
+                    const objUrl = URL.createObjectURL(blob);
+                    $prev.data('url', objUrl).attr('src', objUrl).removeClass('d-none');
+                    $wrap.find('.btn-foto-hapus').removeClass('d-none');
+                    $wrap.find('.foto-info').text('Ukuran: ' + (blob.size / 1024).toFixed(0) + ' KB (asli ' + (file.size / 1024).toFixed(0) + ' KB)');
+                }).catch(function(err) {
+                    $wrap.find('.foto-info').text('');
+                    Swal.fire({ icon: 'error', title: 'Gagal', text: err.message });
+                });
+            }
+
+            $(document).on('click', '.btn-foto-upload', function() {
+                $(this).closest('.foto-area-wrap').find('.input-foto-upload').trigger('click');
+            });
+            $(document).on('click', '.btn-foto-kamera', function() {
+                $(this).closest('.foto-area-wrap').find('.input-foto-kamera').trigger('click');
+            });
+            $(document).on('change', '.input-foto-upload, .input-foto-kamera', function() {
+                handleFotoFile($(this));
+            });
+            $(document).on('click', '.btn-foto-hapus', function() {
+                const $wrap = $(this).closest('.foto-area-wrap');
+                const area = $(this).closest('.card-body').find('input[name="areas[]"]').val();
+                delete airPhotos[area];
+                $wrap.find('.foto-preview').addClass('d-none').removeAttr('src');
+                $wrap.find('.foto-info').text('');
+                $(this).addClass('d-none');
+            });
+
             function loadAirAreas() {
+                airPhotos = {};
                 const $container = $('#area-input-container');
                 $container.html(
                     '<div class="text-center p-3"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div></div>'
@@ -411,6 +505,18 @@
                                     <div class="mb-2">
                                         <label class="form-label">Akhir (m³)</label>
                                         <input type="number" name="akhir[${area.nama_area}]" class="form-control" step="any" required style="background-color:#ffffff;">
+                                    </div>
+                                    <div class="mb-2 foto-area-wrap">
+                                        <label class="form-label">Foto ${wajibFotoAreas.includes(area.nama_area) ? '<span class="text-danger">* wajib</span>' : '<small class="text-muted">(opsional)</small>'} <small class="text-muted">- maks 1 MB (otomatis dikompres)</small></label>
+                                        <div class="d-flex gap-2 flex-wrap">
+                                            <button type="button" class="btn btn-outline-primary btn-sm btn-foto-upload">Upload</button>
+                                            <button type="button" class="btn btn-outline-success btn-sm btn-foto-kamera">Buka Kamera</button>
+                                            <button type="button" class="btn btn-outline-danger btn-sm btn-foto-hapus d-none">Hapus</button>
+                                        </div>
+                                        <input type="file" accept="image/*" class="d-none input-foto-upload">
+                                        <input type="file" accept="image/*" capture="environment" class="d-none input-foto-kamera">
+                                        <div class="foto-info small text-muted mt-1"></div>
+                                        <img class="foto-preview img-thumbnail mt-1 d-none" style="max-height:140px;" alt="preview">
                                     </div>
                                 </div>
                             </div>
@@ -618,6 +724,16 @@
                             return false; // break each
                         }
 
+                        if (wajibFotoAreas.includes(area) && !airPhotos[area]) {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Foto wajib diisi',
+                                text: `Foto untuk area ${area} wajib diupload / diambil lewat kamera.`
+                            });
+                            localValidationFailed = true;
+                            return false;
+                        }
+
                         if ((valAkhir - valAwal) > 999) {
                             Swal.fire({
                                 icon: 'error',
@@ -647,11 +763,21 @@
                     foreman_id: $('#form-pemakaian-air .select-foreman').val() || null
                 };
 
+                const fd = new FormData();
+                fd.append('tanggal', finalData.tanggal);
+                fd.append('notes', finalData.notes || '');
+                if (finalData.foreman_id) fd.append('foreman_id', finalData.foreman_id);
+                fd.append('data', JSON.stringify(finalData.data));
+                finalData.data.forEach(function(d) {
+                    if (airPhotos[d.area]) fd.append('photos[' + d.area + ']', airPhotos[d.area]);
+                });
+
                 $.ajax({
                     url: "/utility/data/air/store",
                     method: 'POST',
-                    contentType: 'application/json',
-                    data: JSON.stringify(finalData),
+                    processData: false,
+                    contentType: false,
+                    data: fd,
                     success: function(response) {
                         let message = response.message;
 
