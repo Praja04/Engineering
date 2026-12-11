@@ -208,24 +208,24 @@
                 <div class="modal-header border-bottom">
                     <div>
                         <h5 class="modal-title fw-bold mb-0">Konfirmasi Approver Laporan</h5>
-                        <small class="text-muted">Pilih Staff &amp; Supervisor pemeriksa laporan inspeksi</small>
+                        <small class="text-muted">Pilih Staff &amp; Supervisor dari departemen area terkait</small>
                     </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Diperiksa Oleh (Staff Engineering)</label>
+                        <label class="form-label fw-semibold">Diperiksa Oleh (Staff Departemen)</label>
                         <select class="form-select" id="suStaffDropdown">
-                            <option value="">Pilih Staff...</option>
+                            <option value="">Pilih Staff Departemen...</option>
                         </select>
-                        <div class="form-text">Daftar berdasarkan user dengan permission approver staff.</div>
+                        <div class="form-text">User departemen terkait yang memiliki permission approver staff.</div>
                     </div>
                     <div class="mb-2">
-                        <label class="form-label fw-semibold">Diketahui Oleh (Supervisor)</label>
+                        <label class="form-label fw-semibold">Diketahui Oleh (Supervisor Departemen)</label>
                         <select class="form-select" id="suSupervisorDropdown">
-                            <option value="">Pilih Supervisor...</option>
+                            <option value="">Pilih Supervisor Departemen...</option>
                         </select>
-                        <div class="form-text">Daftar berdasarkan user dengan permission approver supervisor.</div>
+                        <div class="form-text">User departemen terkait yang memiliki permission approver supervisor.</div>
                     </div>
                 </div>
                 <div class="modal-footer border-top">
@@ -344,19 +344,53 @@
                 }
             }
 
-            function populateApprovers(approvers) {
-                const $staff = $('#suStaffDropdown');
-                $staff.empty().append('<option value="">Pilih Staff Engineering</option>');
-                (approvers.staff || []).forEach(u => {
-                    $staff.append(`<option value="${u.id}">${escapeHtml(u.username)}</option>`);
-                });
+            function normalizeClientDept(dept) {
+                const raw = (dept || '').trim().toLowerCase();
+                if (!raw) return '';
+                if (['eng', 'engineering', 'eut', 'epr'].includes(raw)) return 'ENG';
+                if (['prd', 'produksi', 'production', 'prod'].includes(raw)) return 'PRD';
+                if (['wrh', 'warehouse', 'gudang', 'wh'].includes(raw)) return 'WRH';
+                if (['qc', 'quality control', 'quality_control', 'qa'].includes(raw)) return 'QC';
+                if (['hrga', 'hr', 'ga', 'hrd', 'human resource', 'human resources'].includes(raw)) return 'HRGA';
+                if (['exp', 'expedisi', 'ekspedisi'].includes(raw)) return 'EXP';
+                if (raw === 'it') return 'IT';
+                return raw.toUpperCase();
+            }
 
+            function populateApprovers(approvers, deptFilter) {
+                const targetCode = normalizeClientDept(deptFilter);
+
+                const filterByDept = (list) => {
+                    if (!targetCode) return list || [];
+                    return (list || []).filter(u => {
+                        const uCode = u.dept_code || normalizeClientDept(u.departemen);
+                        return uCode === targetCode;
+                    });
+                };
+
+                const staffList = filterByDept(approvers.staff);
+                const $staff = $('#suStaffDropdown');
+                $staff.empty().append('<option value="">Pilih Staff Departemen</option>');
+                if (!staffList.length) {
+                    $staff.append(`<option value="" disabled>Tidak ada Staff ber-permission di dept ${escapeHtml(deptFilter || targetCode)}</option>`);
+                } else {
+                    staffList.forEach(u => {
+                        const deptLabel = u.departemen ? ` (${u.departemen})` : '';
+                        $staff.append(`<option value="${u.id}">${escapeHtml(u.username)}${escapeHtml(deptLabel)}</option>`);
+                    });
+                }
+
+                const spvList = filterByDept(approvers.supervisor);
                 const $spv = $('#suSupervisorDropdown');
-                $spv.empty().append('<option value="">Pilih Supervisor</option>');
-                (approvers.supervisor || []).forEach(u => {
-                    const deptLabel = u.departemen ? ` (${u.departemen})` : '';
-                    $spv.append(`<option value="${u.id}">${escapeHtml(u.username)}${escapeHtml(deptLabel)}</option>`);
-                });
+                $spv.empty().append('<option value="">Pilih Supervisor Departemen</option>');
+                if (!spvList.length) {
+                    $spv.append(`<option value="" disabled>Tidak ada Supervisor ber-permission di dept ${escapeHtml(deptFilter || targetCode)}</option>`);
+                } else {
+                    spvList.forEach(u => {
+                        const deptLabel = u.departemen ? ` (${u.departemen})` : '';
+                        $spv.append(`<option value="${u.id}">${escapeHtml(u.username)}${escapeHtml(deptLabel)}</option>`);
+                    });
+                }
             }
 
             function renderChecklists(groups) {
@@ -570,6 +604,7 @@
                     submitted_by_name: SIPIL_USER_CONFIG.currentUserName || null,
                 };
 
+                populateApprovers(approversCache, departemen || SIPIL_USER_CONFIG.defaultDept);
                 $('#modalApprover').modal('show');
             });
 
@@ -584,7 +619,7 @@
                     Swal.fire({
                         icon: 'warning',
                         title: 'Pilih Approver',
-                        text: 'Harap pilih Staff Engineering dan Supervisor terlebih dahulu.'
+                        text: 'Harap pilih Staff Departemen dan Supervisor Departemen terlebih dahulu.'
                     });
                     return;
                 }

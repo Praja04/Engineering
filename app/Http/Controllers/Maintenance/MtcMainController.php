@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Services\Maintenance\MaintenancePdfService;
+use App\Services\Maintenance\MtcApproverService;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Worksheet\Drawing;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -41,23 +42,13 @@ class MtcMainController extends Controller
         ]);
     }
 
-    private function getUsersByPermission(string $permissionName, array $columns = ['id', 'username'])
+    public function getApprovers(Request $request)
     {
-        return User::where(function ($q) use ($permissionName) {
-            $q->whereHas('directPermissions', function ($p) use ($permissionName) {
-                $p->where('name', $permissionName);
-            })->orWhereHas('customRoles.permissions', function ($p) use ($permissionName) {
-                $p->where('name', $permissionName);
-            });
-        })
-            ->orderBy('username')
-            ->get($columns);
-    }
+        $approverService = app(MtcApproverService::class);
+        $userDept = $request->query('departemen') ?: $request->query('dept');
 
-    public function getApprovers()
-    {
-        $staff = $this->getUsersByPermission('mtc_approval_staff', ['id', 'username']);
-        $user  = $this->getUsersByPermission('mtc_approval_supervisor', ['id', 'username', 'departemen']);
+        $staff = $approverService->getApproversByPermission('mtc_approval_staff', null, ['id', 'username', 'departemen']);
+        $user  = $approverService->getApproversByPermission('mtc_approval_supervisor', $userDept, ['id', 'username', 'departemen']);
 
         return response()->json([
             'staff' => $staff,

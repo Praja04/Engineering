@@ -733,16 +733,26 @@
                     return false;
                 }
 
+                const selectedDept = ($('input[name="departemen"]').val() || $('#area').find(':selected').data('departemen') || '').trim();
+                if (!selectedDept) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Area / Departemen Belum Dipilih',
+                        text: 'Harap pilih Area terlebih dahulu agar daftar User approver sesuai departemen.'
+                    });
+                    return false;
+                }
+
                 pendingFormData = new FormData(this);
 
                 $('#modalApprover').modal('show');
 
-                $.get('/api/mtc/users/approvers', function(res) {
+                $.get('/api/mtc/users/approvers', { departemen: selectedDept }, function(res) {
                     const $staffDropdown = $('#staffDropdown');
                     const $staff2Dropdown = $('#staff2Dropdown');
                     $staffDropdown.empty().append('<option value="">Pilih staff 1</option>');
                     $staff2Dropdown.empty().append('<option value="">Pilih staff 2</option>');
-                    res.staff.forEach(u => {
+                    (res.staff || []).forEach(u => {
                         $staffDropdown.append(
                             `<option value="${u.id}">${u.username}</option>`);
                         $staff2Dropdown.append(
@@ -753,11 +763,17 @@
 
                     const $userDropdown = $('#userDropdown');
                     $userDropdown.empty().append('<option value="">Pilih user</option>');
-                    res.user.forEach(u => {
-                        $userDropdown.append(
-                            `<option value="${u.id}">${u.username}</option>`
-                        );
-                    });
+                    const deptUsers = res.user || [];
+                    if (deptUsers.length === 0) {
+                        $userDropdown.append(`<option value="" disabled>Tidak ada user ber-permission di dept ${selectedDept}</option>`);
+                    } else {
+                        deptUsers.forEach(u => {
+                            const deptTxt = u.departemen ? ` (${u.departemen})` : '';
+                            $userDropdown.append(
+                                `<option value="${u.id}">${u.username}${deptTxt}</option>`
+                            );
+                        });
+                    }
                     selectedUser = null;
                 });
             });

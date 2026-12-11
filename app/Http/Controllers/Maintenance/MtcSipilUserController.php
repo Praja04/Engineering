@@ -12,6 +12,7 @@ use App\Models\Maintenance\MtcMasterMesinModel;
 use App\Models\Maintenance\MtcSipilInspectionModel;
 use App\Models\NotificationsModel;
 use App\Models\User;
+use App\Services\Maintenance\MtcApproverService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -50,34 +51,28 @@ class MtcSipilUserController extends Controller
         return null;
     }
 
-    private function getUsersByPermission(string $permissionName, array $columns = ['id', 'username'])
-    {
-        return User::where(function ($q) use ($permissionName) {
-            $q->whereHas('directPermissions', function ($p) use ($permissionName) {
-                $p->where('name', $permissionName);
-            })->orWhereHas('customRoles.permissions', function ($p) use ($permissionName) {
-                $p->where('name', $permissionName);
-            });
-        })
-            ->orderBy('username')
-            ->get($columns);
-    }
-
     public function getConfig(Request $request)
     {
         if ($unauth = $this->authorizeApiRequest($request)) {
             return $unauth;
         }
 
+        $approverService = app(MtcApproverService::class);
+        $deptFilter = $request->query('dept') ?: $request->query('departemen');
+        $deptAliases = $approverService->resolveDeptAliases($deptFilter);
+
         $areaQuery = MtcMasterMesinModel::where('jenis_mtc', 'Sipil')
             ->orderBy('nama_mesin');
 
-        if ($request->filled('dept')) {
-            $dept = strtolower(trim((string) $request->query('dept')));
-            $areaQuery->whereRaw('LOWER(dept) = ?', [$dept]);
+        if (!empty($deptAliases)) {
+            $areaQuery->whereIn(DB::raw('LOWER(TRIM(COALESCE(dept, "")))'), $deptAliases);
         }
 
-        $areas = $areaQuery->get(['id', 'nama_mesin', 'lokasi', 'dept']);
+        $areas = $areaQuery->get(['id', 'nama_mesin', 'lokasi', 'dept'])
+            ->map(function ($area) use ($approverService) {
+                $area->dept_code = $approverService->normalizeDeptCode($area->dept);
+                return $area;
+            });
 
         $departemens = MtcMasterMesinModel::where('jenis_mtc', 'Sipil')
             ->whereNotNull('dept')
@@ -96,8 +91,8 @@ class MtcSipilUserController extends Controller
             ->get();
 
         $approvers = [
-            'staff'      => $this->getUsersByPermission('mtc_approval_staff', ['id', 'username']),
-            'supervisor' => $this->getUsersByPermission('mtc_approval_supervisor', ['id', 'username', 'departemen']),
+            'staff'      => $approverService->getApproversByPermission('mtc_approval_staff', $deptFilter, ['id', 'username', 'departemen']),
+            'supervisor' => $approverService->getApproversByPermission('mtc_approval_supervisor', $deptFilter, ['id', 'username', 'departemen']),
         ];
 
         return response()->json([
