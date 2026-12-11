@@ -571,6 +571,15 @@
                         })
                     },
                     {
+                        label: 'Foto',
+                        cells: entry.data.map(d => d.foto_url
+                            ? `<div class="d-flex align-items-center gap-2">
+                                <a href="${d.foto_url}" target="_blank" title="Klik untuk memperbesar"><img src="${d.foto_url}" alt="foto ${d.jenis_pemakaian}" style="height:60px;max-width:90px;object-fit:cover;border-radius:4px;border:1px solid #ddd;"></a>
+                                <a href="${d.foto_url}" download="air_${String(d.jenis_pemakaian).replace(/[^a-z0-9]+/gi, '_').toLowerCase()}_${entry.tanggal}.jpg" class="btn btn-sm btn-outline-primary" title="Download foto"><i class="ri-download-2-line"></i></a>
+                            </div>`
+                            : '<span class="text-muted">-</span>')
+                    },
+                    {
                         label: 'Created By',
                         cells: entry.data.map(d => d.created_by)
                     },
