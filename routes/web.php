@@ -99,6 +99,7 @@ Route::middleware('auth')->group(function () {
     @include 'utility/capacitor-bank-routes.php';
     @include 'utility/warming-up-genset-routes.php';
     @include 'utility/mdp-routes.php';
+    @include 'utility/plts-routes.php';
     @include 'utility/compressor-routes.php';
     @include 'utility/cooling-tower-routes.php';
     @include 'utility/reverse-osmosis-routes.php';

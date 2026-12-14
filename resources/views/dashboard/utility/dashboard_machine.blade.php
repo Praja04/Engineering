@@ -2033,12 +2033,15 @@
                             `PLN E-Del: Akhir (${Number(ph.edel_latest || 0).toLocaleString('id-ID')}) - Awal (${Number(ph.edel_start || 0).toLocaleString('id-ID')}) kWh`
                         );
 
-                        // 2. PLTS (iSolarCloud Dummy API)
+                        // 2. PLTS (Total PV dari Data PLTS sesuai filter tanggal)
                         $('#kpiPltsVal').text(pltsVal.toLocaleString('id-ID', {
                             maximumFractionDigits: 1
                         }));
+                        const pltsPurchase = Number(ph.plts_purchase_kwh || 0).toLocaleString('id-ID', { maximumFractionDigits: 1 });
+                        const pltsFeedIn = Number(ph.plts_feed_in_kwh || 0).toLocaleString('id-ID', { maximumFractionDigits: 1 });
+                        const pltsLoad = Number(ph.plts_load_kwh || 0).toLocaleString('id-ID', { maximumFractionDigits: 1 });
                         $('#kpiPltsVal').attr('title',
-                            `PLTS Produksi: ${pltsVal.toLocaleString('id-ID', { maximumFractionDigits: 1 })} kWh (${ph.plts_source || 'iSolarCloud API'})`
+                            `PLTS PV: ${pltsVal.toLocaleString('id-ID', { maximumFractionDigits: 1 })} kWh | Purchase: ${pltsPurchase} kWh | Feed-in: ${pltsFeedIn} kWh | Load: ${pltsLoad} kWh (${ph.plts_source || 'Data PLTS'})`
                         );
 
                         // 3. Invoice (kWh / Rp)

@@ -17,6 +17,7 @@
     $isCompressor = request()->is('utility/compressor*');
     $isAhu = request()->is('utility/ahu*');
     $isMdp = request()->is('utility/mdp-monitoring*');
+    $isPlts = request()->is('utility/plts*');
     $isCapacitorBank = request()->is('utility/capacitor-bank*');
     $isBoilerLog = request()->is('utility/boiler-logs*');
     $isCoolingTower = request()->is('utility/cooling-tower*');
@@ -48,6 +49,7 @@
         $isHistoryCard ||
         $isAhu ||
         $isMdp ||
+        $isPlts ||
         $isBoilerLog;
 @endphp
 
@@ -491,6 +493,13 @@
 
                         </ul>
                     </div>
+                </li>
+
+                {{-- PLTS --}}
+                <li class="nav-item">
+                    <a class="nav-link {{ $isPlts ? 'active' : '' }}" href="{{ route('plts.index') }}">
+                        <i class="bx bx-git-commit fs-12"></i><span>PLTS</span>
+                    </a>
                 </li>
 
                 {{-- Pemantauan Pompa Utility --}}
