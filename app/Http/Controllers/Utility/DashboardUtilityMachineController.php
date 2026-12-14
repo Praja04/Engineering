@@ -949,10 +949,27 @@ class DashboardUtilityMachineController extends Controller
             'PDAM'    => 14.00,
         ];
 
-        // Calculate days difference
-        $start = Carbon::parse($startDate);
-        $end = Carbon::parse($endDate);
-        $daysCount = $start->diffInDays($end) + 1;
+        // Hitung total hari kuota berdasarkan full day n bulan pada filter
+        // Contoh: 21 Nov - 20 Des => abaikan Nov, hitung full day Des (31 hari)
+        // Contoh: 1 Des - 14 Des  => tetap full day Des (31 hari)
+        // Contoh: 21 Okt - 20 Des => abaikan Okt, hitung full day Nov + Des (61 hari)
+        // Contoh: 1 Nov - 20 Des  => hitung full day Nov + Des (61 hari)
+        // Catatan: query data aktual tetap mengikuti range filter ($startDate .. $endDate)
+        $start = Carbon::parse($startDate)->startOfDay();
+        $end = Carbon::parse($endDate)->startOfDay();
+        $startMonth = $start->copy()->startOfMonth();
+        $endMonth = $end->copy()->startOfMonth();
+
+        $cursor = ($startMonth->lt($endMonth) && $start->day > 1)
+            ? $startMonth->copy()->addMonth()
+            : $startMonth->copy();
+
+        $daysCount = 0;
+        while ($cursor->lte($endMonth)) {
+            $daysCount += $cursor->daysInMonth;
+            $cursor->addMonth();
+        }
+        $daysCount = max(1, $daysCount);
         $safetyDays = min(2, $daysCount);
         $baseDays = max(0, $daysCount - $safetyDays);
 
