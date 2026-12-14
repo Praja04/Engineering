@@ -1567,29 +1567,29 @@
                                 <div class="col-3">
                                     <div class="mtc-stat-tile">
                                         <div class="mtc-stat-label text-info">MHE</div>
-                                        <div class="mtc-stat-val text-info" id="valDtMhe">0h</div>
-                                        <div class="mtc-stat-sub">Jam Lost</div>
+                                        <div class="mtc-stat-val text-info" id="valDtMhe">0%</div>
+                                        <div class="mtc-stat-sub">Downtime</div>
                                     </div>
                                 </div>
                                 <div class="col-3">
                                     <div class="mtc-stat-tile">
                                         <div class="mtc-stat-label text-success">POMPA</div>
-                                        <div class="mtc-stat-val text-success" id="valDtPompa">0h</div>
-                                        <div class="mtc-stat-sub">Jam Lost</div>
+                                        <div class="mtc-stat-val text-success" id="valDtPompa">0%</div>
+                                        <div class="mtc-stat-sub">Downtime</div>
                                     </div>
                                 </div>
                                 <div class="col-3">
                                     <div class="mtc-stat-tile">
                                         <div class="mtc-stat-label text-warning">UTILITY</div>
-                                        <div class="mtc-stat-val text-warning" id="valDtUtility">0h</div>
-                                        <div class="mtc-stat-sub">Jam Lost</div>
+                                        <div class="mtc-stat-val text-warning" id="valDtUtility">0%</div>
+                                        <div class="mtc-stat-sub">Downtime</div>
                                     </div>
                                 </div>
                                 <div class="col-3">
                                     <div class="mtc-stat-tile">
                                         <div class="mtc-stat-label" style="color: #c084fc;">AC</div>
-                                        <div class="mtc-stat-val" style="color: #c084fc;" id="valDtAc">0h</div>
-                                        <div class="mtc-stat-sub">Jam Lost</div>
+                                        <div class="mtc-stat-val" style="color: #c084fc;" id="valDtAc">0%</div>
+                                        <div class="mtc-stat-sub">Downtime</div>
                                     </div>
                                 </div>
                             </div>
@@ -2715,10 +2715,11 @@
                     const theme = getChartTheme();
 
                     if (chartData.by_jenis) {
-                        $('#valDtMhe').text((chartData.by_jenis.mhe || 0) + 'h');
-                        $('#valDtPompa').text((chartData.by_jenis.pompa || 0) + 'h');
-                        $('#valDtUtility').text((chartData.by_jenis.utility || 0) + 'h');
-                        $('#valDtAc').text((chartData.by_jenis.ac || 0) + 'h');
+                        const dtHrs = chartData.by_jenis_hours || {};
+                        $('#valDtMhe').text((chartData.by_jenis.mhe || 0) + '%').attr('title', (dtHrs.mhe || 0) + ' Jam Lost');
+                        $('#valDtPompa').text((chartData.by_jenis.pompa || 0) + '%').attr('title', (dtHrs.pompa || 0) + ' Jam Lost');
+                        $('#valDtUtility').text((chartData.by_jenis.utility || 0) + '%').attr('title', (dtHrs.utility || 0) + ' Jam Lost');
+                        $('#valDtAc').text((chartData.by_jenis.ac || 0) + '%').attr('title', (dtHrs.ac || 0) + ' Jam Lost');
                     }
 
                     const dataVals = (chartData.series && chartData.series[0] && chartData.series[0].data) ?

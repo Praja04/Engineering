@@ -115,6 +115,28 @@
             font-variant-numeric: tabular-nums;
         }
 
+        .bp-sortable {
+            cursor: pointer;
+            user-select: none;
+            transition: background-color 0.15s ease;
+        }
+
+        .bp-sortable:hover {
+            background-color: rgba(37, 99, 235, 0.08) !important;
+        }
+
+        .bp-sort-icon {
+            font-size: 12px;
+            opacity: 0.45;
+            margin-left: 2px;
+            vertical-align: middle;
+        }
+
+        .bp-sortable.sort-active .bp-sort-icon {
+            opacity: 1;
+            color: #2563eb;
+        }
+
         .bp-loading {
             position: absolute;
             inset: 0;
@@ -391,7 +413,7 @@
 
             {{-- ROW 4: TOP 5 PART FREQUENCY & DETAIL BREAKDOWN TABLE --}}
             <div class="row g-3">
-                <div class="col-xl-4 col-12">
+                <div class="col-xl-5 col-12">
                     <div class="card border-0 shadow-sm h-100 bp-card">
                         <div class="card-header bg-transparent border-bottom d-flex align-items-center gap-2">
                             <span class="badge bg-primary-subtle text-primary p-1 px-2"><i class="mdi mdi-format-list-numbered"></i></span>
@@ -399,17 +421,18 @@
                         </div>
                         <div class="card-body p-0">
                             <div class="table-responsive">
-                                <table class="table table-hover bp-table mb-0">
+                                <table class="table table-hover bp-table mb-0" id="tableTopParts">
                                     <thead class="table-light">
                                         <tr>
-                                            <th class="text-center" style="width: 44px;">No</th>
-                                            <th>Part / Kendala</th>
-                                            <th class="text-center">Frekuensi</th>
-                                            <th class="text-end">%</th>
+                                            <th class="text-center bp-sortable" data-table="top" data-key="no" style="width: 44px;">No <i class="mdi mdi-swap-vertical bp-sort-icon"></i></th>
+                                            <th class="bp-sortable" data-table="top" data-key="mid">MID <i class="mdi mdi-swap-vertical bp-sort-icon"></i></th>
+                                            <th class="bp-sortable" data-table="top" data-key="desc">Deskripsi / Part <i class="mdi mdi-swap-vertical bp-sort-icon"></i></th>
+                                            <th class="text-center bp-sortable" data-table="top" data-key="frekuensi">Freq <i class="mdi mdi-swap-vertical bp-sort-icon"></i></th>
+                                            <th class="text-end bp-sortable" data-table="top" data-key="pct">% <i class="mdi mdi-swap-vertical bp-sort-icon"></i></th>
                                         </tr>
                                     </thead>
                                     <tbody id="tbodyTopParts">
-                                        <tr><td colspan="4" class="text-center text-muted py-4">Memuat data...</td></tr>
+                                        <tr><td colspan="5" class="text-center text-muted py-4">Memuat data...</td></tr>
                                     </tbody>
                                 </table>
                             </div>
@@ -417,7 +440,7 @@
                     </div>
                 </div>
 
-                <div class="col-xl-8 col-12">
+                <div class="col-xl-7 col-12">
                     <div class="card border-0 shadow-sm h-100 bp-card">
                         <div class="card-header bg-transparent border-bottom d-flex align-items-center justify-content-between">
                             <div class="d-flex align-items-center gap-2">
@@ -428,18 +451,18 @@
                         </div>
                         <div class="card-body p-0">
                             <div class="table-responsive" style="max-height: 330px;">
-                                <table class="table table-hover bp-table mb-0">
+                                <table class="table table-hover bp-table mb-0" id="tableDetailBreakdown">
                                     <thead class="table-light sticky-top">
                                         <tr>
-                                            <th class="text-center" style="width: 38px;">No</th>
-                                            <th>Tanggal</th>
-                                            <th>Unit</th>
-                                            <th>Part / Kendala</th>
-                                            <th>Kategori</th>
-                                            <th class="text-center text-primary">MTTR (h)</th>
-                                            <th class="text-center">Downtime (h)</th>
-                                            <th class="text-end">Cost (Rp)</th>
-                                            <th class="text-center">Status</th>
+                                            <th class="text-center bp-sortable" data-table="detail" data-key="no" style="width: 38px;">No <i class="mdi mdi-swap-vertical bp-sort-icon"></i></th>
+                                            <th class="bp-sortable" data-table="detail" data-key="tanggal_iso">Tanggal <i class="mdi mdi-swap-vertical bp-sort-icon"></i></th>
+                                            <th class="bp-sortable" data-table="detail" data-key="unit">Unit <i class="mdi mdi-swap-vertical bp-sort-icon"></i></th>
+                                            <th class="bp-sortable" data-table="detail" data-key="mid">MID <i class="mdi mdi-swap-vertical bp-sort-icon"></i></th>
+                                            <th class="bp-sortable" data-table="detail" data-key="desc">Deskripsi / Part <i class="mdi mdi-swap-vertical bp-sort-icon"></i></th>
+                                            <th class="bp-sortable" data-table="detail" data-key="kategori">Kategori <i class="mdi mdi-swap-vertical bp-sort-icon"></i></th>
+                                            <th class="text-center text-primary bp-sortable" data-table="detail" data-key="mttr">MTTR (h) <i class="mdi mdi-swap-vertical bp-sort-icon"></i></th>
+                                            <th class="text-center bp-sortable" data-table="detail" data-key="downtime">Downtime (h) <i class="mdi mdi-swap-vertical bp-sort-icon"></i></th>
+                                            <th class="text-end bp-sortable sort-active" data-table="detail" data-key="cost">Cost (Rp) <i class="mdi mdi-arrow-down bp-sort-icon"></i></th>
                                         </tr>
                                     </thead>
                                     <tbody id="tbodyDetailBreakdown">
@@ -518,7 +541,7 @@
                         offsetY: -8,
                     },
                     xaxis: {
-                        categories: trend.labels || [],
+                        categories: trend.labels || trend.categories || [],
                         axisBorder: { show: false },
                         axisTicks: { show: false },
                         labels: { style: { fontSize: '11px', colors: '#64748b' } }
@@ -547,6 +570,21 @@
             }
 
             function renderParetoChart(pareto) {
+                const labels = pareto.labels || pareto.categories || [];
+                const freqs = pareto.frequencies || pareto.frequency || [];
+                const pcts = pareto.percentages || [];
+                const cumPcts = pareto.cumulative_pct || pareto.cumulative || [];
+
+                if (!labels.length) {
+                    if (charts.pareto) {
+                        charts.pareto.destroy();
+                        charts.pareto = null;
+                    }
+                    $('#chartParetoPart').html('<div class="d-flex align-items-center justify-content-center text-muted small" style="height:255px;">Belum ada data breakdown korektif pada periode ini</div>');
+                    return;
+                }
+                $('#chartParetoPart').empty();
+
                 const options = {
                     chart: {
                         type: 'line',
@@ -555,11 +593,11 @@
                         fontFamily: 'inherit',
                     },
                     series: [
-                        { name: 'Frekuensi', type: 'column', data: pareto.frequencies || [] },
-                        { name: 'Kumulatif %', type: 'line', data: pareto.cumulative_pct || [] },
+                        { name: 'n Korektif', type: 'column', data: freqs },
+                        { name: 'Kumulatif (%)', type: 'line', data: cumPcts },
                     ],
                     colors: ['#0ea5e9', '#f59e0b'],
-                    stroke: { width: [0, 2.5], curve: 'straight' },
+                    stroke: { width: [0, 3], curve: ['straight', 'stepline'] },
                     plotOptions: {
                         bar: { columnWidth: '42%', borderRadius: 5 }
                     },
@@ -567,20 +605,23 @@
                     dataLabels: {
                         enabled: true,
                         formatter: function(val, opts) {
-                            return opts.seriesIndex === 1 ? val + '%' : val;
+                            if (opts.seriesIndex === 1) return val + '%';
+                            const p = pcts[opts.dataPointIndex];
+                            return p !== undefined ? `${val} (${p}%)` : val;
                         },
                         style: { fontSize: '10px', fontWeight: 700, colors: ['#475569', '#d97706'] },
                         background: { enabled: false },
                         offsetY: -7,
                     },
                     xaxis: {
-                        categories: pareto.labels || [],
+                        categories: labels,
                         axisBorder: { show: false },
                         axisTicks: { show: false },
                         labels: { style: { fontSize: '10.5px', colors: '#64748b' }, trim: true, maxHeight: 48 }
                     },
                     yaxis: [
                         {
+                            title: { text: 'n Korektif', style: { fontSize: '10px', color: '#64748b' } },
                             labels: { style: { fontSize: '10px', colors: '#64748b' } },
                             min: 0
                         },
@@ -588,6 +629,7 @@
                             opposite: true,
                             min: 0,
                             max: 100,
+                            title: { text: 'Kumulatif (%)', style: { fontSize: '10px', color: '#64748b' } },
                             labels: {
                                 formatter: val => val + '%',
                                 style: { fontSize: '10px', colors: '#64748b' }
@@ -596,7 +638,17 @@
                     ],
                     legend: { position: 'top', horizontalAlign: 'center', fontSize: '11.5px', markers: { width: 10, height: 10, radius: 3 } },
                     grid: { borderColor: 'rgba(148, 163, 184, 0.2)', strokeDashArray: 4 },
-                    tooltip: { shared: true, intersect: false }
+                    tooltip: {
+                        shared: true,
+                        intersect: false,
+                        y: {
+                            formatter: function(val, opts) {
+                                if (opts.seriesIndex === 1) return val + '% (Kumulatif)';
+                                const p = pcts[opts.dataPointIndex];
+                                return `${val} kejadian` + (p !== undefined ? ` (${p}% dari total)` : '');
+                            }
+                        }
+                    }
                 };
 
                 if (charts.pareto) charts.pareto.destroy();
@@ -609,6 +661,7 @@
                 const series = isEmpty ? [1] : dataObj.series;
                 const labels = isEmpty ? ['Tidak ada data'] : dataObj.labels;
                 const colors = isEmpty ? ['#cbd5e1'] : (dataObj.colors || ['#2563eb', '#f59e0b', '#10b981', '#7c3aed']);
+                const centerDisplay = dataObj.center_val || dataObj.center_total || '0';
 
                 const options = {
                     chart: { type: 'donut', height: 185, fontFamily: 'inherit' },
@@ -640,7 +693,7 @@
                                         fontSize: '15px',
                                         fontWeight: 800,
                                         offsetY: -12,
-                                        formatter: () => dataObj.center_val || '0'
+                                        formatter: () => centerDisplay
                                     },
                                     total: {
                                         show: true,
@@ -648,7 +701,7 @@
                                         label: dataObj.center_sub || 'Total',
                                         fontSize: '11px',
                                         color: '#64748b',
-                                        formatter: () => dataObj.center_val || '0'
+                                        formatter: () => centerDisplay
                                     }
                                 }
                             }
@@ -678,44 +731,100 @@
                 }
             }
 
+            let cachedTopParts = [];
+            let cachedDetails = [];
+            const sortState = {
+                top:    { key: 'frekuensi', dir: 'desc' },
+                detail: { key: 'cost',      dir: 'desc' },
+            };
+
+            function sortRows(rows, key, dir) {
+                const numericKeys = ['no', 'frekuensi', 'pct', 'mttr', 'downtime', 'cost'];
+                return [...rows].sort((a, b) => {
+                    let va = a[key];
+                    let vb = b[key];
+                    if (numericKeys.includes(key)) {
+                        va = Number(va || 0);
+                        vb = Number(vb || 0);
+                        return dir === 'asc' ? va - vb : vb - va;
+                    }
+                    va = String(va || '').toLowerCase();
+                    vb = String(vb || '').toLowerCase();
+                    return dir === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
+                });
+            }
+
+            function drawTopPartsTable() {
+                const rows = sortRows(cachedTopParts, sortState.top.key, sortState.top.dir);
+                if (!rows.length) {
+                    $('#tbodyTopParts').html('<tr><td colspan="5" class="text-center text-muted py-4">Tidak ada data part / kendala</td></tr>');
+                    return;
+                }
+                $('#tbodyTopParts').html(rows.map((r, idx) => `
+                    <tr>
+                        <td class="text-center fw-bold text-muted">${r.no ?? (idx + 1)}</td>
+                        <td class="text-nowrap bp-num-col"><span class="badge bg-light text-dark border">${r.mid || '-'}</span></td>
+                        <td class="fw-semibold">${r.desc || r.part || '-'}</td>
+                        <td class="text-center fw-bold bp-num-col">${r.frekuensi}</td>
+                        <td class="text-end fw-semibold text-primary bp-num-col">${r.pct}%</td>
+                    </tr>
+                `).join(''));
+            }
+
+            function drawDetailBreakdownTable() {
+                const rows = sortRows(cachedDetails, sortState.detail.key, sortState.detail.dir);
+                $('#detailCountLabel').text(`${rows.length} records`);
+                if (!rows.length) {
+                    $('#tbodyDetailBreakdown').html('<tr><td colspan="9" class="text-center text-muted py-4">Tidak ada data breakdown pada periode ini</td></tr>');
+                    return;
+                }
+                $('#tbodyDetailBreakdown').html(rows.map((r, idx) => `
+                    <tr>
+                        <td class="text-center text-muted fw-semibold">${idx + 1}</td>
+                        <td class="text-nowrap bp-num-col">${r.tanggal}</td>
+                        <td>
+                            <div class="fw-semibold">${r.unit}</div>
+                            ${r.has_backup ? '<span class="badge bg-success-subtle text-success" style="font-size: 9.5px;">Ada Backup</span>' : ''}
+                        </td>
+                        <td class="text-nowrap bp-num-col"><span class="badge bg-light text-dark border">${r.mid || '-'}</span></td>
+                        <td>${r.desc || r.part || '-'}</td>
+                        <td><span class="badge bg-light text-secondary border">${r.kategori}</span></td>
+                        <td class="text-center fw-bold text-primary bp-num-col">${Number(r.mttr || 0).toFixed(2)}</td>
+                        <td class="text-center fw-semibold bp-num-col">${Number(r.downtime || 0).toFixed(1)}</td>
+                        <td class="text-end fw-bold text-nowrap bp-num-col">${r.cost_fmt}</td>
+                    </tr>
+                `).join(''));
+            }
+
             function renderTables(tables) {
-                const parts = tables.top_parts || [];
-                if (!parts.length) {
-                    $('#tbodyTopParts').html('<tr><td colspan="4" class="text-center text-muted py-4">Tidak ada data part / kendala</td></tr>');
+                cachedTopParts = tables.top_parts || [];
+                cachedDetails = (tables.detail_breakdown || []).map((r, i) => ({ ...r, no: i + 1 }));
+                drawTopPartsTable();
+                drawDetailBreakdownTable();
+            }
+
+            $(document).on('click', '.bp-sortable', function() {
+                const tbl = $(this).data('table');
+                const key = $(this).data('key');
+                if (!tbl || !key) return;
+
+                if (sortState[tbl].key === key) {
+                    sortState[tbl].dir = sortState[tbl].dir === 'asc' ? 'desc' : 'asc';
                 } else {
-                    $('#tbodyTopParts').html(parts.map(r => `
-                        <tr>
-                            <td class="text-center fw-bold text-muted">${r.no}</td>
-                            <td class="fw-semibold">${r.part}</td>
-                            <td class="text-center fw-bold bp-num-col">${r.frekuensi}</td>
-                            <td class="text-end fw-semibold text-primary bp-num-col">${r.pct}%</td>
-                        </tr>
-                    `).join(''));
+                    sortState[tbl].key = key;
+                    sortState[tbl].dir = ['no', 'tanggal_iso', 'unit', 'mid', 'desc', 'kategori'].includes(key) ? 'asc' : 'desc';
                 }
 
-                const details = tables.detail_breakdown || [];
-                $('#detailCountLabel').text(`${details.length} records`);
-                if (!details.length) {
-                    $('#tbodyDetailBreakdown').html('<tr><td colspan="9" class="text-center text-muted py-4">Tidak ada data breakdown pada periode ini</td></tr>');
-                } else {
-                    $('#tbodyDetailBreakdown').html(details.map((r, idx) => `
-                        <tr>
-                            <td class="text-center text-muted fw-semibold">${idx + 1}</td>
-                            <td class="text-nowrap bp-num-col">${r.tanggal}</td>
-                            <td>
-                                <div class="fw-semibold">${r.unit}</div>
-                                ${r.has_backup ? '<span class="badge bg-success-subtle text-success" style="font-size: 9.5px;">Ada Backup</span>' : ''}
-                            </td>
-                            <td>${r.part}</td>
-                            <td><span class="badge bg-light text-secondary border">${r.kategori}</span></td>
-                            <td class="text-center fw-bold text-primary bp-num-col">${r.mttr.toFixed(2)}</td>
-                            <td class="text-center fw-semibold bp-num-col">${r.downtime.toFixed(1)}</td>
-                            <td class="text-end fw-bold text-nowrap bp-num-col">${r.cost_fmt}</td>
-                            <td class="text-center"><span class="badge rounded-pill ${statusBadgeClass(r.status_badge)}">${r.status}</span></td>
-                        </tr>
-                    `).join(''));
-                }
-            }
+                const $table = $(this).closest('table');
+                $table.find('.bp-sortable').removeClass('sort-active').find('.bp-sort-icon')
+                    .removeClass('mdi-arrow-up mdi-arrow-down').addClass('mdi-swap-vertical');
+                $(this).addClass('sort-active').find('.bp-sort-icon')
+                    .removeClass('mdi-swap-vertical')
+                    .addClass(sortState[tbl].dir === 'asc' ? 'mdi-arrow-up' : 'mdi-arrow-down');
+
+                if (tbl === 'top') drawTopPartsTable();
+                else drawDetailBreakdownTable();
+            });
 
             function loadDashboard() {
                 $('#loadTrend, #loadPareto').addClass('active');
