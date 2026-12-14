@@ -7,8 +7,10 @@ use App\Models\Utility\PemakaianChemicalModel;
 use App\Models\Utility\ChemicalType;
 use App\Models\Utility\ChemicalArea;
 use App\Models\Utility\wwtp_analisa\WwtpAnalisa;
+use App\Models\Utility\wwtp_analisa\WwtpAnalisaDetail;
 use App\Models\Utility\wwtp_analisa\WwtpParameter;
 use App\Models\Utility\wwtp_analisa\WwtpPoint;
+use App\Models\Utility\wwtp_analisa\WwtpStandard;
 use App\Models\Utility\WwtpDailyApproval;
 use App\Models\Utility\WwtpInfluentHarian;
 use App\Models\Utility\WwtpJenisSample;
@@ -1386,6 +1388,16 @@ class WWTPController extends Controller
             case 'informasi_wwtp':
                 return response()->json(array_merge($baseResponse, [
                     'card6_informasi_wwtp' => $this->getWcoInformasiWWTPData($startDate, $endDate)
+                ]));
+
+            case 'analisa_parameter':
+                return response()->json(array_merge($baseResponse, [
+                    'card_analisa_parameter' => $this->getWcoAnalisaParameterData(
+                        $startDate,
+                        $endDate,
+                        $request->query('parameter_ids', $request->query('parameter_id')),
+                        $request->query('point_ids', $request->query('point_id'))
+                    )
                 ]));
 
             case 'all':
@@ -3029,6 +3041,219 @@ class WWTPController extends Controller
             'cost_chemical'   => $costChemicalSeries,
             'biaya_per_m3'    => $biayaPerM3Series,
             'limbah_di_olah'  => $limbahDiOlahSeries,
+        ];
+    }
+
+    /**
+     * Chart Analisa WWTP per Parameter & Poin Pengukuran (support multi-select) untuk Dashboard WCO.
+     */
+    private function getWcoAnalisaParameterData(string $startDate, string $endDate, $parameterIdsInput = null, $pointIdsInput = null): array
+    {
+        $parameters = WwtpParameter::orderBy('id')->get(['id', 'parameter_name', 'unit']);
+        $points = WwtpPoint::orderBy('id')->get(['id', 'point_name']);
+
+        $parseIds = function ($raw): array {
+            if ($raw === null || $raw === '' || strtolower((string) (is_array($raw) ? '' : $raw)) === 'all') {
+                return [];
+            }
+            $arr = is_array($raw) ? $raw : explode(',', (string) $raw);
+            return array_values(array_unique(array_filter(array_map('intval', $arr), fn($v) => $v > 0)));
+        };
+
+        $reqParamIds = $parseIds($parameterIdsInput);
+        $selectedParams = !empty($reqParamIds)
+            ? $parameters->whereIn('id', $reqParamIds)->values()
+            : collect($parameters->first() ? [$parameters->first()] : []);
+
+        $reqPointIds = $parseIds($pointIdsInput);
+        $selectedPoints = !empty($reqPointIds)
+            ? $points->whereIn('id', $reqPointIds)->values()
+            : collect();
+
+        if ($selectedParams->isEmpty()) {
+            return [
+                'parameters'             => [],
+                'points'                 => [],
+                'selected_parameter'     => null,
+                'selected_parameter_ids' => [],
+                'selected_parameters'    => [],
+                'selected_point_ids'     => [],
+                'selected_point_name'    => 'Semua Poin Pengukuran',
+                'dates'                  => [],
+                'iso_dates'              => [],
+                'series'                 => [],
+                'standard_value'         => null,
+                'standard_numeric'       => null,
+                'summary'                => [
+                    'avg'           => null,
+                    'min'           => null,
+                    'max'           => null,
+                    'total_samples' => 0,
+                    'active_points' => 0,
+                ],
+            ];
+        }
+
+        $selectedParamIds = $selectedParams->pluck('id')->all();
+        $selectedPointIds = $selectedPoints->pluck('id')->all();
+        $isMultiParam = $selectedParams->count() > 1;
+        $primaryParam = $selectedParams->first();
+
+        // Standar baku mutu untuk parameter terpilih
+        $standardsMap = [];
+        WwtpStandard::whereIn('parameter_id', $selectedParamIds)
+            ->get(['parameter_id', 'point_id', 'standard_value'])
+            ->each(function ($st) use (&$standardsMap) {
+                $standardsMap[$st->parameter_id . '_' . $st->point_id] = $st->standard_value;
+            });
+
+        // Ambil header analisa dalam rentang tanggal filter
+        $analisas = WwtpAnalisa::whereBetween('analisa_date', [$startDate, $endDate])
+            ->orderBy('analisa_date', 'asc')
+            ->orderBy('id', 'asc')
+            ->get(['id', 'analisa_date']);
+
+        $analisaIds = $analisas->pluck('id')->all();
+        $dateByAnalisaId = [];
+        $uniqueIsoDates = [];
+
+        foreach ($analisas as $an) {
+            $iso = Carbon::parse($an->analisa_date)->toDateString();
+            $dateByAnalisaId[$an->id] = $iso;
+            $uniqueIsoDates[$iso] = true;
+        }
+        $isoDates = array_keys($uniqueIsoDates);
+        sort($isoDates);
+        $dateIndexMap = array_flip($isoDates);
+        $formattedDates = array_map(fn($d) => Carbon::parse($d)->translatedFormat('d M'), $isoDates);
+
+        // Ambil detail hasil analisa untuk parameter & poin terpilih
+        $detailsQuery = WwtpAnalisaDetail::whereIn('analisa_id', $analisaIds)
+            ->whereIn('parameter_id', $selectedParamIds);
+
+        if (!empty($selectedPointIds)) {
+            $detailsQuery->whereIn('point_id', $selectedPointIds);
+        }
+
+        $details = $detailsQuery->get(['analisa_id', 'point_id', 'parameter_id', 'hasil_analisa']);
+
+        // Kelompokkan nilai per [param_id][point_id][date_idx]
+        $bucket = [];
+        $activePointIds = [];
+        $allNumericValues = [];
+
+        foreach ($details as $det) {
+            $iso = $dateByAnalisaId[$det->analisa_id] ?? null;
+            if ($iso === null || !isset($dateIndexMap[$iso])) {
+                continue;
+            }
+            $raw = trim((string) ($det->hasil_analisa ?? ''));
+            if ($raw === '' || !is_numeric(str_replace(',', '.', $raw))) {
+                continue;
+            }
+            $numVal = round((float) str_replace(',', '.', $raw), 2);
+            $dIdx = $dateIndexMap[$iso];
+            $pId = (int) $det->parameter_id;
+            $ptId = (int) $det->point_id;
+
+            $bucket[$pId][$ptId][$dIdx][] = $numVal;
+            $activePointIds[$ptId] = true;
+            $allNumericValues[] = $numVal;
+        }
+
+        $targetPoints = !empty($selectedPointIds) ? $selectedPoints : $points;
+        $series = [];
+
+        foreach ($selectedParams as $param) {
+            $pId = (int) $param->id;
+            $shortParam = trim(explode('(', $param->parameter_name)[0]);
+
+            foreach ($targetPoints as $pt) {
+                $ptId = (int) $pt->id;
+                $hasData = isset($bucket[$pId][$ptId]) && !empty($bucket[$pId][$ptId]);
+
+                if (empty($selectedPointIds) && !$hasData) {
+                    continue;
+                }
+
+                $dataArr = array_fill(0, count($isoDates), null);
+                if ($hasData) {
+                    foreach ($bucket[$pId][$ptId] as $dIdx => $vals) {
+                        $dataArr[$dIdx] = round(array_sum($vals) / count($vals), 2);
+                    }
+                }
+
+                $stdRaw = $standardsMap[$pId . '_' . $ptId] ?? null;
+                $series[] = [
+                    'parameter_id' => $pId,
+                    'point_id'     => $ptId,
+                    'name'         => $isMultiParam ? "{$pt->point_name} ({$shortParam})" : $pt->point_name,
+                    'unit'         => $param->unit ?? '',
+                    'standard'     => $stdRaw !== '' ? $stdRaw : null,
+                    'data'         => $dataArr,
+                ];
+            }
+        }
+
+        // Garis standar hanya ditampilkan jika 1 parameter & 1 poin dipilih
+        $standardValue = null;
+        $standardNumeric = null;
+        if (!$isMultiParam && $selectedPoints->count() === 1) {
+            $singlePtId = $selectedPoints->first()->id;
+            $std = $standardsMap[$primaryParam->id . '_' . $singlePtId] ?? null;
+            if ($std !== null && $std !== '') {
+                $standardValue = $std;
+                if (preg_match('/(\d+(?:[.,]\d+)?)/', (string) $std, $m)) {
+                    $standardNumeric = (float) str_replace(',', '.', $m[1]);
+                }
+            }
+        }
+
+        $selectedPointName = 'Semua Poin Pengukuran';
+        if ($selectedPoints->count() === 1) {
+            $selectedPointName = $selectedPoints->first()->point_name;
+        } elseif ($selectedPoints->count() > 1) {
+            $selectedPointName = $selectedPoints->count() . ' Poin Dipilih';
+        }
+
+        $totalSamples = count($allNumericValues);
+        $summary = [
+            'avg'           => $totalSamples > 0 ? round(array_sum($allNumericValues) / $totalSamples, 2) : null,
+            'min'           => $totalSamples > 0 ? round(min($allNumericValues), 2) : null,
+            'max'           => $totalSamples > 0 ? round(max($allNumericValues), 2) : null,
+            'total_samples' => $totalSamples,
+            'active_points' => count($activePointIds),
+        ];
+
+        return [
+            'parameters' => $parameters->map(fn($p) => [
+                'id'   => $p->id,
+                'name' => $p->parameter_name,
+                'unit' => $p->unit ?? '',
+            ])->values(),
+            'points' => $points->map(fn($pt) => [
+                'id'   => $pt->id,
+                'name' => $pt->point_name,
+            ])->values(),
+            'selected_parameter' => [
+                'id'   => $primaryParam->id,
+                'name' => $primaryParam->parameter_name,
+                'unit' => $primaryParam->unit ?? '',
+            ],
+            'selected_parameter_ids' => $selectedParamIds,
+            'selected_parameters' => $selectedParams->map(fn($p) => [
+                'id'   => $p->id,
+                'name' => $p->parameter_name,
+                'unit' => $p->unit ?? '',
+            ])->values(),
+            'selected_point_ids'  => $selectedPointIds,
+            'selected_point_name' => $selectedPointName,
+            'dates'               => $formattedDates,
+            'iso_dates'           => $isoDates,
+            'series'              => $series,
+            'standard_value'      => $standardValue,
+            'standard_numeric'    => $standardNumeric,
+            'summary'             => $summary,
         ];
     }
 }
