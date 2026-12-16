@@ -1599,12 +1599,21 @@ class WWTPController extends Controller
         // =========================================================================
         $standardNames = $allStandards->pluck('chemical_name')->toArray();
         $targetChemicalNames = [
-            'BE-100', 'BE',
-            'C-204', 'C204',
-            'PAC powder 1', 'PAC POWDER 1', 'PAC',
-            'C-9040 step 1', 'C-9040 STEP 1', 'C9040',
-            'NaOH', 'NAOH',
-            'denfloc 945 DAF', 'Denfloc 945 DAF', 'DENFLOC 945 DAF'
+            'BE-100',
+            'BE',
+            'C-204',
+            'C204',
+            'PAC powder 1',
+            'PAC POWDER 1',
+            'PAC',
+            'C-9040 step 1',
+            'C-9040 STEP 1',
+            'C9040',
+            'NaOH',
+            'NAOH',
+            'denfloc 945 DAF',
+            'Denfloc 945 DAF',
+            'DENFLOC 945 DAF'
         ];
         $allowedChemicalNames = array_values(array_unique(array_merge($chemicalWWTP, $standardNames, $targetChemicalNames)));
 
@@ -1848,7 +1857,7 @@ class WWTPController extends Controller
         // Catatan: Aerob dihitung khusus dari rata-rata (Clarifier 1 + Clarifier 2) / 2
         $stageCandidatePoints = [
             'Influent'       => ['Influent'],
-            'Outlet Anaerob' => ['Outlet Anaerob'],
+            'Outlet Anaerob' => ['Outlet Anaerob 1'],
             'Outlet DAF'     => ['Outlet DAF'],
             'Effluent'       => ['Effluent'],
         ];
