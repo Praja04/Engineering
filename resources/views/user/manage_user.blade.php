@@ -132,30 +132,37 @@
 
                                         <div class="mb-3">
                                             <label for="departemen" class="form-label">Departemen</label>
-                                            <select class="form-control" id="departemen" name="departemen" required>
+                                            <select class="form-select" id="departemen" name="departemen" required>
                                                 <option value="" disabled selected>Pilih Departemen</option>
                                                 <option value="engineering">Engineering</option>
                                                 <option value="quality control">Quality Control</option>
                                                 <option value="produksi">Produksi</option>
                                                 <option value="warehouse">Warehouse</option>
                                                 <option value="hrga">HRGA</option>
+                                                <option value="expedisi">Expedisi</option>
                                             </select>
                                             <div class="invalid-feedback">Please select a Departemen.</div>
                                         </div>
 
                                         <div class="mb-3">
                                             <label for="bagian" class="form-label">Bagian</label>
-                                            <select class="form-control" id="bagian" name="bagian" required>
+                                            <select class="form-select" id="bagian" name="bagian" required>
                                                 <option value="" disabled selected>Pilih Bagian</option>
                                                 <option value="Engineering">Engineering</option>
                                                 <option value="Engineering Kalibrasi">Engineering Kalibrasi</option>
                                                 <option value="Engineering Maintenance & Improvement">Engineering
                                                     Maintenance & Improvement</option>
                                                 <option value="Engineering Produksi">Engineering Produksi</option>
-                                                <option value="Engineering Produksi (EPR)">Engineering Produksi (EPR)</option>
+                                                <option value="Engineering Produksi (EPR)">Engineering Produksi (EPR)
+                                                </option>
                                                 <option value="Engineering WWTP">Engineering WWTP</option>
                                                 <option value="Engineering Workshop & Project">Engineering Workshop &
                                                     Project</option>
+                                                <option value="quality control">Quality Control</option>
+                                                <option value="produksi">Produksi</option>
+                                                <option value="warehouse">Warehouse</option>
+                                                <option value="hrga">HRGA</option>
+                                                <option value="expedisi">Expedisi</option>
                                             </select>
                                         </div>
 

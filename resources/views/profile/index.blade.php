@@ -253,25 +253,93 @@
                                                 </div>
                                             </div>
 
+                                            @php
+                                                $selectedDepartemen = trim((string) old('departemen', $user->departemen));
+                                                $departemenOptions = [
+                                                    'engineering' => 'Engineering',
+                                                    'quality control' => 'Quality Control',
+                                                    'produksi' => 'Produksi',
+                                                    'warehouse' => 'Warehouse',
+                                                    'hrga' => 'HRGA',
+                                                    'expedisi' => 'Expedisi',
+                                                ];
+                                                $deptMatched = false;
+                                                foreach ($departemenOptions as $val => $label) {
+                                                    if (strcasecmp($selectedDepartemen, $val) === 0 || strcasecmp($selectedDepartemen, $label) === 0) {
+                                                        $deptMatched = true;
+                                                        break;
+                                                    }
+                                                }
+
+                                                $selectedBagian = trim((string) old('bagian', $user->bagian));
+                                                $bagianOptions = [
+                                                    'Engineering' => 'Engineering',
+                                                    'Engineering Kalibrasi' => 'Engineering Kalibrasi',
+                                                    'Engineering Maintenance & Improvement' => 'Engineering Maintenance & Improvement',
+                                                    'Engineering Produksi' => 'Engineering Produksi',
+                                                    'Engineering Produksi (EPR)' => 'Engineering Produksi (EPR)',
+                                                    'Engineering WWTP' => 'Engineering WWTP',
+                                                    'Engineering Workshop & Project' => 'Engineering Workshop & Project',
+                                                    'quality control' => 'Quality Control',
+                                                    'produksi' => 'Produksi',
+                                                    'warehouse' => 'Warehouse',
+                                                    'hrga' => 'HRGA',
+                                                    'expedisi' => 'Expedisi',
+                                                ];
+                                                $bagianMatched = false;
+                                                foreach ($bagianOptions as $val => $label) {
+                                                    if (strcasecmp($selectedBagian, $val) === 0 || strcasecmp($selectedBagian, $label) === 0) {
+                                                        $bagianMatched = true;
+                                                        break;
+                                                    }
+                                                }
+                                            @endphp
+
                                             <div class="col-12 col-md-6">
-                                                <label class="form-label fw-semibold fs-13">Departemen</label>
+                                                <label class="form-label fw-semibold fs-13" for="departemen">Departemen</label>
                                                 <div class="input-group">
                                                     <span class="input-group-text bg-light text-muted"><i
                                                             class="ri-building-line"></i></span>
-                                                    <input type="text" name="departemen" class="form-control"
-                                                        placeholder="Contoh: Engineering / Utility / Maintenance"
-                                                        value="{{ old('departemen', $user->departemen) }}">
+                                                    <select name="departemen" id="departemen" class="form-select">
+                                                        <option value="" disabled {{ $selectedDepartemen === '' ? 'selected' : '' }}>
+                                                            Pilih Departemen
+                                                        </option>
+                                                        @if ($selectedDepartemen !== '' && !$deptMatched)
+                                                            <option value="{{ $selectedDepartemen }}" selected>
+                                                                {{ $selectedDepartemen }}
+                                                            </option>
+                                                        @endif
+                                                        @foreach ($departemenOptions as $val => $label)
+                                                            <option value="{{ $val }}"
+                                                                {{ (strcasecmp($selectedDepartemen, $val) === 0 || strcasecmp($selectedDepartemen, $label) === 0) ? 'selected' : '' }}>
+                                                                {{ $label }}
+                                                            </option>
+                                                        @endforeach
+                                                    </select>
                                                 </div>
                                             </div>
 
                                             <div class="col-12 col-md-6">
-                                                <label class="form-label fw-semibold fs-13">Bagian / Section</label>
+                                                <label class="form-label fw-semibold fs-13" for="bagian">Bagian / Section</label>
                                                 <div class="input-group">
                                                     <span class="input-group-text bg-light text-muted"><i
                                                             class="ri-node-tree"></i></span>
-                                                    <input type="text" name="bagian" class="form-control"
-                                                        placeholder="Contoh: Electrical, Mechanical, Utility Water"
-                                                        value="{{ old('bagian', $user->bagian) }}">
+                                                    <select class="form-select" id="bagian" name="bagian">
+                                                        <option value="" disabled {{ $selectedBagian === '' ? 'selected' : '' }}>
+                                                            Pilih Bagian
+                                                        </option>
+                                                        @if ($selectedBagian !== '' && !$bagianMatched)
+                                                            <option value="{{ $selectedBagian }}" selected>
+                                                                {{ $selectedBagian }}
+                                                            </option>
+                                                        @endif
+                                                        @foreach ($bagianOptions as $val => $label)
+                                                            <option value="{{ $val }}"
+                                                                {{ (strcasecmp($selectedBagian, $val) === 0 || strcasecmp($selectedBagian, $label) === 0) ? 'selected' : '' }}>
+                                                                {{ $label }}
+                                                            </option>
+                                                        @endforeach
+                                                    </select>
                                                 </div>
                                             </div>
 
