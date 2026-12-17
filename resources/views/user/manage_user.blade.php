@@ -120,7 +120,7 @@
                                         </div>
                                         <div class="mb-3">
                                             <label for="designation" class="form-label">Jabatan</label>
-                                            <select class="form-control" id="designation" name="jabatan" required>
+                                            <select class="form-select" id="designation" name="jabatan" required>
                                                 <option value="" disabled selected>Pilih Jabatan</option>
                                                 <option value="dept_head">Head of Departemen</option>
                                                 <option value="foreman">Foreman</option>
@@ -202,7 +202,7 @@
 
                                 <div class="mb-3">
                                     <label for="editJabatan" class="form-label">Jabatan</label>
-                                    <select class="form-control" id="editJabatan" name="jabatan" required>
+                                    <select class="form-select" id="editJabatan" name="jabatan" required>
                                         <option value="" disabled selected>Pilih Jabatan</option>
                                         <option value="dept_head">Head Departemen</option>
                                         <option value="supervisor">Supervisor</option>
@@ -222,18 +222,20 @@
 
                                 <div class="mb-3">
                                     <label for="editDepartemen" class="form-label">Departemen</label>
-                                    <select class="form-control" id="editDepartemen" name="departemen" required>
+                                    <select class="form-select" id="editDepartemen" name="departemen" required>
                                         <option value="" disabled selected>Pilih Departemen</option>
                                         <option value="engineering">Engineering</option>
                                         <option value="quality control">QC</option>
                                         <option value="produksi">Produksi</option>
                                         <option value="warehouse">Warehouse</option>
+                                        <option value="hrga">HRGA</option>
+                                        <option value="expedisi">Expedisi</option>
                                     </select>
                                 </div>
 
                                 <div class="mb-3">
                                     <label for="editBagian" class="form-label">Bagian</label>
-                                    <select class="form-control" id="editBagian" name="bagian" required>
+                                    <select class="form-select" id="editBagian" name="bagian" required>
                                         <option value="" disabled selected>Pilih Bagian</option>
                                         <option value="dokumen_control">Dokumen Control</option>
                                         <option value="Engineering">Engineering</option>
@@ -245,6 +247,11 @@
                                         <option value="Engineering WWTP">Engineering WWTP</option>
                                         <option value="Engineering Workshop & Project">Engineering Workshop &
                                             Project</option>
+                                        <option value="quality control">Quality Control</option>
+                                        <option value="produksi">Produksi</option>
+                                        <option value="warehouse">Warehouse</option>
+                                        <option value="hrga">HRGA</option>
+                                        <option value="expedisi">Expedisi</option>
                                     </select>
                                 </div>
 
