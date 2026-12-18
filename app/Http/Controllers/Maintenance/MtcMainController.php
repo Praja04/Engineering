@@ -51,6 +51,9 @@ class MtcMainController extends Controller
 
         $staffDept = $request->boolean('eng_staff') ? 'engineering' : $userDept;
         $staff = $approverService->getApproversByPermission('mtc_approval_staff', $staffDept, ['id', 'username', 'departemen']);
+        $staffEng1 = $approverService->getApproversByPermission('mtc_approval_staff_eng1', null, ['id', 'username', 'departemen']);
+        $staffEng2 = $approverService->getApproversByPermission('mtc_approval_staff_eng2', null, ['id', 'username', 'departemen']);
+        $staffEngCombined = $staffEng1->merge($staffEng2)->unique('id')->sortBy('username')->values();
 
         $user = null;
         if ($request->boolean('external_user') && $approverService->normalizeDeptCode($userDept) === 'WRH') {
@@ -92,8 +95,13 @@ class MtcMainController extends Controller
         }
 
         return response()->json([
-            'staff' => $staff,
-            'user'  => $user,
+            'staff'          => $staff,
+            'staff_eng'      => $staffEngCombined->isNotEmpty() ? $staffEngCombined : $staff,
+            'staff_eng1'     => $staffEng1->isNotEmpty() ? $staffEng1 : $staff,
+            'staff_eng2'     => $staffEng2->isNotEmpty() ? $staffEng2 : $staff,
+            'has_staff_eng1' => $staffEng1->isNotEmpty(),
+            'has_staff_eng2' => $staffEng2->isNotEmpty(),
+            'user'           => $user,
         ]);
     }
 

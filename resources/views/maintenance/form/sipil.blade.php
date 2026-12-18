@@ -773,16 +773,34 @@
                 }, function(res) {
                     const $staffDropdown = $('#staffDropdown');
                     const $staff2Dropdown = $('#staff2Dropdown');
+                    const staff1List = res.staff_eng1 || res.staff || [];
+                    const staff2List = res.staff_eng2 || res.staff || [];
+
                     $staffDropdown.empty().append('<option value="">Pilih staff 1</option>');
-                    $staff2Dropdown.empty().append('<option value="">Pilih staff 2</option>');
-                    (res.staff || []).forEach(u => {
+                    staff1List.forEach(u => {
                         $staffDropdown.append(
                             `<option value="${u.id}">${u.username}</option>`);
+                    });
+
+                    $staff2Dropdown.empty().append('<option value="">Pilih staff 2</option>');
+                    staff2List.forEach(u => {
                         $staff2Dropdown.append(
                             `<option value="${u.id}">${u.username}</option>`);
                     });
+
                     selectedStaff = null;
                     selectedStaff2 = null;
+
+                    if (staff1List.length > 0) {
+                        selectedStaff = String(staff1List[0].id);
+                        $staffDropdown.val(selectedStaff);
+                    }
+
+                    if (staff2List.length > 0) {
+                        const pick2 = staff2List.find(u => String(u.id) !== selectedStaff) || staff2List[0];
+                        selectedStaff2 = String(pick2.id);
+                        $staff2Dropdown.val(selectedStaff2);
+                    }
 
                     const $userDropdown = $('#userDropdown');
                     $userDropdown.empty().append('<option value="">Pilih user</option>');

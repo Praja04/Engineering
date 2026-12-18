@@ -893,21 +893,30 @@
             function openApproverModal() {
                 $('#modalApprover').modal('show');
 
-                $.get('/api/mtc/users/approvers', function(res) {
+                const selectedDept = ($('input[name="departemen"]').val() || $('#mesin_id').find(':selected').data('departemen') || '').trim();
+                $.get('/api/mtc/users/approvers', { departemen: selectedDept, eng_staff: 1 }, function(res) {
                     const $staffDropdown = $('#staffDropdown');
                     $staffDropdown.empty().append('<option value="">Pilih staff</option>');
-                    res.staff.forEach(u => {
+                    (res.staff_eng || res.staff || []).forEach(u => {
                         $staffDropdown.append(
                             `<option value="${u.id}">${u.username}</option>`);
                     });
+                    selectedStaff = null;
 
                     const $userDropdown = $('#userDropdown');
                     $userDropdown.empty().append('<option value="">Pilih user</option>');
-                    res.user.forEach(u => {
-                        $userDropdown.append(
-                            `<option value="${u.id}">${u.username}</option>`
-                        );
-                    });
+                    const deptUsers = res.user || [];
+                    if (deptUsers.length === 0) {
+                        $userDropdown.append(`<option value="" disabled>Tidak ada user ber-permission${selectedDept ? ' di dept ' + selectedDept : ''}</option>`);
+                    } else {
+                        deptUsers.forEach(u => {
+                            const deptTxt = u.departemen ? ` (${u.departemen})` : '';
+                            $userDropdown.append(
+                                `<option value="${u.id}">${u.username}${deptTxt}</option>`
+                            );
+                        });
+                    }
+                    selectedUser = null;
                 });
             }
 
