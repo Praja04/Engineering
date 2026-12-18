@@ -53,6 +53,16 @@
             overflow: hidden;
         }
 
+        .mu-avatar-clickable {
+            cursor: pointer;
+            transition: transform 0.16s ease, box-shadow 0.16s ease;
+        }
+
+        .mu-avatar-clickable:hover {
+            transform: scale(1.06);
+            box-shadow: 0 4px 12px rgba(64, 81, 137, 0.25);
+        }
+
         .mu-user-card {
             border: 1px solid var(--vz-border-color, #e9ebec);
             border-radius: 14px;
@@ -645,6 +655,26 @@
                     </div>
                 </div>
             </div>
+
+            {{-- ==================== MODAL PREVIEW FOTO ==================== --}}
+            <div class="modal fade" id="photoPreviewModal" tabindex="-1" aria-labelledby="photoPreviewLabel" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered modal-md">
+                    <div class="modal-content border-0 shadow-lg overflow-hidden">
+                        <div class="modal-header border-bottom py-3">
+                            <div>
+                                <h5 class="modal-title fw-bold mb-0" id="photoPreviewName">Preview Foto</h5>
+                                <small class="text-muted" id="photoPreviewUsername"></small>
+                            </div>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body bg-dark bg-opacity-10 p-3 text-center">
+                            <img id="photoPreviewImg" src="" alt="Preview Foto"
+                                class="img-fluid rounded-3 shadow-sm"
+                                style="max-height: 70vh; object-fit: contain;">
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -750,10 +780,16 @@
                 const initials = escapeHtml(getInitials(user.fullname, user.username));
                 const pal = getPaletteForUser(user);
                 if (user.resolved_image_url) {
+                    const previewName = escapeHtml(user.fullname || user.username);
+                    const previewUsername = escapeHtml(user.username || '');
                     return `
                         <img src="${escapeHtml(user.resolved_image_url)}"
                              alt="${escapeHtml(user.username)}"
-                             class="mu-avatar-circle ${extraClass}"
+                             class="mu-avatar-circle mu-avatar-clickable ${extraClass}"
+                             title="Klik untuk preview foto"
+                             data-preview-src="${escapeHtml(user.resolved_image_url)}"
+                             data-preview-name="${previewName}"
+                             data-preview-username="${previewUsername}"
                              onerror="this.outerHTML='<span class=\\'mu-avatar-circle ${extraClass}\\' style=\\'background:${pal.bg};color:${pal.text};\\'>${initials}</span>'">
                     `;
                 }
@@ -1167,7 +1203,7 @@
                     const reader = new FileReader();
                     reader.onload = function(evt) {
                         $(previewBoxSelector).html(
-                            `<img src="${evt.target.result}" style="width:100%;height:100%;object-fit:cover;">`
+                            `<img src="${evt.target.result}" class="mu-avatar-clickable" title="Klik untuk preview foto" data-preview-src="${evt.target.result}" style="width:100%;height:100%;object-fit:cover;">`
                         );
                     };
                     reader.readAsDataURL(file);
@@ -1175,6 +1211,24 @@
             }
             bindImagePreview('#member-image-input', '#addAvatarPreviewBox');
             bindImagePreview('#editImage', '#editAvatarPreviewBox');
+
+            // Click avatar to open photo preview lightbox
+            $(document).on('click', '.mu-avatar-clickable', function(e) {
+                e.stopPropagation();
+                const src = $(this).data('preview-src') || $(this).attr('src');
+                if (!src) return;
+                const name = $(this).data('preview-name') || 'Preview Foto';
+                const username = $(this).data('preview-username') || '';
+
+                $('#photoPreviewImg').attr('src', src);
+                $('#photoPreviewName').text(name);
+                if (username) {
+                    $('#photoPreviewUsername').text('@' + username).show();
+                } else {
+                    $('#photoPreviewUsername').text('').hide();
+                }
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('photoPreviewModal')).show();
+            });
 
             // Reset Add Modal when opened
             $('#addmemberModal').on('show.bs.modal', function() {
@@ -1265,7 +1319,7 @@
 
                         if (res.resolved_image_url) {
                             $('#editAvatarPreviewBox').html(
-                                `<img src="${escapeHtml(res.resolved_image_url)}" style="width:100%;height:100%;object-fit:cover;">`
+                                `<img src="${escapeHtml(res.resolved_image_url)}" class="mu-avatar-clickable" title="Klik untuk preview foto" data-preview-src="${escapeHtml(res.resolved_image_url)}" data-preview-name="${escapeHtml(res.fullname || res.username || 'Preview Foto')}" data-preview-username="${escapeHtml(res.username || '')}" style="width:100%;height:100%;object-fit:cover;">`
                             );
                         } else {
                             const initials = escapeHtml(getInitials(res.fullname, res
