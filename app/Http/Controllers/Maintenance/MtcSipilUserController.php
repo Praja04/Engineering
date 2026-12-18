@@ -59,6 +59,9 @@ class MtcSipilUserController extends Controller
 
         $approverService = app(MtcApproverService::class);
         $deptFilter = $request->query('dept') ?: $request->query('departemen');
+        if (empty($deptFilter) && !$request->boolean('all_dept') && Auth::check()) {
+            $deptFilter = Auth::user()->departemen;
+        }
         $deptAliases = $approverService->resolveDeptAliases($deptFilter);
 
         $areaQuery = MtcMasterMesinModel::where('jenis_mtc', 'Sipil')

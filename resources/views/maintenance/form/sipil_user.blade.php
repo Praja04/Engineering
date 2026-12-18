@@ -255,7 +255,7 @@
         const SIPIL_USER_CONFIG = {
             apiBase: "{{ url('/api/mtc/sipil-user') }}",
             sourceApp: "engineering",
-            defaultDept: "",
+            defaultDept: @json(auth()->user()->departemen ?? ''),
             apiKey: "",
             currentUserId: @json(auth()->id()),
             currentUserName: @json(auth()->user()->username ?? ''),
@@ -330,10 +330,15 @@
                 const $area = $('#suArea');
                 $area.empty().append('<option value="">-- Pilih Area / Gedung --</option>');
 
-                areas.forEach(a => {
-                    areaMap[a.nama_mesin] = a;
-                    $area.append(`<option value="${escapeHtml(a.nama_mesin)}">${escapeHtml(a.nama_mesin)} (${escapeHtml(a.dept || '-')})</option>`);
-                });
+                if (!areas.length) {
+                    const deptInfo = SIPIL_USER_CONFIG.defaultDept ? ` (${SIPIL_USER_CONFIG.defaultDept})` : '';
+                    $area.append(`<option value="" disabled>Tidak ada area Sipil untuk departemen Anda${escapeHtml(deptInfo)}</option>`);
+                } else {
+                    areas.forEach(a => {
+                        areaMap[a.nama_mesin] = a;
+                        $area.append(`<option value="${escapeHtml(a.nama_mesin)}">${escapeHtml(a.nama_mesin)} (${escapeHtml(a.dept || '-')})</option>`);
+                    });
+                }
 
                 if ($.fn.select2) {
                     $area.select2({

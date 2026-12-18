@@ -47,7 +47,7 @@ class MtcMainController extends Controller
         $approverService = app(MtcApproverService::class);
         $userDept = $request->query('departemen') ?: $request->query('dept');
 
-        $staff = $approverService->getApproversByPermission('mtc_approval_staff', null, ['id', 'username', 'departemen']);
+        $staff = $approverService->getApproversByPermission('mtc_approval_staff', $userDept, ['id', 'username', 'departemen']);
         $user  = $approverService->getApproversByPermission('mtc_approval_supervisor', $userDept, ['id', 'username', 'departemen']);
 
         return response()->json([
