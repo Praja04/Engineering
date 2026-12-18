@@ -157,7 +157,7 @@ class MtcAnalyticsDashboardController extends Controller
         }
 
         // ─── 3. PARETO BY PART & TOP 5 PART FREQUENCY ────────────────────
-        $partFreqMap = [];
+        $partFreqMap = []; // key => ['mid' => ..., 'desc' => ..., 'count' => int]
         $unitStats = [];
         $detailRows = [];
 
@@ -169,26 +169,39 @@ class MtcAnalyticsDashboardController extends Controller
             $downtimeLost = !empty($mInfo['has_backup']) ? 0.0 : $repairHours;
 
             $recCost = 0.0;
-            $partsUsed = [];
+            $midsUsed = [];
+            $descsUsed = [];
             if ($rec->penggantianMaterial && $rec->penggantianMaterial->count() > 0) {
                 foreach ($rec->penggantianMaterial as $mat) {
                     if (floatval($mat->qty) <= 0) continue;
                     $itemCost = $this->computeMaterialCost($mat, $masterPriceMap);
                     $recCost += $itemCost;
-                    $pName = trim((string) ($mat->deskripsi ?: ($mat->mid ?: 'Sparepart')));
-                    if ($pName !== '') {
-                        $partsUsed[] = $pName;
-                        $partFreqMap[$pName] = ($partFreqMap[$pName] ?? 0) + 1;
+                    $pMid  = trim((string) ($mat->mid ?: '-'));
+                    $pDesc = trim((string) ($mat->deskripsi ?: ($mat->mid ?: 'Sparepart')));
+                    if ($pDesc !== '') {
+                        if ($pMid !== '' && $pMid !== '-') {
+                            $midsUsed[] = $pMid;
+                        }
+                        $descsUsed[] = $pDesc;
+                        $pKey = strtolower($pMid . '|' . $pDesc);
+                        if (!isset($partFreqMap[$pKey])) {
+                            $partFreqMap[$pKey] = ['mid' => $pMid, 'desc' => $pDesc, 'count' => 0];
+                        }
+                        $partFreqMap[$pKey]['count']++;
                     }
                 }
             }
 
             // Fallback part/issue name if no replacement material recorded
-            if (empty($partsUsed)) {
+            if (empty($descsUsed)) {
                 $issue = $this->extractPrimaryIssue($rec);
                 if ($issue !== '') {
-                    $partsUsed[] = $issue;
-                    $partFreqMap[$issue] = ($partFreqMap[$issue] ?? 0) + 1;
+                    $descsUsed[] = $issue;
+                    $pKey = strtolower('-|' . $issue);
+                    if (!isset($partFreqMap[$pKey])) {
+                        $partFreqMap[$pKey] = ['mid' => '-', 'desc' => $issue, 'count' => 0];
+                    }
+                    $partFreqMap[$pKey]['count']++;
                 }
             }
 
@@ -206,52 +219,59 @@ class MtcAnalyticsDashboardController extends Controller
             $unitStats[$unitKey]['cost'] += $recCost;
 
             $detailRows[] = [
-                'id'           => $rec->id,
-                'tanggal'      => $rec->tanggal ? Carbon::parse($rec->tanggal)->format('d/m/Y') : '-',
-                'unit'         => $unitName,
-                'kode_mesin'   => $mInfo['kode_mesin'],
-                'part'         => !empty($partsUsed) ? implode(', ', array_slice(array_unique($partsUsed), 0, 2)) : '-',
-                'kategori'     => $this->normalizeArea($rec->jenis_mtc ?? ''),
-                'mttr'         => round($repairHours, 2),
-                'downtime'     => round($downtimeLost, 1),
-                'has_backup'   => !empty($mInfo['has_backup']),
-                'cost'         => round($recCost, 0),
-                'cost_fmt'     => $this->formatRupiah($recCost),
-                'status'       => $this->mapStatusLabel($rec->status),
-                'status_badge' => $this->mapStatusBadge($rec->status),
+                'id'          => $rec->id,
+                'tanggal'     => $rec->tanggal ? Carbon::parse($rec->tanggal)->format('d/m/Y') : '-',
+                'tanggal_iso' => $rec->tanggal ? Carbon::parse($rec->tanggal)->format('Y-m-d') : '',
+                'unit'        => $unitName,
+                'kode_mesin'  => $mInfo['kode_mesin'],
+                'mid'         => !empty($midsUsed) ? implode(', ', array_slice(array_unique($midsUsed), 0, 2)) : '-',
+                'desc'        => !empty($descsUsed) ? implode(', ', array_slice(array_unique($descsUsed), 0, 2)) : '-',
+                'part'        => !empty($descsUsed) ? implode(', ', array_slice(array_unique($descsUsed), 0, 2)) : '-',
+                'kategori'    => $this->normalizeArea($rec->jenis_mtc ?? ''),
+                'mttr'        => round($repairHours, 2),
+                'downtime'    => round($downtimeLost, 1),
+                'has_backup'  => !empty($mInfo['has_backup']),
+                'cost'        => round($recCost, 0),
+                'cost_fmt'    => $this->formatRupiah($recCost),
             ];
         }
 
-        arsort($partFreqMap);
-        $totalPartEvents = max(1, array_sum($partFreqMap));
+        $partList = array_values($partFreqMap);
+        usort($partList, fn($a, $b) => $b['count'] <=> $a['count']);
+        $totalPartEvents = max(1, array_sum(array_column($partList, 'count')));
 
-        // Top 5 table
+        // Top 5 table (with MID & Desc)
         $top5Parts = [];
         $rank = 1;
-        foreach (array_slice($partFreqMap, 0, 5, true) as $pName => $cnt) {
+        foreach (array_slice($partList, 0, 5) as $pItem) {
             $top5Parts[] = [
                 'no'        => $rank++,
-                'part'      => $pName,
-                'frekuensi' => $cnt,
-                'pct'       => round(($cnt / $totalPartEvents) * 100, 1),
+                'mid'       => $pItem['mid'],
+                'desc'      => $pItem['desc'],
+                'part'      => $pItem['desc'],
+                'frekuensi' => $pItem['count'],
+                'pct'       => round(($pItem['count'] / $totalPartEvents) * 100, 1),
             ];
         }
 
-        // Pareto chart (Top 4 + Others)
+        // Pareto chart: total n korektif / total all n korektif = %, lalu kumulatif naik seperti tangga
         $paretoCategories = [];
         $paretoFreq = [];
+        $paretoPct = [];
         $paretoCumPct = [];
-        $top4Parts = array_slice($partFreqMap, 0, 4, true);
-        $othersCount = array_sum(array_slice($partFreqMap, 4, null, true));
-        $paretoItems = $top4Parts;
+        $top4Parts = array_slice($partList, 0, 4);
+        $othersCount = array_sum(array_column(array_slice($partList, 4), 'count'));
+        $paretoItems = array_map(fn($x) => ['label' => $x['desc'], 'count' => $x['count']], $top4Parts);
         if ($othersCount > 0) {
-            $paretoItems['Others'] = $othersCount;
+            $paretoItems[] = ['label' => 'Others', 'count' => $othersCount];
         }
         $runningSum = 0;
-        foreach ($paretoItems as $pName => $cnt) {
+        foreach ($paretoItems as $item) {
+            $cnt = $item['count'];
             $runningSum += $cnt;
-            $paretoCategories[] = mb_strimwidth($pName, 0, 20, '…');
+            $paretoCategories[] = mb_strimwidth($item['label'], 0, 20, '…');
             $paretoFreq[] = $cnt;
+            $paretoPct[] = round(($cnt / $totalPartEvents) * 100, 1);
             $paretoCumPct[] = round(($runningSum / $totalPartEvents) * 100, 1);
         }
 
@@ -297,15 +317,21 @@ class MtcAnalyticsDashboardController extends Controller
                 ],
             ],
             'trend' => [
+                'labels'     => $trendCategories,
                 'categories' => $trendCategories,
                 'frequency'  => $trendFreq,
                 'downtime'   => $trendDowntime,
                 'cost_jt'    => $trendCostJt,
             ],
             'pareto' => [
-                'categories' => $paretoCategories,
-                'frequency'  => $paretoFreq,
-                'cumulative' => $paretoCumPct,
+                'labels'         => $paretoCategories,
+                'categories'     => $paretoCategories,
+                'frequencies'    => $paretoFreq,
+                'frequency'      => $paretoFreq,
+                'percentages'    => $paretoPct,
+                'cumulative_pct' => $paretoCumPct,
+                'cumulative'     => $paretoCumPct,
+                'total_n'        => array_sum($paretoFreq),
             ],
             'donuts' => [
                 'breakdown_by_unit' => $donutBreakdown,
@@ -425,8 +451,9 @@ class MtcAnalyticsDashboardController extends Controller
 
         // ─── 4. FINDINGS, COST, AVAILABILITY, TOP UNITS, RECENT ACTIVITIES
         $totalFindings = 0;
-        $findingStatus = ['closed' => 0, 'in_progress' => 0, 'open' => 0];
+        $findingStatus = ['closed' => 0, 'open' => 0];
         $findingFreqMap = [];
+        $findingPartMap = []; // key => ['mid' => ..., 'desc' => ..., 'count' => int]
         $totalCost = 0.0;
         $costByDeptMap = [];
         $unitPartReplaceMap = [];
@@ -455,8 +482,6 @@ class MtcAnalyticsDashboardController extends Controller
                 $st = strtolower((string) ($rec->status ?? 'pending'));
                 if ($st === 'approved') {
                     $findingStatus['closed'] += $findingCnt;
-                } elseif ($st === 'waiting') {
-                    $findingStatus['in_progress'] += $findingCnt;
                 } else {
                     $findingStatus['open'] += $findingCnt;
                 }
@@ -466,15 +491,35 @@ class MtcAnalyticsDashboardController extends Controller
                 }
             }
 
-            // Replacement material cost & frequency
+            // Replacement material cost, frequency & per-unit detail
             $recCost = 0.0;
             $recPartCount = 0;
+            $recPartsDetail = [];
+            $recDateFmt = $rec->tanggal ? Carbon::parse($rec->tanggal)->format('d/m/Y') : '-';
             if ($rec->penggantianMaterial && $rec->penggantianMaterial->count() > 0) {
                 foreach ($rec->penggantianMaterial as $mat) {
                     if (floatval($mat->qty) <= 0) continue;
                     $c = $this->computeMaterialCost($mat, $masterPriceMap);
                     $recCost += $c;
                     $recPartCount++;
+
+                    $pMid  = trim((string) ($mat->mid ?: '-'));
+                    $pDesc = trim((string) ($mat->deskripsi ?: ($mat->mid ?: 'Sparepart')));
+                    $pKey  = strtolower($pMid . '|' . $pDesc);
+                    if (!isset($findingPartMap[$pKey])) {
+                        $findingPartMap[$pKey] = ['mid' => $pMid, 'desc' => $pDesc, 'count' => 0];
+                    }
+                    $findingPartMap[$pKey]['count']++;
+
+                    $recPartsDetail[] = [
+                        'tanggal'  => $recDateFmt,
+                        'mid'      => $pMid,
+                        'desc'     => $pDesc,
+                        'qty'      => floatval($mat->qty),
+                        'uom'      => $mat->uom ?: ($mat->masterMaterial?->uom ?: 'pcs'),
+                        'cost'     => round($c, 0),
+                        'cost_fmt' => $this->formatRupiah($c),
+                    ];
                 }
             }
 
@@ -491,25 +536,25 @@ class MtcAnalyticsDashboardController extends Controller
                         'unit'  => $mInfo['nama_mesin'],
                         'code'  => $mInfo['kode_mesin'],
                         'total' => 0,
+                        'parts' => [],
                     ];
                 }
                 $unitPartReplaceMap[$uKey]['total'] += $recPartCount;
+                foreach ($recPartsDetail as $pd) {
+                    $unitPartReplaceMap[$uKey]['parts'][] = $pd;
+                }
             }
 
             // Recent Activities row
-            $prefix = $isKorektif ? 'CM' : 'PM';
             $recentActivities[] = [
                 'id'           => $rec->id,
-                'date'         => $rec->tanggal ? Carbon::parse($rec->tanggal)->format('d/m/Y') : '-',
+                'date'         => $recDateFmt,
                 'sort_date'    => $this->formatDateYmd($rec->tanggal),
-                'wo_no'        => sprintf('%s-%04d', $prefix, $rec->id),
                 'unit'         => $mInfo['nama_mesin'],
                 'findings'     => !empty($recFindings) ? implode(', ', array_slice($recFindings, 0, 2)) : ($rec->paket ?: 'Inspeksi Rutin'),
                 'action_taken' => trim((string) ($rec->korektif ?: ($rec->rekomendasi ?: 'Pengecekan & Pemeliharaan'))),
                 'cost'         => round($recCost, 0),
                 'cost_fmt'     => number_format($recCost, 0, ',', '.'),
-                'status'       => $this->mapStatusLabel($rec->status),
-                'status_badge' => $this->mapStatusBadge($rec->status),
             ];
         }
 
@@ -518,7 +563,7 @@ class MtcAnalyticsDashboardController extends Controller
         $operatingHours = max(24.0, ($periodDays / 30.0) * 624.0) * max(1, $totalUnits);
         $availabilityPct = round(max(0.0, min(100.0, (($operatingHours - $downtimeLostHours) / $operatingHours) * 100)), 1);
 
-        // Top 5 Findings table
+        // Top 5 Findings table (by Checklist)
         arsort($findingFreqMap);
         $topFindings = [];
         $rank = 1;
@@ -532,6 +577,22 @@ class MtcAnalyticsDashboardController extends Controller
             ];
         }
 
+        // Top 5 Findings table (by Part: MID, Desc, Freq, %)
+        $findingPartsList = array_values($findingPartMap);
+        usort($findingPartsList, fn($a, $b) => $b['count'] <=> $a['count']);
+        $topFindingParts = [];
+        $rank = 1;
+        $denomFindingParts = max(1, array_sum(array_column($findingPartsList, 'count')));
+        foreach (array_slice($findingPartsList, 0, 5) as $fp) {
+            $topFindingParts[] = [
+                'no'        => $rank++,
+                'mid'       => $fp['mid'],
+                'desc'      => $fp['desc'],
+                'frekuensi' => $fp['count'],
+                'pct'       => round(($fp['count'] / $denomFindingParts) * 100, 1),
+            ];
+        }
+
         // Cost by Dept chart
         arsort($costByDeptMap);
         $deptLabels = [];
@@ -541,7 +602,7 @@ class MtcAnalyticsDashboardController extends Controller
             $deptCostsJt[] = round($val / 1000000, 2);
         }
 
-        // Top 5 Units by Part Replacement Frequency
+        // Top 5 Units by Part Replacement Frequency (with replaced parts detail for modal)
         usort($unitPartReplaceMap, fn($a, $b) => $b['total'] <=> $a['total']);
         $topUnitsParts = [];
         $rank = 1;
@@ -550,8 +611,10 @@ class MtcAnalyticsDashboardController extends Controller
             $topUnitsParts[] = [
                 'no'    => $rank++,
                 'unit'  => $uRow['unit'],
+                'code'  => $uRow['code'],
                 'total' => $uRow['total'],
                 'pct'   => round(($uRow['total'] / $denomParts) * 100, 1),
+                'parts' => $uRow['parts'],
             ];
         }
 
@@ -566,7 +629,7 @@ class MtcAnalyticsDashboardController extends Controller
         // ─── 5. MAINTENANCE TREND (Monthly / Quarterly / Yearly) ─────────
         $trendData = $this->buildMaintenanceResultTrend($endDate, $trendMode, $areaDept, $jenisFilter, $masterPriceMap);
 
-        // ─── 6. PART LIFETIME HISTORY ────────────────────────────────────
+        // ─── 6. PART LIFETIME HISTORY (Per Unit + Part) ──────────────────
         $partLifetime = $this->buildPartLifetimeHistory($areaDept, $jenisFilter);
 
         return response()->json([
@@ -585,19 +648,20 @@ class MtcAnalyticsDashboardController extends Controller
             ],
             'trend' => $trendData,
             'finding_status' => [
-                'total'       => $totalFindings,
-                'closed'      => $findingStatus['closed'],
-                'in_progress' => $findingStatus['in_progress'],
-                'open'        => $findingStatus['open'],
+                'total'  => $totalFindings,
+                'closed' => $findingStatus['closed'],
+                'open'   => $findingStatus['open'],
             ],
             'cost_by_dept' => [
+                'labels'     => $deptLabels,
                 'categories' => $deptLabels,
                 'values_jt'  => $deptCostsJt,
             ],
             'tables' => [
                 'top_findings'      => $topFindings,
+                'top_finding_parts' => $topFindingParts,
                 'top_unit_parts'    => $topUnitsParts,
-                'recent_activities' => array_slice($recentActivities, 0, 15),
+                'recent_activities' => array_slice($recentActivities, 0, 20),
                 'part_lifetime'     => $partLifetime,
             ],
         ]);
@@ -682,6 +746,7 @@ class MtcAnalyticsDashboardController extends Controller
 
         return [
             'mode'       => $mode,
+            'labels'     => $categories,
             'categories' => $categories,
             'total_wo'   => $woSeries,
             'findings'   => $findingSeries,
@@ -690,7 +755,8 @@ class MtcAnalyticsDashboardController extends Controller
     }
 
     /**
-     * Compute real Part Lifetime History from consecutive replacement dates of the same part.
+     * Compute real Part Lifetime History grouped strictly per (Unit + Part)
+     * from consecutive replacement dates of the same part on the same unit.
      */
     private function buildPartLifetimeHistory(string $areaDept, string $jenisFilter): array
     {
@@ -712,7 +778,7 @@ class MtcAnalyticsDashboardController extends Controller
             })
             ->get();
 
-        // Group replacement dates by part name
+        // Group replacement dates per (Unit + Part)
         $grouped = [];
         foreach ($items as $item) {
             if (!$item->main) continue;
@@ -726,18 +792,29 @@ class MtcAnalyticsDashboardController extends Controller
                 continue;
             }
 
+            $partMid  = trim((string) ($item->mid ?: '-'));
             $partName = trim((string) ($item->deskripsi ?: ($item->mid ?: '')));
             if ($partName === '') continue;
 
             $tgl = $this->formatDateYmd($item->main->tanggal);
-            if ($tgl) {
-                $grouped[$partName][] = $tgl;
+            if (!$tgl) continue;
+
+            $groupKey = $mInfo['key'] . '|' . strtolower($partMid . '|' . $partName);
+            if (!isset($grouped[$groupKey])) {
+                $grouped[$groupKey] = [
+                    'unit'       => $mInfo['nama_mesin'],
+                    'kode_mesin' => $mInfo['kode_mesin'],
+                    'mid'        => $partMid,
+                    'part'       => $partName,
+                    'dates'      => [],
+                ];
             }
+            $grouped[$groupKey]['dates'][] = $tgl;
         }
 
         $rows = [];
-        foreach ($grouped as $partName => $dates) {
-            $uniqueDates = array_values(array_unique($dates));
+        foreach ($grouped as $entry) {
+            $uniqueDates = array_values(array_unique($entry['dates']));
             sort($uniqueDates);
             $cnt = count($uniqueDates);
 
@@ -748,15 +825,19 @@ class MtcAnalyticsDashboardController extends Controller
                 $diffMonths = round($diffDays / 30.0, 1);
 
                 $lifetimeStr = $diffDays >= 30 ? "{$diffMonths} bln" : "{$diffDays} hari";
-                $status = $diffMonths >= 3.0 ? 'OK' : 'Review';
 
                 $rows[] = [
-                    'part'        => mb_strimwidth($partName, 0, 26, '…'),
-                    'last_date'   => $prevDate->format('d/m/Y'),
-                    'curr_date'   => $currDate->format('d/m/Y'),
-                    'lifetime'    => $lifetimeStr,
-                    'status'      => $status,
-                    'sort_ts'     => $currDate->timestamp,
+                    'unit'          => $entry['unit'],
+                    'kode_mesin'    => $entry['kode_mesin'],
+                    'mid'           => $entry['mid'],
+                    'part'          => $entry['part'],
+                    'last_date'     => $prevDate->format('d/m/Y'),
+                    'last_date_iso' => $prevDate->format('Y-m-d'),
+                    'curr_date'     => $currDate->format('d/m/Y'),
+                    'curr_date_iso' => $currDate->format('Y-m-d'),
+                    'lifetime'      => $lifetimeStr,
+                    'lifetime_days' => $diffDays,
+                    'sort_ts'       => $currDate->timestamp,
                 ];
             } elseif ($cnt === 1) {
                 $currDate = Carbon::parse($uniqueDates[0]);
@@ -765,19 +846,24 @@ class MtcAnalyticsDashboardController extends Controller
                 $lifetimeStr = $ageDays >= 30 ? "{$ageMonths} bln" : "{$ageDays} hari";
 
                 $rows[] = [
-                    'part'        => mb_strimwidth($partName, 0, 26, '…'),
-                    'last_date'   => '-',
-                    'curr_date'   => $currDate->format('d/m/Y'),
-                    'lifetime'    => $lifetimeStr,
-                    'status'      => 'OK',
-                    'sort_ts'     => $currDate->timestamp,
+                    'unit'          => $entry['unit'],
+                    'kode_mesin'    => $entry['kode_mesin'],
+                    'mid'           => $entry['mid'],
+                    'part'          => $entry['part'],
+                    'last_date'     => '-',
+                    'last_date_iso' => '',
+                    'curr_date'     => $currDate->format('d/m/Y'),
+                    'curr_date_iso' => $currDate->format('Y-m-d'),
+                    'lifetime'      => $lifetimeStr,
+                    'lifetime_days' => $ageDays,
+                    'sort_ts'       => $currDate->timestamp,
                 ];
             }
         }
 
         usort($rows, fn($a, $b) => $b['sort_ts'] <=> $a['sort_ts']);
 
-        return array_slice($rows, 0, 8);
+        return array_slice($rows, 0, 25);
     }
 
     // ─── SHARED HELPERS ──────────────────────────────────────────────────
@@ -920,7 +1006,9 @@ class MtcAnalyticsDashboardController extends Controller
             'labels'       => $labels,
             'series'       => $series,
             'legend'       => $legend,
+            'center_val'   => $centerTotal,
             'center_total' => $centerTotal,
+            'center_sub'   => 'Total',
         ];
     }
 

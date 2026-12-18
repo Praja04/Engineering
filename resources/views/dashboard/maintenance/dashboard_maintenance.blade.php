@@ -1505,32 +1505,39 @@
                                 </span>
                             </div>
                             <!-- Summary per Jenis MTC -->
-                            <div class="row g-1 mb-1 px-3 pt-2">
-                                <div class="col-3">
+                            <div class="row row-cols-5 g-1 mb-1 px-3 pt-2">
+                                <div class="col">
                                     <div class="mtc-stat-tile">
                                         <div class="mtc-stat-label text-info">MHE</div>
                                         <div class="mtc-stat-val text-info" id="valBdMhe">0x</div>
                                         <div class="mtc-stat-sub">Kejadian</div>
                                     </div>
                                 </div>
-                                <div class="col-3">
+                                <div class="col">
                                     <div class="mtc-stat-tile">
                                         <div class="mtc-stat-label text-success">POMPA</div>
                                         <div class="mtc-stat-val text-success" id="valBdPompa">0x</div>
                                         <div class="mtc-stat-sub">Kejadian</div>
                                     </div>
                                 </div>
-                                <div class="col-3">
+                                <div class="col">
                                     <div class="mtc-stat-tile">
                                         <div class="mtc-stat-label text-warning">UTILITY</div>
                                         <div class="mtc-stat-val text-warning" id="valBdUtility">0x</div>
                                         <div class="mtc-stat-sub">Kejadian</div>
                                     </div>
                                 </div>
-                                <div class="col-3">
+                                <div class="col">
                                     <div class="mtc-stat-tile">
                                         <div class="mtc-stat-label" style="color: #c084fc;">AC</div>
                                         <div class="mtc-stat-val" style="color: #c084fc;" id="valBdAc">0x</div>
+                                        <div class="mtc-stat-sub">Kejadian</div>
+                                    </div>
+                                </div>
+                                <div class="col">
+                                    <div class="mtc-stat-tile">
+                                        <div class="mtc-stat-label" style="color: #fb7185;">SIPIL</div>
+                                        <div class="mtc-stat-val" style="color: #fb7185;" id="valBdSipil">0x</div>
                                         <div class="mtc-stat-sub">Kejadian</div>
                                     </div>
                                 </div>
@@ -1563,33 +1570,40 @@
                                 </div>
                             </div>
                             <!-- Summary per Jenis MTC -->
-                            <div class="row g-1 mb-1 px-3 pt-2">
-                                <div class="col-3">
+                            <div class="row row-cols-5 g-1 mb-1 px-3 pt-2">
+                                <div class="col">
                                     <div class="mtc-stat-tile">
                                         <div class="mtc-stat-label text-info">MHE</div>
-                                        <div class="mtc-stat-val text-info" id="valDtMhe">0h</div>
-                                        <div class="mtc-stat-sub">Jam Lost</div>
+                                        <div class="mtc-stat-val text-info" id="valDtMhe">0%</div>
+                                        <div class="mtc-stat-sub">Downtime</div>
                                     </div>
                                 </div>
-                                <div class="col-3">
+                                <div class="col">
                                     <div class="mtc-stat-tile">
                                         <div class="mtc-stat-label text-success">POMPA</div>
-                                        <div class="mtc-stat-val text-success" id="valDtPompa">0h</div>
-                                        <div class="mtc-stat-sub">Jam Lost</div>
+                                        <div class="mtc-stat-val text-success" id="valDtPompa">0%</div>
+                                        <div class="mtc-stat-sub">Downtime</div>
                                     </div>
                                 </div>
-                                <div class="col-3">
+                                <div class="col">
                                     <div class="mtc-stat-tile">
                                         <div class="mtc-stat-label text-warning">UTILITY</div>
-                                        <div class="mtc-stat-val text-warning" id="valDtUtility">0h</div>
-                                        <div class="mtc-stat-sub">Jam Lost</div>
+                                        <div class="mtc-stat-val text-warning" id="valDtUtility">0%</div>
+                                        <div class="mtc-stat-sub">Downtime</div>
                                     </div>
                                 </div>
-                                <div class="col-3">
+                                <div class="col">
                                     <div class="mtc-stat-tile">
                                         <div class="mtc-stat-label" style="color: #c084fc;">AC</div>
-                                        <div class="mtc-stat-val" style="color: #c084fc;" id="valDtAc">0h</div>
-                                        <div class="mtc-stat-sub">Jam Lost</div>
+                                        <div class="mtc-stat-val" style="color: #c084fc;" id="valDtAc">0%</div>
+                                        <div class="mtc-stat-sub">Downtime</div>
+                                    </div>
+                                </div>
+                                <div class="col">
+                                    <div class="mtc-stat-tile">
+                                        <div class="mtc-stat-label" style="color: #fb7185;">SIPIL</div>
+                                        <div class="mtc-stat-val" style="color: #fb7185;" id="valDtSipil">0%</div>
+                                        <div class="mtc-stat-sub">Downtime</div>
                                     </div>
                                 </div>
                             </div>
@@ -1640,33 +1654,40 @@
                                 </span>
                             </div>
                             <!-- Summary per Jenis MTC -->
-                            <div class="row g-1 mb-1 px-3 pt-2">
-                                <div class="col-3">
+                            <div class="row row-cols-5 g-1 mb-1 px-3 pt-2">
+                                <div class="col">
                                     <div class="mtc-stat-tile">
                                         <div class="mtc-stat-label text-info">MHE</div>
                                         <div class="mtc-stat-val text-info" id="valCorrMhe">0h</div>
                                         <div class="mtc-stat-sub" id="subCorrMhe">MTBF: 624h</div>
                                     </div>
                                 </div>
-                                <div class="col-3">
+                                <div class="col">
                                     <div class="mtc-stat-tile">
                                         <div class="mtc-stat-label text-success">POMPA</div>
                                         <div class="mtc-stat-val text-success" id="valCorrPompa">0h</div>
                                         <div class="mtc-stat-sub" id="subCorrPompa">MTBF: 624h</div>
                                     </div>
                                 </div>
-                                <div class="col-3">
+                                <div class="col">
                                     <div class="mtc-stat-tile">
                                         <div class="mtc-stat-label text-warning">UTILITY</div>
                                         <div class="mtc-stat-val text-warning" id="valCorrUtility">0h</div>
                                         <div class="mtc-stat-sub" id="subCorrUtility">MTBF: 624h</div>
                                     </div>
                                 </div>
-                                <div class="col-3">
+                                <div class="col">
                                     <div class="mtc-stat-tile">
                                         <div class="mtc-stat-label" style="color: #c084fc;">AC</div>
                                         <div class="mtc-stat-val" style="color: #c084fc;" id="valCorrAc">0h</div>
                                         <div class="mtc-stat-sub" id="subCorrAc">MTBF: 624h</div>
+                                    </div>
+                                </div>
+                                <div class="col">
+                                    <div class="mtc-stat-tile">
+                                        <div class="mtc-stat-label" style="color: #fb7185;">SIPIL</div>
+                                        <div class="mtc-stat-val" style="color: #fb7185;" id="valCorrSipil">0h</div>
+                                        <div class="mtc-stat-sub" id="subCorrSipil">MTBF: 624h</div>
                                     </div>
                                 </div>
                             </div>
@@ -2575,6 +2596,7 @@
                         $('#valBdPompa').text((chartData.by_jenis.pompa || 0) + 'x');
                         $('#valBdUtility').text((chartData.by_jenis.utility || 0) + 'x');
                         $('#valBdAc').text((chartData.by_jenis.ac || 0) + 'x');
+                        $('#valBdSipil').text((chartData.by_jenis.sipil || 0) + 'x');
                     }
 
                     const options = {
@@ -2715,10 +2737,12 @@
                     const theme = getChartTheme();
 
                     if (chartData.by_jenis) {
-                        $('#valDtMhe').text((chartData.by_jenis.mhe || 0) + 'h');
-                        $('#valDtPompa').text((chartData.by_jenis.pompa || 0) + 'h');
-                        $('#valDtUtility').text((chartData.by_jenis.utility || 0) + 'h');
-                        $('#valDtAc').text((chartData.by_jenis.ac || 0) + 'h');
+                        const dtHrs = chartData.by_jenis_hours || {};
+                        $('#valDtMhe').text((chartData.by_jenis.mhe || 0) + '%').attr('title', (dtHrs.mhe || 0) + ' Jam Lost');
+                        $('#valDtPompa').text((chartData.by_jenis.pompa || 0) + '%').attr('title', (dtHrs.pompa || 0) + ' Jam Lost');
+                        $('#valDtUtility').text((chartData.by_jenis.utility || 0) + '%').attr('title', (dtHrs.utility || 0) + ' Jam Lost');
+                        $('#valDtAc').text((chartData.by_jenis.ac || 0) + '%').attr('title', (dtHrs.ac || 0) + ' Jam Lost');
+                        $('#valDtSipil').text((chartData.by_jenis.sipil || 0) + '%').attr('title', (dtHrs.sipil || 0) + ' Jam Lost');
                     }
 
                     const dataVals = (chartData.series && chartData.series[0] && chartData.series[0].data) ?
@@ -3037,6 +3061,10 @@
                         if (bj.ac) {
                             $('#valCorrAc').text((bj.ac.mttr || 0) + 'h');
                             $('#subCorrAc').text('MTBF: ' + (bj.ac.mtbf || 0) + 'h');
+                        }
+                        if (bj.sipil) {
+                            $('#valCorrSipil').text((bj.sipil.mttr || 0) + 'h');
+                            $('#subCorrSipil').text('MTBF: ' + (bj.sipil.mtbf || 0) + 'h');
                         }
                     }
 

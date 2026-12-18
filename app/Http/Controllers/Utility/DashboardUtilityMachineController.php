@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Utility\CompressorDetails;
 use App\Models\Utility\AhuDetails;
 use App\Models\Utility\MdpMonitoring;
+use App\Models\Utility\PltsData;
 use App\Models\Utility\WarmingUpGenset;
 use App\Models\Utility\CoolingTowerDetails;
 use App\Models\Utility\AnalisisUtilityDetails;
@@ -47,6 +48,7 @@ class DashboardUtilityMachineController extends Controller
             WarmingUpGenset::max('tanggal_laporan'),
             CapacitorBankMachineData::max('tanggal'),
             PemakaianAirModel::max('tanggal'),
+            PltsData::max('tanggal'),
         ]);
         $defaultDate = !empty($latestDates) ? max($latestDates) : Carbon::today()->toDateString();
 
@@ -636,25 +638,33 @@ class DashboardUtilityMachineController extends Controller
             }
         }
 
-        // ── PLTS (iSolarCloud Dummy API Data) ──
-        $pltsDailyRate = 185.4;
-        $pltsKwh = ($mode === 'harian') ? $pltsDailyRate : round($pltsDailyRate * $daysCount, 1);
+        // ── PLTS (Data Real dari plts_data, ditotal berdasarkan filter tanggal) ──
+        $pltsQuery = PltsData::whereBetween('tanggal', [$startDate, $endDate]);
+        $pltsKwh = round((float) $pltsQuery->sum('pv_kwh'), 2);
+        $pltsPurchaseKwh = round((float) (clone $pltsQuery)->sum('energy_purchase_kwh'), 2);
+        $pltsFeedInKwh = round((float) (clone $pltsQuery)->sum('feed_in_kwh'), 2);
+        $pltsLoadKwh = round((float) (clone $pltsQuery)->sum('load_kwh'), 2);
+        $pltsDaysCount = (clone $pltsQuery)->count();
 
         // ── Invoice (Tarif Listrik kWh / Rp) ──
         $tarifPerKwh = 1303;
         $invoiceTotal = round($plnKwh * $tarifPerKwh, 0);
 
         $powerHouse = [
-            'pln_kwh' => $plnKwh,
-            'edel_start' => $edelStart,
-            'edel_latest' => $edelLatest,
-            'edel_start_date' => $edelStartDate,
-            'edel_latest_date' => $edelLatestDate,
-            'plts_kwh' => $pltsKwh,
-            'plts_source' => 'iSolarCloud (Dummy API)',
-            'tarif_per_kwh' => $tarifPerKwh,
-            'invoice_total' => $invoiceTotal,
-            'total_energy_kwh' => round($plnKwh + $pltsKwh, 2),
+            'pln_kwh'            => $plnKwh,
+            'edel_start'         => $edelStart,
+            'edel_latest'        => $edelLatest,
+            'edel_start_date'    => $edelStartDate,
+            'edel_latest_date'   => $edelLatestDate,
+            'plts_kwh'           => $pltsKwh,
+            'plts_purchase_kwh'  => $pltsPurchaseKwh,
+            'plts_feed_in_kwh'   => $pltsFeedInKwh,
+            'plts_load_kwh'      => $pltsLoadKwh,
+            'plts_days_count'    => $pltsDaysCount,
+            'plts_source'        => $pltsDaysCount > 0 ? "Data PLTS ({$pltsDaysCount} hari)" : 'Belum ada data PLTS',
+            'tarif_per_kwh'      => $tarifPerKwh,
+            'invoice_total'      => $invoiceTotal,
+            'total_energy_kwh'   => round($plnKwh + $pltsKwh, 2),
         ];
 
         $mdpSummary = [
@@ -949,10 +959,27 @@ class DashboardUtilityMachineController extends Controller
             'PDAM'    => 14.00,
         ];
 
-        // Calculate days difference
-        $start = Carbon::parse($startDate);
-        $end = Carbon::parse($endDate);
-        $daysCount = $start->diffInDays($end) + 1;
+        // Hitung total hari kuota berdasarkan full day n bulan pada filter
+        // Contoh: 21 Nov - 20 Des => abaikan Nov, hitung full day Des (31 hari)
+        // Contoh: 1 Des - 14 Des  => tetap full day Des (31 hari)
+        // Contoh: 21 Okt - 20 Des => abaikan Okt, hitung full day Nov + Des (61 hari)
+        // Contoh: 1 Nov - 20 Des  => hitung full day Nov + Des (61 hari)
+        // Catatan: query data aktual tetap mengikuti range filter ($startDate .. $endDate)
+        $start = Carbon::parse($startDate)->startOfDay();
+        $end = Carbon::parse($endDate)->startOfDay();
+        $startMonth = $start->copy()->startOfMonth();
+        $endMonth = $end->copy()->startOfMonth();
+
+        $cursor = ($startMonth->lt($endMonth) && $start->day > 1)
+            ? $startMonth->copy()->addMonth()
+            : $startMonth->copy();
+
+        $daysCount = 0;
+        while ($cursor->lte($endMonth)) {
+            $daysCount += $cursor->daysInMonth;
+            $cursor->addMonth();
+        }
+        $daysCount = max(1, $daysCount);
         $safetyDays = min(2, $daysCount);
         $baseDays = max(0, $daysCount - $safetyDays);
 
@@ -1190,6 +1217,7 @@ class DashboardUtilityMachineController extends Controller
             WarmingUpGenset::max('tanggal_laporan'),
             CapacitorBankMachineData::max('tanggal'),
             PemakaianAirModel::max('tanggal'),
+            PltsData::max('tanggal'),
         ]);
         $defaultDate = !empty($latestDates) ? max($latestDates) : Carbon::today()->toDateString();
 
@@ -1303,10 +1331,10 @@ class DashboardUtilityMachineController extends Controller
             'ahu.avg_rh' => ($ahuData['summary']['avg_rh'] ?? '-') . ' %',
 
             // Power House
-            'mdp.total_energy' => number_format($mdpData['summary']['total_kwh'] ?? 0, 0, ',', '.') . ' kWh',
-            'powerhouse.pln' => number_format($mdpData['summary']['pln_kwh'] ?? 0, 0, ',', '.') . ' kWh',
-            'powerhouse.plts' => number_format($mdpData['summary']['plts_kwh'] ?? 0, 0, ',', '.') . ' kWh',
-            'powerhouse.invoice' => 'Rp ' . number_format($mdpData['summary']['invoice_rp'] ?? 0, 0, ',', '.'),
+            'mdp.total_energy' => number_format($mdpData['summary']['power_house']['total_energy_kwh'] ?? 0, 1, ',', '.') . ' kWh',
+            'powerhouse.pln' => number_format($mdpData['summary']['power_house']['pln_kwh'] ?? 0, 1, ',', '.') . ' kWh',
+            'powerhouse.plts' => number_format($mdpData['summary']['power_house']['plts_kwh'] ?? 0, 1, ',', '.') . ' kWh',
+            'powerhouse.invoice' => 'Rp ' . number_format($mdpData['summary']['power_house']['invoice_total'] ?? 0, 0, ',', '.'),
 
             // Cooling Tower
             'cooling_tower.temp_out' => ($ctData['summary']['temp_out'] ?? '-') . ' °C',

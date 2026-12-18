@@ -10,8 +10,10 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use App\Services\Maintenance\MaintenancePdfService;
+use App\Services\Maintenance\MtcApproverService;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Worksheet\Drawing;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -21,7 +23,7 @@ class MtcMainController extends Controller
     public function tracking($id)
     {
         $approvals = MtcApprovalModel::where('mtc_main_id', $id)
-            ->with('approver:id,username')
+            ->with(['approver:id,username', 'actionBy:id,username'])
             ->orderBy('level')
             ->get()
             ->map(function ($a) {
@@ -29,7 +31,8 @@ class MtcMainController extends Controller
                     'level'     => $a->level,
                     'role'      => ucfirst($a->role),
                     'status'    => $a->status,
-                    'approver'  => $a->approver->username ?? '-',
+                    'approver'  => $a->approver->username ?? $a->external_approver_name ?? '-',
+                    'action_by' => $a->actionBy->username ?? $a->external_action_by_name ?? null,
                     'catatan'   => $a->catatan,
                     'action_at' => $a->action_at,
                 ];
@@ -41,27 +44,64 @@ class MtcMainController extends Controller
         ]);
     }
 
-    private function getUsersByPermission(string $permissionName, array $columns = ['id', 'username'])
+    public function getApprovers(Request $request)
     {
-        return User::where(function ($q) use ($permissionName) {
-            $q->whereHas('directPermissions', function ($p) use ($permissionName) {
-                $p->where('name', $permissionName);
-            })->orWhereHas('customRoles.permissions', function ($p) use ($permissionName) {
-                $p->where('name', $permissionName);
-            });
-        })
-            ->orderBy('username')
-            ->get($columns);
-    }
+        $approverService = app(MtcApproverService::class);
+        $userDept = $request->query('departemen') ?: $request->query('dept');
 
-    public function getApprovers()
-    {
-        $staff = $this->getUsersByPermission('mtc_approval_staff', ['id', 'username']);
-        $user  = $this->getUsersByPermission('mtc_approval_supervisor', ['id', 'username', 'departemen']);
+        $staffDept = $request->boolean('eng_staff') ? 'engineering' : $userDept;
+        $staff = $approverService->getApproversByPermission('mtc_approval_staff', $staffDept, ['id', 'username', 'departemen']);
+        $staffEng1 = $approverService->getApproversByPermission('mtc_approval_staff_eng1', null, ['id', 'username', 'departemen']);
+        $staffEng2 = $approverService->getApproversByPermission('mtc_approval_staff_eng2', null, ['id', 'username', 'departemen']);
+        $staffEngCombined = $staffEng1->merge($staffEng2)->unique('id')->sortBy('username')->values();
+
+        $user = null;
+        if ($request->boolean('external_user') && $approverService->normalizeDeptCode($userDept) === 'WRH') {
+            $warehouseUrl = rtrim((string) env('WAREHOUSE_BASE_URL', ''), '/');
+            if ($warehouseUrl !== '') {
+                try {
+                    $headers = ['Accept' => 'application/json'];
+                    $apiKey = env('MTC_EXTERNAL_API_KEY');
+                    if (!empty($apiKey)) {
+                        $headers['X-API-KEY'] = $apiKey;
+                    }
+
+                    $response = Http::withHeaders($headers)
+                        ->timeout(5)
+                        ->get($warehouseUrl . '/api/mtc-sipil/approvers');
+
+                    if ($response->successful()) {
+                        $supervisors = $response->json('data.supervisor') ?? [];
+                        if (is_array($supervisors) && count($supervisors) > 0) {
+                            $user = collect($supervisors)->map(function ($u) {
+                                return [
+                                    'id'          => $u['id'],
+                                    'username'    => $u['nama_lengkap'] ?: $u['username'],
+                                    'departemen'  => 'Warehouse',
+                                    'source_app'  => 'warehouse',
+                                    'is_external' => true,
+                                ];
+                            })->values();
+                        }
+                    }
+                } catch (\Throwable $e) {
+                    Log::warning('MtcMainController::getApprovers external warehouse fetch failed: ' . $e->getMessage());
+                }
+            }
+        }
+
+        if ($user === null) {
+            $user = $approverService->getApproversByPermission('mtc_approval_supervisor', $userDept, ['id', 'username', 'departemen']);
+        }
 
         return response()->json([
-            'staff' => $staff,
-            'user'  => $user,
+            'staff'          => $staff,
+            'staff_eng'      => $staffEngCombined->isNotEmpty() ? $staffEngCombined : $staff,
+            'staff_eng1'     => $staffEng1->isNotEmpty() ? $staffEng1 : $staff,
+            'staff_eng2'     => $staffEng2->isNotEmpty() ? $staffEng2 : $staff,
+            'has_staff_eng1' => $staffEng1->isNotEmpty(),
+            'has_staff_eng2' => $staffEng2->isNotEmpty(),
+            'user'           => $user,
         ]);
     }
 

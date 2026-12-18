@@ -138,10 +138,38 @@ class AuthController extends Controller
         return view('user.manage_user');
     }
 
-    // Menyediakan data untuk DataTables
+    // Menyediakan data untuk Manage User (Table & Grid)
     public function getUsers()
     {
-        $users = User::select('id', 'username', 'jabatan', 'email', 'nik', 'image', 'created_at', 'departemen', 'bagian')->get();
+        $users = User::select(
+            'id',
+            'username',
+            'fullname',
+            'jabatan',
+            'email',
+            'nik',
+            'image',
+            'avatar',
+            'departemen',
+            'bagian',
+            'role',
+            'created_at'
+        )
+            ->orderBy('id', 'asc')
+            ->get()
+            ->map(function ($user) {
+                $imageUrl = null;
+                if ($user->image && file_exists(public_path('uploads/users/' . $user->image))) {
+                    $imageUrl = asset('uploads/users/' . $user->image);
+                } elseif ($user->image && file_exists(public_path($user->image))) {
+                    $imageUrl = asset($user->image);
+                } elseif (!empty($user->avatar)) {
+                    $imageUrl = $user->avatar;
+                }
+
+                $user->resolved_image_url = $imageUrl;
+                return $user;
+            });
 
         return response()->json($users);
     }
@@ -150,40 +178,56 @@ class AuthController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'username' => 'required|unique:users',
+            'fullname' => 'nullable|string|max:150',
+            'username' => 'required|string|max:100|unique:users,username',
             'password' => 'required|min:6',
-            'email' => 'required|email',
-            'jabatan' => 'required',
-            'nik' => 'required',
-            'departemen' => 'required',
-            'bagian' => 'required',
-            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg|max:2048'
+            'email' => 'required|email|max:150',
+            'jabatan' => 'required|string|max:100',
+            'nik' => 'required|string|max:50',
+            'departemen' => 'required|string|max:100',
+            'bagian' => 'required|string|max:150',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:2048'
         ]);
 
         $imageName = null;
         if ($request->hasFile('image')) {
-            $imageName = time() . '.' . $request->image->extension();
-            $request->image->move(public_path('uploads/users'), $imageName);
+            $uploadDir = public_path('uploads/users');
+            if (!is_dir($uploadDir)) {
+                mkdir($uploadDir, 0755, true);
+            }
+            $imageName = time() . '_' . uniqid() . '.' . $request->image->extension();
+            $request->image->move($uploadDir, $imageName);
         }
 
         User::create([
-            'username' => $request->username,
+            'fullname' => $request->filled('fullname') ? trim($request->fullname) : null,
+            'username' => trim($request->username),
             'password' => bcrypt($request->password),
-            'email' => $request->email,
-            'nik' => $request->nik,
+            'email' => trim($request->email),
+            'nik' => trim((string) $request->nik),
             'jabatan' => strtolower(trim($request->jabatan)),
             'departemen' => strtolower(trim($request->departemen)),
             'bagian' => trim($request->bagian),
             'image' => $imageName,
         ]);
 
-        return response()->json(['success' => 'User created successfully.']);
+        return response()->json(['success' => 'User berhasil ditambahkan.']);
     }
 
     // Menampilkan data pengguna untuk di-edit
     public function edit($id)
     {
         $user = User::findOrFail($id);
+        $imageUrl = null;
+        if ($user->image && file_exists(public_path('uploads/users/' . $user->image))) {
+            $imageUrl = asset('uploads/users/' . $user->image);
+        } elseif ($user->image && file_exists(public_path($user->image))) {
+            $imageUrl = asset($user->image);
+        } elseif (!empty($user->avatar)) {
+            $imageUrl = $user->avatar;
+        }
+        $user->resolved_image_url = $imageUrl;
+
         return response()->json($user);
     }
 
@@ -191,40 +235,46 @@ class AuthController extends Controller
     public function update(Request $request, $id)
     {
         $request->validate([
-            'username' => 'required|unique:users,username,' . $id,
-            'email' => 'required|email',
-            'jabatan' => 'required',
-            'nik' => 'required',
-            'departemen' => 'required',
-            'bagian' => 'required',
+            'fullname' => 'nullable|string|max:150',
+            'username' => 'required|string|max:100|unique:users,username,' . $id,
+            'email' => 'required|email|max:150',
+            'jabatan' => 'required|string|max:100',
+            'nik' => 'required|string|max:50',
+            'departemen' => 'required|string|max:100',
+            'bagian' => 'required|string|max:150',
             'password' => 'nullable|min:6',
-            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg|max:2048'
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:2048'
         ]);
 
         $user = User::findOrFail($id);
 
         // Handle image upload
         if ($request->hasFile('image')) {
-            if ($user->image && file_exists(public_path('uploads/users/' . $user->image))) {
-                unlink(public_path('uploads/users/' . $user->image));
+            $uploadDir = public_path('uploads/users');
+            if (!is_dir($uploadDir)) {
+                mkdir($uploadDir, 0755, true);
             }
-            $imageName = time() . '.' . $request->image->extension();
-            $request->image->move(public_path('uploads/users'), $imageName);
+            if ($user->image && file_exists($uploadDir . DIRECTORY_SEPARATOR . $user->image)) {
+                unlink($uploadDir . DIRECTORY_SEPARATOR . $user->image);
+            }
+            $imageName = time() . '_' . uniqid() . '.' . $request->image->extension();
+            $request->image->move($uploadDir, $imageName);
             $user->image = $imageName;
         }
 
         // Update data user
         $user->update([
-            'username' => $request->username,
-            'email' => $request->email,
+            'fullname' => $request->filled('fullname') ? trim($request->fullname) : null,
+            'username' => trim($request->username),
+            'email' => trim($request->email),
             'jabatan' => strtolower(trim($request->jabatan)),
-            'nik' => $request->nik,
+            'nik' => trim((string) $request->nik),
             'departemen' => strtolower(trim($request->departemen)),
             'bagian' => trim($request->bagian),
-            'password' => $request->password ? bcrypt($request->password) : $user->password,
+            'password' => $request->filled('password') ? bcrypt($request->password) : $user->password,
         ]);
 
-        return response()->json(['success' => 'User updated successfully.']);
+        return response()->json(['success' => 'Data user berhasil diperbarui.']);
     }
 
     // Menghapus data pengguna

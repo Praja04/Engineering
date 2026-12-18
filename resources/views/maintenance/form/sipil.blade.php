@@ -135,15 +135,16 @@
                                 <label class="form-label">Departemen
                                     <span class="text-danger">*</span>
                                 </label>
-                                <input type="text" name="departemen" class="form-control" value="{{ old('departemen') }}"
-                                    placeholder="Produksi">
+                                <input type="text" name="departemen" class="form-control bg-light"
+                                    value="{{ old('departemen') }}" placeholder="Produksi" readonly>
                                 @error('departemen')
                                     <div class="text-danger small">{{ $message }}</div>
                                 @enderror
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label">Lokasi </label>
-                                <input type="text" class="form-control" name="lokasi" value="{{ old('lokasi') }}">
+                                <input type="text" class="form-control bg-light" name="lokasi"
+                                    value="{{ old('lokasi') }}" readonly>
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label">Area
@@ -155,7 +156,8 @@
                                     @foreach ($area as $item)
                                         <option value="{{ $item->nama_mesin }}" data-lokasi="{{ $item->lokasi }}"
                                             data-departemen="{{ $item->dept }}" data-kode-mesin="{{ $item->kode_mesin }}">
-                                            {{ $item->nama_mesin }} {{ $item->kode_mesin ? "({$item->kode_mesin})" : '' }} - {{ $item->lokasi }}
+                                            {{ $item->nama_mesin }} {{ $item->kode_mesin ? "({$item->kode_mesin})" : '' }}
+                                            - {{ $item->lokasi }}
                                         </option>
                                     @endforeach
                                 </select>
@@ -172,7 +174,7 @@
                             <div class="alert alert-danger py-2">{{ $message }}</div>
                         @enderror
 
-                        @if(isset($checklistGroups) && $checklistGroups->isNotEmpty())
+                        @if (isset($checklistGroups) && $checklistGroups->isNotEmpty())
                             {{-- DYNAMIC MASTER CHECKLIST RENDERER --}}
                             @foreach ($checklistGroups as $group)
                                 <h6 class="fw-bold text-primary mb-3 mt-4">{{ $group->nama_group }}</h6>
@@ -180,42 +182,51 @@
                                     <div class="row g-3 mb-3">
                                         @foreach ($row as $chk)
                                             @php
-                                                $field = $chk->field_key ?: ('chk_' . $chk->id);
+                                                $field = $chk->field_key ?: 'chk_' . $chk->id;
                                             @endphp
                                             <div class="col-md-6 col-12">
-                                                <div class="card shadow-sm item-card p-3 item-row" data-field="{{ $field }}">
-                                                    <input type="hidden" name="checklist_map[{{ $field }}]" value="{{ $chk->id }}">
+                                                <div class="card shadow-sm item-card p-3 item-row"
+                                                    data-field="{{ $field }}">
+                                                    <input type="hidden" name="checklist_map[{{ $field }}]"
+                                                        value="{{ $chk->id }}">
 
                                                     <label class="form-label fw-semibold" data-label="{{ $field }}">
                                                         {{ $chk->label }}
                                                     </label>
 
-                                                    @if($chk->standar)
+                                                    @if ($chk->standar)
                                                         <div class="text-muted small mb-2">{{ $chk->standar }}</div>
                                                     @endif
 
-                                                    @if($chk->tipe_input === 'boolean_ok_ng')
+                                                    @if ($chk->tipe_input === 'boolean_ok_ng')
                                                         <div class="btn-group btn-group-sm w-100">
                                                             <input type="radio" class="btn-check status-radio"
-                                                                name="{{ $field }}" value="1" id="{{ $field }}_ok">
-                                                            <label class="btn btn-outline-success" for="{{ $field }}_ok">OK</label>
+                                                                name="{{ $field }}" value="1"
+                                                                id="{{ $field }}_ok">
+                                                            <label class="btn btn-outline-success"
+                                                                for="{{ $field }}_ok">OK</label>
 
                                                             <input type="radio" class="btn-check status-radio"
-                                                                name="{{ $field }}" value="0" id="{{ $field }}_ng">
-                                                            <label class="btn btn-outline-danger" for="{{ $field }}_ng">Tidak OK</label>
+                                                                name="{{ $field }}" value="0"
+                                                                id="{{ $field }}_ng">
+                                                            <label class="btn btn-outline-danger"
+                                                                for="{{ $field }}_ng">Tidak OK</label>
                                                         </div>
 
                                                         <div class="keterangan-wrapper d-none mt-2">
                                                             <input type="text" class="form-control form-control-sm"
                                                                 name="keterangan_{{ $field }}"
-                                                                placeholder="Wajib diisi jika Tidak OK" data-required-when-not-ok>
+                                                                placeholder="Wajib diisi jika Tidak OK"
+                                                                data-required-when-not-ok>
                                                         </div>
                                                     @elseif($chk->tipe_input === 'number')
                                                         <div class="input-group input-group-sm">
-                                                            <input type="number" step="any" class="form-control" name="{{ $field }}" placeholder="Nilai pengukuran">
+                                                            <input type="number" step="any" class="form-control"
+                                                                name="{{ $field }}" placeholder="Nilai pengukuran">
                                                         </div>
                                                     @else
-                                                        <input type="text" class="form-control form-control-sm" name="{{ $field }}" placeholder="Keterangan / Nilai">
+                                                        <input type="text" class="form-control form-control-sm"
+                                                            name="{{ $field }}" placeholder="Keterangan / Nilai">
                                                     @endif
                                                 </div>
                                             </div>
@@ -226,85 +237,89 @@
                         @else
                             {{-- FALLBACK HARDCODED (Legacy) --}}
                             @php
-                            $sipil = [
-                                'plumbing' => [
-                                    'label' => 'Plumbing',
-                                    'standar' => 'Tidak ada kebocoran dan mampet saluran air pada pipa',
-                                ],
-                                'plafon' => [
-                                    'label' => 'Plafon',
-                                    'standar' => 'Tidak berlubang, berjamur dan retakan pada plafon',
-                                ],
-                                'lantai' => [
-                                    'label' => 'Lantai',
-                                    'standar' => 'Tidak berlubang, retak, gompal dan jamur pada lantai',
-                                ],
-                                'dinding' => [
-                                    'label' => 'Dinding',
-                                    'standar' =>
-                                        'Tidak ada dinding retak, gompal dan cat atau wallpaper (mengelupas, berjamur, kusam)',
-                                ],
-                                'jendela' => [
-                                    'label' => 'Jendela',
-                                    'standar' =>
-                                        'Engsel berfungsi dengan baik, tidak ada retakan kaca atau cover, cat tidak kusam dan tulangan tidak cacat',
-                                ],
-                                'pintu' => [
-                                    'label' => 'Pintu',
-                                    'standar' =>
-                                        'Engsel berfungsi dengan baik, tidak ada retakan kaca atau cover, cat tidak kusam dan tulangan tidak cacat',
-                                ],
-                                'rooling_fast_door' => [
-                                    'label' => 'Rooling / Fast Door',
-                                    'standar' => 'Suara halus, rel terlubrikasi, naik dan turun normal',
-                                ],
-                            ];
-                        @endphp
+                                $sipil = [
+                                    'plumbing' => [
+                                        'label' => 'Plumbing',
+                                        'standar' => 'Tidak ada kebocoran dan mampet saluran air pada pipa',
+                                    ],
+                                    'plafon' => [
+                                        'label' => 'Plafon',
+                                        'standar' => 'Tidak berlubang, berjamur dan retakan pada plafon',
+                                    ],
+                                    'lantai' => [
+                                        'label' => 'Lantai',
+                                        'standar' => 'Tidak berlubang, retak, gompal dan jamur pada lantai',
+                                    ],
+                                    'dinding' => [
+                                        'label' => 'Dinding',
+                                        'standar' =>
+                                            'Tidak ada dinding retak, gompal dan cat atau wallpaper (mengelupas, berjamur, kusam)',
+                                    ],
+                                    'jendela' => [
+                                        'label' => 'Jendela',
+                                        'standar' =>
+                                            'Engsel berfungsi dengan baik, tidak ada retakan kaca atau cover, cat tidak kusam dan tulangan tidak cacat',
+                                    ],
+                                    'pintu' => [
+                                        'label' => 'Pintu',
+                                        'standar' =>
+                                            'Engsel berfungsi dengan baik, tidak ada retakan kaca atau cover, cat tidak kusam dan tulangan tidak cacat',
+                                    ],
+                                    'rooling_fast_door' => [
+                                        'label' => 'Rooling / Fast Door',
+                                        'standar' => 'Suara halus, rel terlubrikasi, naik dan turun normal',
+                                    ],
+                                ];
+                            @endphp
 
-                        <h6 class="fw-bold text-primary mb-3 mt-4">Checklist Mtc Sipil</h6>
+                            <h6 class="fw-bold text-primary mb-3 mt-4">Checklist Mtc Sipil</h6>
 
-                        @foreach (array_chunk($sipil, 2, true) as $row)
-                            <div class="row g-3 mb-3">
-                                @foreach ($row as $field => $item)
-                                    <div class="col-md-6 col-12">
-                                        <div class="card shadow-sm item-card p-3 item-row"
-                                            data-field="{{ $field }}">
+                            @foreach (array_chunk($sipil, 2, true) as $row)
+                                <div class="row g-3 mb-3">
+                                    @foreach ($row as $field => $item)
+                                        <div class="col-md-6 col-12">
+                                            <div class="card shadow-sm item-card p-3 item-row"
+                                                data-field="{{ $field }}">
 
-                                            {{-- Judul --}}
-                                            <label class="form-label fw-semibold mb-1" data-label="{{ $field }}">
-                                                {{ $item['label'] }}
-                                            </label>
+                                                {{-- Judul --}}
+                                                <label class="form-label fw-semibold mb-1"
+                                                    data-label="{{ $field }}">
+                                                    {{ $item['label'] }}
+                                                </label>
 
-                                            {{-- Standar pemeliharaan --}}
-                                            <div class="text-muted small mb-2">
-                                                {{ $item['standar'] }}
+                                                {{-- Standar pemeliharaan --}}
+                                                <div class="text-muted small mb-2">
+                                                    {{ $item['standar'] }}
+                                                </div>
+
+                                                {{-- Radio --}}
+                                                <div class="btn-group btn-group-sm w-100">
+                                                    <input type="radio" class="btn-check status-radio"
+                                                        name="{{ $field }}" value="1"
+                                                        id="{{ $field }}_ok">
+                                                    <label class="btn btn-outline-success"
+                                                        for="{{ $field }}_ok">OK</label>
+
+                                                    <input type="radio" class="btn-check status-radio"
+                                                        name="{{ $field }}" value="0"
+                                                        id="{{ $field }}_ng">
+                                                    <label class="btn btn-outline-danger"
+                                                        for="{{ $field }}_ng">Tidak
+                                                        OK</label>
+                                                </div>
+
+                                                {{-- Keterangan --}}
+                                                <div class="keterangan-wrapper d-none mt-2">
+                                                    <input type="text" class="form-control form-control-sm"
+                                                        name="keterangan_{{ $field }}"
+                                                        placeholder="Wajib diisi jika Tidak OK" data-required-when-not-ok>
+                                                </div>
+
                                             </div>
-
-                                            {{-- Radio --}}
-                                            <div class="btn-group btn-group-sm w-100">
-                                                <input type="radio" class="btn-check status-radio"
-                                                    name="{{ $field }}" value="1" id="{{ $field }}_ok">
-                                                <label class="btn btn-outline-success"
-                                                    for="{{ $field }}_ok">OK</label>
-
-                                                <input type="radio" class="btn-check status-radio"
-                                                    name="{{ $field }}" value="0" id="{{ $field }}_ng">
-                                                <label class="btn btn-outline-danger" for="{{ $field }}_ng">Tidak
-                                                    OK</label>
-                                            </div>
-
-                                            {{-- Keterangan --}}
-                                            <div class="keterangan-wrapper d-none mt-2">
-                                                <input type="text" class="form-control form-control-sm"
-                                                    name="keterangan_{{ $field }}"
-                                                    placeholder="Wajib diisi jika Tidak OK" data-required-when-not-ok>
-                                            </div>
-
                                         </div>
-                                    </div>
-                                @endforeach
-                            </div>
-                        @endforeach
+                                    @endforeach
+                                </div>
+                            @endforeach
                         @endif
 
                         <div class="row g-3 mb-3">
@@ -356,7 +371,8 @@
                                             <th>Deskripsi</th>
                                             <th style="width: 15%">Jumlah</th>
                                             <th class="text-center" style="width: 10%">
-                                                <button type="button" class="btn btn-sm btn-primary" id="addReplacementRow">
+                                                <button type="button" class="btn btn-sm btn-primary"
+                                                    id="addReplacementRow">
                                                     +
                                                 </button>
                                             </th>
@@ -467,9 +483,8 @@
                 $('input[name="departemen"]').val(departemen);
 
             });
-            $('#mesin_id').select2({
-                theme: 'bootstrap-5',
-                placeholder: 'Cari nama mesin / lokasi...',
+            $('#area').select2({
+                placeholder: '-- Pilih Area / Gedung --',
                 allowClear: true,
                 width: '100%',
                 templateResult: function(data) {
@@ -510,7 +525,8 @@
                 } else if (isOk) {
                     $row.removeClass('not-ok').addClass('is-ok');
                     $row.find('.keterangan-wrapper').removeClass('d-none');
-                    $ket.removeClass('is-invalid').removeAttr('required').attr('placeholder', 'Keterangan tambahan (opsional)');
+                    $ket.removeClass('is-invalid').removeAttr('required').attr('placeholder',
+                        'Keterangan tambahan (opsional)');
                 } else {
                     $row.removeClass('not-ok is-ok');
                     $row.find('.keterangan-wrapper').addClass('d-none');
@@ -708,17 +724,19 @@
                 $('#materialTable tbody tr, #replacementTable tbody tr').each(function() {
                     const midSelect = $(this).find('.mid-select2');
                     const qtyInput = $(this).find('input[name*="[qty]"]');
-                    
+
                     if (midSelect.length > 0) {
                         const midVal = midSelect.val();
                         const qtyVal = qtyInput.val();
-                        
+
                         if (!midVal || !qtyVal || qtyVal <= 0) {
                             isValid = false;
-                            midSelect.next('.select2-container').find('.select2-selection').addClass('is-invalid');
+                            midSelect.next('.select2-container').find('.select2-selection')
+                                .addClass('is-invalid');
                             qtyInput.addClass('is-invalid');
                         } else {
-                            midSelect.next('.select2-container').find('.select2-selection').removeClass('is-invalid');
+                            midSelect.next('.select2-container').find('.select2-selection')
+                                .removeClass('is-invalid');
                             qtyInput.removeClass('is-invalid');
                         }
                     }
@@ -733,31 +751,74 @@
                     return false;
                 }
 
+                const selectedDept = ($('input[name="departemen"]').val() || $('#area').find(':selected')
+                    .data('departemen') || '').trim();
+                if (!selectedDept) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Area / Departemen Belum Dipilih',
+                        text: 'Harap pilih Area terlebih dahulu agar daftar User approver sesuai departemen.'
+                    });
+                    return false;
+                }
+
                 pendingFormData = new FormData(this);
 
                 $('#modalApprover').modal('show');
 
-                $.get('/api/mtc/users/approvers', function(res) {
+                $.get('/api/mtc/users/approvers', {
+                    departemen: selectedDept,
+                    eng_staff: 1,
+                    external_user: 1
+                }, function(res) {
                     const $staffDropdown = $('#staffDropdown');
                     const $staff2Dropdown = $('#staff2Dropdown');
+                    const staff1List = res.staff_eng1 || res.staff || [];
+                    const staff2List = res.staff_eng2 || res.staff || [];
+
                     $staffDropdown.empty().append('<option value="">Pilih staff 1</option>');
-                    $staff2Dropdown.empty().append('<option value="">Pilih staff 2</option>');
-                    res.staff.forEach(u => {
+                    staff1List.forEach(u => {
                         $staffDropdown.append(
                             `<option value="${u.id}">${u.username}</option>`);
+                    });
+
+                    $staff2Dropdown.empty().append('<option value="">Pilih staff 2</option>');
+                    staff2List.forEach(u => {
                         $staff2Dropdown.append(
                             `<option value="${u.id}">${u.username}</option>`);
                     });
+
                     selectedStaff = null;
                     selectedStaff2 = null;
 
+                    if (staff1List.length > 0) {
+                        selectedStaff = String(staff1List[0].id);
+                        $staffDropdown.val(selectedStaff);
+                    }
+
+                    if (staff2List.length > 0) {
+                        const pick2 = staff2List.find(u => String(u.id) !== selectedStaff) || staff2List[0];
+                        selectedStaff2 = String(pick2.id);
+                        $staff2Dropdown.val(selectedStaff2);
+                    }
+
                     const $userDropdown = $('#userDropdown');
                     $userDropdown.empty().append('<option value="">Pilih user</option>');
-                    res.user.forEach(u => {
+                    const deptUsers = res.user || [];
+                    if (deptUsers.length === 0) {
                         $userDropdown.append(
-                            `<option value="${u.id}">${u.username}</option>`
-                        );
-                    });
+                            `<option value="" disabled>Tidak ada user ber-permission di dept ${selectedDept}</option>`
+                            );
+                    } else {
+                        deptUsers.forEach(u => {
+                            const deptTxt = u.is_external ?
+                                ' (Portal Warehouse)' :
+                                (u.departemen ? ` (${u.departemen})` : '');
+                            $userDropdown.append(
+                                `<option value="${u.id}" data-source-app="${u.source_app || ''}" data-name="${u.username || ''}">${u.username}${deptTxt}</option>`
+                            );
+                        });
+                    }
                     selectedUser = null;
                 });
             });
@@ -805,7 +866,18 @@
 
                 pendingFormData.append('staff_id', selectedStaff);
                 pendingFormData.append('staff_2_id', selectedStaff2);
-                pendingFormData.append('user_id', selectedUser);
+
+                const $selectedUserOpt = $('#userDropdown').find(':selected');
+                const extSourceApp = ($selectedUserOpt.data('source-app') || '').toString().trim();
+                const extUserName = ($selectedUserOpt.data('name') || '').toString().trim();
+
+                if (extSourceApp) {
+                    pendingFormData.append('external_user_source_app', extSourceApp);
+                    pendingFormData.append('external_user_id', selectedUser);
+                    pendingFormData.append('external_user_name', extUserName);
+                } else {
+                    pendingFormData.append('user_id', selectedUser);
+                }
 
                 $('#modalApprover').modal('hide');
                 $('#modalTtd').modal('show'); // lanjut modal TTD

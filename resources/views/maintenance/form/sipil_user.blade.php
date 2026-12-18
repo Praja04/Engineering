@@ -99,7 +99,8 @@
             {{-- PAGE HEADER --}}
             <div class="d-flex align-items-start justify-content-between flex-wrap gap-3 mb-4">
                 <div>
-                    <span class="badge rounded-pill bg-info-subtle text-info border border-info-subtle px-3 py-1 fw-bold text-uppercase"
+                    <span
+                        class="badge rounded-pill bg-info-subtle text-info border border-info-subtle px-3 py-1 fw-bold text-uppercase"
                         style="font-size: 11px; letter-spacing: 0.06em;">
                         Inspeksi Sipil User &bull; FRM/EUT/01/009/019-01
                     </span>
@@ -107,7 +108,8 @@
                         Form Inspeksi Sipil (User Area)
                     </h3>
                     <p class="text-muted small mb-0">
-                        Pengecekan kondisi bangunan, elektrikal ruangan, plumbing, &amp; aksesoris area kerja oleh user departemen. Data terkumpul terpusat di Engineering.
+                        Pengecekan kondisi bangunan, elektrikal ruangan, plumbing, &amp; aksesoris area kerja oleh user
+                        departemen. Data terkumpul terpusat di Engineering.
                     </p>
                 </div>
                 <div class="d-flex align-items-center gap-2 flex-wrap">
@@ -140,20 +142,21 @@
                                     placeholder="HH:mm">
                             </div>
                             <div class="col-lg-2 col-md-4 col-sm-6">
-                                <label class="form-label fw-semibold">Area / Gedung <span class="text-danger">*</span></label>
+                                <label class="form-label fw-semibold">Area / Gedung <span
+                                        class="text-danger">*</span></label>
                                 <select id="suArea" name="area" class="form-select" required>
                                     <option value="">Memuat area...</option>
                                 </select>
                             </div>
                             <div class="col-lg-2 col-md-4 col-sm-6">
                                 <label class="form-label fw-semibold">Lokasi</label>
-                                <input type="text" id="suLokasi" name="lokasi" class="form-control"
-                                    placeholder="Otomatis dari area">
+                                <input type="text" id="suLokasi" name="lokasi" class="form-control bg-light"
+                                    placeholder="Otomatis dari area" readonly>
                             </div>
                             <div class="col-lg-2 col-md-4 col-sm-6">
                                 <label class="form-label fw-semibold">Departemen <span class="text-danger">*</span></label>
-                                <input type="text" id="suDepartemen" name="departemen" class="form-control"
-                                    placeholder="Departemen" required>
+                                <input type="text" id="suDepartemen" name="departemen" class="form-control bg-light"
+                                    placeholder="Departemen" required readonly>
                             </div>
                         </div>
 
@@ -163,7 +166,8 @@
                         <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
                             <div>
                                 <h5 class="fw-bold mb-0">Daftar Pemeriksaan Kondisi Sipil</h5>
-                                <small class="text-muted">Pilih <strong>Ya</strong> jika kondisi sesuai standar, atau <strong>Tidak</strong> (wajib isi keterangan) jika ditemukan ketidaksesuaian.</small>
+                                <small class="text-muted">Pilih <strong>Ya</strong> jika kondisi sesuai standar, atau
+                                    <strong>Tidak</strong> (wajib isi keterangan) jika ditemukan ketidaksesuaian.</small>
                             </div>
                             <button type="button" class="btn btn-sm btn-outline-success fw-semibold" id="btnCheckAllOk">
                                 <i class="mdi mdi-check-all me-1"></i> Tandai Semua "Ya"
@@ -208,24 +212,24 @@
                 <div class="modal-header border-bottom">
                     <div>
                         <h5 class="modal-title fw-bold mb-0">Konfirmasi Approver Laporan</h5>
-                        <small class="text-muted">Pilih Staff &amp; Supervisor pemeriksa laporan inspeksi</small>
+                        <small class="text-muted">Pilih Staff &amp; Supervisor dari departemen area terkait</small>
                     </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Diperiksa Oleh (Staff Engineering)</label>
+                        <label class="form-label fw-semibold">Diperiksa Oleh (Staff Departemen)</label>
                         <select class="form-select" id="suStaffDropdown">
-                            <option value="">Pilih Staff...</option>
+                            <option value="">Pilih Staff Departemen...</option>
                         </select>
-                        <div class="form-text">Daftar berdasarkan user dengan permission approver staff.</div>
+                        <div class="form-text">User departemen terkait yang memiliki permission approver staff.</div>
                     </div>
                     <div class="mb-2">
-                        <label class="form-label fw-semibold">Diketahui Oleh (Supervisor)</label>
+                        <label class="form-label fw-semibold">Diketahui Oleh (Supervisor Departemen)</label>
                         <select class="form-select" id="suSupervisorDropdown">
-                            <option value="">Pilih Supervisor...</option>
+                            <option value="">Pilih Supervisor Departemen...</option>
                         </select>
-                        <div class="form-text">Daftar berdasarkan user dengan permission approver supervisor.</div>
+                        <div class="form-text">User departemen terkait yang memiliki permission approver supervisor.</div>
                     </div>
                 </div>
                 <div class="modal-footer border-top">
@@ -255,7 +259,7 @@
         const SIPIL_USER_CONFIG = {
             apiBase: "{{ url('/api/mtc/sipil-user') }}",
             sourceApp: "engineering",
-            defaultDept: "",
+            defaultDept: @json(auth()->user()->departemen ?? ''),
             apiKey: "",
             currentUserId: @json(auth()->id()),
             currentUserName: @json(auth()->user()->username ?? ''),
@@ -264,7 +268,10 @@
         $(document).ready(function() {
             let checklistGroups = [];
             let areaMap = {};
-            let approversCache = { staff: [], supervisor: [] };
+            let approversCache = {
+                staff: [],
+                supervisor: []
+            };
             let pendingPayload = null;
 
             const timePickerStart = flatpickr('#suWaktuMulai', {
@@ -283,7 +290,9 @@
             });
 
             function buildHeaders() {
-                const headers = { 'Accept': 'application/json' };
+                const headers = {
+                    'Accept': 'application/json'
+                };
                 if (SIPIL_USER_CONFIG.apiKey) {
                     headers['X-API-KEY'] = SIPIL_USER_CONFIG.apiKey;
                 }
@@ -307,19 +316,25 @@
                     headers: buildHeaders(),
                     success: function(res) {
                         if (!res || !res.status || !res.data) {
-                            $('#checklistContainer').html('<div class="alert alert-danger">Gagal memuat konfigurasi form.</div>');
+                            $('#checklistContainer').html(
+                                '<div class="alert alert-danger">Gagal memuat konfigurasi form.</div>'
+                            );
                             return;
                         }
 
                         const data = res.data;
                         populateAreas(data.areas || []);
                         checklistGroups = data.checklist_groups || [];
-                        approversCache = data.approvers || { staff: [], supervisor: [] };
+                        approversCache = data.approvers || {
+                            staff: [],
+                            supervisor: []
+                        };
                         renderChecklists(checklistGroups);
                         populateApprovers(approversCache);
                     },
                     error: function(xhr) {
-                        const msg = xhr.responseJSON?.message || 'Tidak dapat terhubung ke server API Engineering.';
+                        const msg = xhr.responseJSON?.message ||
+                            'Tidak dapat terhubung ke server API Engineering.';
                         $('#checklistContainer').html(`<div class="alert alert-danger">${msg}</div>`);
                     }
                 });
@@ -330,10 +345,19 @@
                 const $area = $('#suArea');
                 $area.empty().append('<option value="">-- Pilih Area / Gedung --</option>');
 
-                areas.forEach(a => {
-                    areaMap[a.nama_mesin] = a;
-                    $area.append(`<option value="${escapeHtml(a.nama_mesin)}">${escapeHtml(a.nama_mesin)} (${escapeHtml(a.dept || '-')})</option>`);
-                });
+                if (!areas.length) {
+                    const deptInfo = SIPIL_USER_CONFIG.defaultDept ? ` (${SIPIL_USER_CONFIG.defaultDept})` : '';
+                    $area.append(
+                        `<option value="" disabled>Tidak ada area Sipil untuk departemen Anda${escapeHtml(deptInfo)}</option>`
+                    );
+                } else {
+                    areas.forEach(a => {
+                        areaMap[a.nama_mesin] = a;
+                        $area.append(
+                            `<option value="${escapeHtml(a.nama_mesin)}">${escapeHtml(a.nama_mesin)} (${escapeHtml(a.dept || '-')})</option>`
+                        );
+                    });
+                }
 
                 if ($.fn.select2) {
                     $area.select2({
@@ -344,24 +368,67 @@
                 }
             }
 
-            function populateApprovers(approvers) {
-                const $staff = $('#suStaffDropdown');
-                $staff.empty().append('<option value="">Pilih Staff Engineering</option>');
-                (approvers.staff || []).forEach(u => {
-                    $staff.append(`<option value="${u.id}">${escapeHtml(u.username)}</option>`);
-                });
+            function normalizeClientDept(dept) {
+                const raw = (dept || '').trim().toLowerCase();
+                if (!raw) return '';
+                if (['eng', 'engineering', 'eut', 'epr'].includes(raw)) return 'ENG';
+                if (['prd', 'produksi', 'production', 'prod'].includes(raw)) return 'PRD';
+                if (['wrh', 'warehouse', 'gudang', 'wh'].includes(raw)) return 'WRH';
+                if (['qc', 'quality control', 'quality_control', 'qa'].includes(raw)) return 'QC';
+                if (['hrga', 'hr', 'ga', 'hrd', 'human resource', 'human resources'].includes(raw)) return 'HRGA';
+                if (['exp', 'expedisi', 'ekspedisi'].includes(raw)) return 'EXP';
+                if (raw === 'it') return 'IT';
+                return raw.toUpperCase();
+            }
 
+            function populateApprovers(approvers, deptFilter) {
+                const targetCode = normalizeClientDept(deptFilter);
+
+                const filterByDept = (list) => {
+                    if (!targetCode) return list || [];
+                    return (list || []).filter(u => {
+                        const uCode = u.dept_code || normalizeClientDept(u.departemen);
+                        return uCode === targetCode;
+                    });
+                };
+
+                const staffList = filterByDept(approvers.staff);
+                const $staff = $('#suStaffDropdown');
+                $staff.empty().append('<option value="">Pilih Staff Departemen</option>');
+                if (!staffList.length) {
+                    $staff.append(
+                        `<option value="" disabled>Tidak ada Staff ber-permission di dept ${escapeHtml(deptFilter || targetCode)}</option>`
+                    );
+                } else {
+                    staffList.forEach(u => {
+                        const deptLabel = u.departemen ? ` (${u.departemen})` : '';
+                        $staff.append(
+                            `<option value="${u.id}">${escapeHtml(u.username)}${escapeHtml(deptLabel)}</option>`
+                        );
+                    });
+                }
+
+                const spvList = filterByDept(approvers.supervisor);
                 const $spv = $('#suSupervisorDropdown');
-                $spv.empty().append('<option value="">Pilih Supervisor</option>');
-                (approvers.supervisor || []).forEach(u => {
-                    const deptLabel = u.departemen ? ` (${u.departemen})` : '';
-                    $spv.append(`<option value="${u.id}">${escapeHtml(u.username)}${escapeHtml(deptLabel)}</option>`);
-                });
+                $spv.empty().append('<option value="">Pilih Supervisor Departemen</option>');
+                if (!spvList.length) {
+                    $spv.append(
+                        `<option value="" disabled>Tidak ada Supervisor ber-permission di dept ${escapeHtml(deptFilter || targetCode)}</option>`
+                    );
+                } else {
+                    spvList.forEach(u => {
+                        const deptLabel = u.departemen ? ` (${u.departemen})` : '';
+                        $spv.append(
+                            `<option value="${u.id}">${escapeHtml(u.username)}${escapeHtml(deptLabel)}</option>`
+                        );
+                    });
+                }
             }
 
             function renderChecklists(groups) {
                 if (!groups.length) {
-                    $('#checklistContainer').html('<div class="alert alert-warning">Master checklist Sipil User belum tersedia.</div>');
+                    $('#checklistContainer').html(
+                        '<div class="alert alert-warning">Master checklist Sipil User belum tersedia.</div>');
                     return;
                 }
 
@@ -447,23 +514,40 @@
                 }
             });
 
+            // Click again to uncheck radio
+            $(document).on('click', '.su-status-radio', function() {
+                const $this = $(this);
+                if ($this.data('waschecked') === true) {
+                    this.checked = false;
+                    $this.data('waschecked', false);
+                    $this.trigger('change');
+                } else {
+                    $(`input[name="${this.name}"]`).data('waschecked', false);
+                    $this.data('waschecked', true);
+                }
+            });
+
             // Status radio change
             $(document).on('change', '.su-status-radio', function() {
                 const $card = $(this).closest('.su-item-card');
-                const val = $(this).val();
+                const $checked = $card.find('.su-status-radio:checked');
                 const $ket = $card.find('.su-ket-input');
                 const $pill = $card.find('.su-status-pill');
 
                 $card.removeClass('is-ok is-ng is-invalid-card');
                 $ket.removeClass('is-invalid');
 
-                if (val === 'ok') {
+                if ($checked.length === 0) {
+                    $ket.val('').prop('required', false).attr('placeholder', 'Keterangan (opsional)');
+                    $pill.attr('class', 'badge bg-secondary-subtle text-secondary su-status-pill').text('Belum diisi');
+                } else if ($checked.val() === 'ok') {
                     $card.addClass('is-ok');
                     $ket.prop('required', false).attr('placeholder', 'Keterangan kondisi (opsional)');
                     $pill.attr('class', 'badge bg-success-subtle text-success su-status-pill').text('Ya');
                 } else {
                     $card.addClass('is-ng');
-                    $ket.prop('required', true).attr('placeholder', 'Wajib isi keterangan temuan / kerusakan...');
+                    $ket.prop('required', true).attr('placeholder',
+                        'Wajib isi keterangan temuan / kerusakan...');
                     $pill.attr('class', 'badge bg-danger-subtle text-danger su-status-pill').text('Tidak');
                 }
 
@@ -474,6 +558,8 @@
             $('#btnCheckAllOk').on('click', function() {
                 $('.su-item-card').each(function() {
                     const $ok = $(this).find('.su-status-radio[value="ok"]');
+                    $(this).find('.su-status-radio').data('waschecked', false);
+                    $ok.data('waschecked', true);
                     if (!$ok.prop('checked')) {
                         $ok.prop('checked', true).trigger('change');
                     }
@@ -485,9 +571,10 @@
                 $('#formSipilUser')[0].reset();
                 $('#suArea').val('').trigger('change');
                 $('.su-item-card').removeClass('is-ok is-ng is-invalid-card');
-                $('.su-status-radio').prop('checked', false);
+                $('.su-status-radio').prop('checked', false).data('waschecked', false);
                 $('.su-ket-input').val('').removeClass('is-invalid').prop('required', false);
-                $('.su-status-pill').attr('class', 'badge bg-secondary-subtle text-secondary su-status-pill').text('Belum diisi');
+                $('.su-status-pill').attr('class',
+                    'badge bg-secondary-subtle text-secondary su-status-pill').text('Belum diisi');
                 updateProgressCount();
             });
 
@@ -570,6 +657,7 @@
                     submitted_by_name: SIPIL_USER_CONFIG.currentUserName || null,
                 };
 
+                populateApprovers(approversCache, departemen || SIPIL_USER_CONFIG.defaultDept);
                 $('#modalApprover').modal('show');
             });
 
@@ -584,7 +672,7 @@
                     Swal.fire({
                         icon: 'warning',
                         title: 'Pilih Approver',
-                        text: 'Harap pilih Staff Engineering dan Supervisor terlebih dahulu.'
+                        text: 'Harap pilih Staff Departemen dan Supervisor Departemen terlebih dahulu.'
                     });
                     return;
                 }
@@ -607,7 +695,8 @@
                         Swal.fire({
                             icon: 'success',
                             title: 'Berhasil Terkirim!',
-                            text: res.message || 'Data inspeksi sipil user berhasil disimpan.',
+                            text: res.message ||
+                                'Data inspeksi sipil user berhasil disimpan.',
                             timer: 1800,
                             showConfirmButton: false
                         }).then(() => {
@@ -618,7 +707,8 @@
                         });
                     },
                     error: function(xhr) {
-                        const msg = xhr.responseJSON?.message || 'Gagal mengirim laporan ke server Engineering.';
+                        const msg = xhr.responseJSON?.message ||
+                            'Gagal mengirim laporan ke server Engineering.';
                         Swal.fire({
                             icon: 'error',
                             title: 'Gagal Menyimpan',

@@ -29,6 +29,16 @@ Route::prefix('mtc')->group(function () {
     Route::post('/sipil-user/store', [MtcSipilUserController::class, 'store']);
     Route::get('/sipil-user/data', [MtcSipilUserController::class, 'getData']);
     Route::get('/sipil-user/detail/{id}', [MtcSipilUserController::class, 'detail']);
+    Route::post('/sipil-user/update/{id}', [MtcSipilUserController::class, 'update']);
+    Route::put('/sipil-user/update/{id}', [MtcSipilUserController::class, 'update']);
+    Route::delete('/sipil-user/delete/{id}', [MtcSipilUserController::class, 'destroy']);
+    Route::get('/sipil-user/tracking/{id}', [MtcSipilUserController::class, 'tracking']);
+    Route::get('/sipil-user/download/{id}', [MtcSipilUserController::class, 'download']);
+    Route::get('/sipil-user/approvals', [MtcSipilUserController::class, 'getApprovals']);
+    Route::post('/sipil-user/approvals/mass-approve', [MtcSipilUserController::class, 'massApproveExternal']);
+    Route::post('/sipil-user/approvals/mass-reject', [MtcSipilUserController::class, 'massRejectExternal']);
+    Route::post('/sipil-user/approvals/{approvalId}/approve', [MtcSipilUserController::class, 'approveExternal']);
+    Route::post('/sipil-user/approvals/{approvalId}/reject', [MtcSipilUserController::class, 'rejectExternal']);
     Route::get('/battery/get-data', [MtcBatteryController::class, 'getData']);
     Route::get('/electric-p2h/get-data', [MtcElectricP2hController::class, 'getData']);
     Route::get('/diesel-p2h/get-data', [MtcDieselP2hController::class, 'getData']);

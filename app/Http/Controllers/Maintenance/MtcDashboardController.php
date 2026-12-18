@@ -625,7 +625,7 @@ class MtcDashboardController extends Controller
             ];
         }
 
-        $units = ['MHE', 'Motor Pompa', 'Utility', 'AC'];
+        $units = ['MHE', 'Motor Pompa', 'Utility', 'AC', 'Sipil'];
         $series = [];
         $weekColors = ['#38bdf8', '#10b981', '#f59e0b', '#a855f7', '#06b6d4', '#ec4899', '#6366f1', '#eab308', '#14b8a6', '#f97316', '#8b5cf6', '#0ea5e9'];
 
@@ -691,13 +691,14 @@ class MtcDashboardController extends Controller
                 'MHE'         => [],
                 'Motor Pompa' => [],
                 'Utility'     => [],
-                'AC'          => []
+                'AC'          => [],
+                'Sipil'       => [],
             ];
 
             foreach ($wAgendas as $ag) {
                 $cat = $this->normalizeJenisCategory($ag->jenis_mtc);
                 if (!isset($plannedMachines[$cat])) {
-                    continue; // Pure hanya ambil kategori yang sesuai (MHE, Motor Pompa, Utility, AC)
+                    continue; // Pure hanya ambil kategori yang sesuai (MHE, Motor Pompa, Utility, AC, Sipil)
                 }
 
                 $agYear = !empty($ag->tahun) ? (int)$ag->tahun : ($ag->tanggal ? (int)Carbon::parse($ag->tanggal)->year : (int)$wk['start']->year);
@@ -745,6 +746,8 @@ class MtcDashboardController extends Controller
                             $machineMatches = true;
                         } elseif ($agNama !== '' && strcasecmp($agNama, $pm['nama_mesin']) === 0) {
                             $machineMatches = true;
+                        } elseif ($agNama !== '' && $pm['area'] !== '' && strcasecmp($agNama, $pm['area']) === 0) {
+                            $machineMatches = true;
                         }
 
                         if (!$machineMatches) continue;
@@ -779,6 +782,8 @@ class MtcDashboardController extends Controller
                             } elseif ($agKode !== '' && strcasecmp($agKode, $pm['kode_mesin']) === 0) {
                                 $machineMatches = true;
                             } elseif ($agNama !== '' && strcasecmp($agNama, $pm['nama_mesin']) === 0) {
+                                $machineMatches = true;
+                            } elseif ($agNama !== '' && $pm['area'] !== '' && strcasecmp($agNama, $pm['area']) === 0) {
                                 $machineMatches = true;
                             }
 
@@ -902,7 +907,7 @@ class MtcDashboardController extends Controller
             'total_planned_by_unit' => $totalPlannedPerUnit,
             'total_completed_by_unit' => $totalCompletedPerUnit,
             'chart' => [
-                'categories' => $units, // ['MHE', 'Motor Pompa', 'Utility', 'Sipil']
+                'categories' => $units, // ['MHE', 'Motor Pompa', 'Utility', 'AC', 'Sipil']
                 'series'     => $series,
             ],
         ];
@@ -1005,6 +1010,7 @@ class MtcDashboardController extends Controller
             'pompa'   => 0,
             'utility' => 0,
             'ac'      => 0,
+            'sipil'   => 0,
         ];
         foreach ($korektifRecords as $rec) {
             $cat = $this->normalizeJenisCategory($rec->jenis_mtc ?? '');
@@ -1012,6 +1018,7 @@ class MtcDashboardController extends Controller
             elseif ($cat === 'Motor Pompa') $breakdownByJenis['pompa']++;
             elseif ($cat === 'Utility') $breakdownByJenis['utility']++;
             elseif ($cat === 'AC') $breakdownByJenis['ac']++;
+            elseif ($cat === 'Sipil') $breakdownByJenis['sipil']++;
         }
 
         return [
@@ -1099,36 +1106,37 @@ class MtcDashboardController extends Controller
 
             // If there were non-backup breakdown records but waktu_mulai/waktu_selesai was not filled, estimate 1.5h per event
             if ($nonBackupCount > 0 && $weekHours === 0) {
-                $weekHours = round($nonBackupCount * 1.5, 1);
+                $weekHours = $this->roundDown($nonBackupCount * 1.5, 1);
             }
 
             // Rumus Downtime persentase: Total jam korektif / 624 * 100
             $pct = round(($weekHours / $baseHours) * 100, 2);
 
-            $seriesDowntimeHours[] = round($weekHours, 1);
-            $seriesBackupHours[] = round($weekBackupHours, 1);
+            $seriesDowntimeHours[] = $this->roundDown($weekHours, 1);
+            $seriesBackupHours[] = $this->roundDown($weekBackupHours, 1);
             $seriesDowntimePct[] = $pct;
             $totalDowntimeHours += $weekHours;
             $totalBackupHours += $weekBackupHours;
 
             if (!empty($wk['is_selected'])) {
-                $selectedWeekHours = round($weekHours, 1);
+                $selectedWeekHours = $this->roundDown($weekHours, 1);
                 $selectedWeekPct = $pct;
             }
         }
 
         // Overall Downtime persentase: Total jam korektif / baseHours * 100
         $kpiBaseHours = ($filterType === 'yearly') ? (624.0 * 12) : $baseHours;
-        $kpiHours = ($filterType === 'weekly') ? $selectedWeekHours : round($totalDowntimeHours, 1);
+        $kpiHours = ($filterType === 'weekly') ? $selectedWeekHours : $this->roundDown($totalDowntimeHours, 1);
         $kpiPct   = round(($kpiHours / $kpiBaseHours) * 100, 2);
         $overallPct = round(($totalDowntimeHours / $kpiBaseHours) * 100, 2);
 
-        // Summary Downtime Lost per Jenis MTC (Total seluruh chart)
-        $downtimeByJenis = [
+        // Summary Downtime Lost per Jenis MTC (Total seluruh chart -> Persentase & Jam)
+        $downtimeByJenisHours = [
             'mhe'     => 0.0,
             'pompa'   => 0.0,
             'utility' => 0.0,
             'ac'      => 0.0,
+            'sipil'   => 0.0,
         ];
         $targetDtRecords = $breakdownData['records'];
 
@@ -1146,21 +1154,24 @@ class MtcDashboardController extends Controller
                 $durHours = 1.5;
             }
             $cat = $this->normalizeJenisCategory($rec->jenis_mtc ?? '');
-            if ($cat === 'MHE') $downtimeByJenis['mhe'] += $durHours;
-            elseif ($cat === 'Motor Pompa') $downtimeByJenis['pompa'] += $durHours;
-            elseif ($cat === 'Utility') $downtimeByJenis['utility'] += $durHours;
-            elseif ($cat === 'AC') $downtimeByJenis['ac'] += $durHours;
+            if ($cat === 'MHE') $downtimeByJenisHours['mhe'] += $durHours;
+            elseif ($cat === 'Motor Pompa') $downtimeByJenisHours['pompa'] += $durHours;
+            elseif ($cat === 'Utility') $downtimeByJenisHours['utility'] += $durHours;
+            elseif ($cat === 'AC') $downtimeByJenisHours['ac'] += $durHours;
+            elseif ($cat === 'Sipil') $downtimeByJenisHours['sipil'] += $durHours;
         }
-        foreach ($downtimeByJenis as $k => $v) {
-            $downtimeByJenis[$k] = round($v, 1);
+        $downtimeByJenisPct = [];
+        foreach ($downtimeByJenisHours as $k => $v) {
+            $downtimeByJenisHours[$k] = $this->roundDown($v, 1);
+            $downtimeByJenisPct[$k]   = round(($v / $kpiBaseHours) * 100, 2);
         }
 
         return [
             'kpi_downtime_hours' => $kpiHours,
             'kpi_downtime_percentage' => $kpiPct,
-            'total_downtime_hours' => round($totalDowntimeHours, 1),
+            'total_downtime_hours' => $this->roundDown($totalDowntimeHours, 1),
             'total_downtime_percentage' => $overallPct,
-            'total_backup_hours' => round($totalBackupHours, 1),
+            'total_backup_hours' => $this->roundDown($totalBackupHours, 1),
             'avg_percentage' => $overallPct,
             'chart' => [
                 'categories' => $chartCategories,
@@ -1175,11 +1186,21 @@ class MtcDashboardController extends Controller
                 ],
                 'hours_series' => $seriesDowntimeHours,
                 'backup_hours_series' => $seriesBackupHours,
-                'by_jenis' => $downtimeByJenis,
+                'by_jenis' => $downtimeByJenisPct,
+                'by_jenis_hours' => $downtimeByJenisHours,
                 'target' => $targetPct,
                 'average' => $overallPct,
             ],
         ];
+    }
+
+    /**
+     * Helper pembulatan ke bawah (round down) untuk seluruh perhitungan jam (MTBF, MTTR, Downtime Jam).
+     */
+    private function roundDown(float $value, int $precision = 0): float
+    {
+        $factor = pow(10, $precision);
+        return floor($value * $factor + 1e-9) / $factor;
     }
 
     /**
@@ -1222,7 +1243,7 @@ class MtcDashboardController extends Controller
             $totalRepairHours += $this->computeRecordRepairHours($rec);
         }
 
-        $mttr = round($totalRepairHours / $breakdowns, 1);
+        $mttr = $this->roundDown($totalRepairHours / $breakdowns, 1);
         return [
             'value' => (float) max(0.1, $mttr),
         ];
@@ -1239,7 +1260,7 @@ class MtcDashboardController extends Controller
         $avgMtbf = $this->computeAverageMtbf($records, $baseHours);
 
         return [
-            'value' => (int) round($avgMtbf, 0),
+            'value' => (int) $this->roundDown($avgMtbf, 0),
         ];
     }
 
@@ -1259,11 +1280,6 @@ class MtcDashboardController extends Controller
         $machinesGrouped = [];
 
         foreach ($records as $rec) {
-            // Exclude Sipil sesuai aturan dashboard
-            if (strcasecmp($rec->jenis_mtc ?? '', 'Sipil') === 0) {
-                continue;
-            }
-
             $mInfo = $this->resolveMachineInfo($rec);
             $mKey = $mInfo['key'];
 
@@ -1308,7 +1324,7 @@ class MtcDashboardController extends Controller
             }
         }
 
-        return count($unitMtbfs) > 0 ? round(array_sum($unitMtbfs) / count($unitMtbfs), 1) : $baseHours;
+        return count($unitMtbfs) > 0 ? (array_sum($unitMtbfs) / count($unitMtbfs)) : $baseHours;
     }
 
     /**
@@ -1340,7 +1356,7 @@ class MtcDashboardController extends Controller
             ->where('qty', '>', 0)
             ->get();
 
-        $units = ['MHE', 'Motor Pompa', 'Utility', 'AC'];
+        $units = ['MHE', 'Motor Pompa', 'Utility', 'AC', 'Sipil'];
         $weekColors = ['#38bdf8', '#10b981', '#f59e0b', '#a855f7', '#06b6d4', '#ec4899', '#6366f1', '#eab308', '#14b8a6', '#f97316', '#8b5cf6', '#0ea5e9'];
         $series = [];
 
@@ -1446,7 +1462,7 @@ class MtcDashboardController extends Controller
             'budget_formatted' => $budgetFormatted,
             'budget_utilization' => $budgetUtil,
             'chart' => [
-                'categories' => $units, // ['MHE', 'Motor Pompa', 'Utility', 'AC']
+                'categories' => $units, // ['MHE', 'Motor Pompa', 'Utility', 'AC', 'Sipil']
                 'date_ranges' => $dateRanges,
                 'category_details' => $categoryDetails,
                 'series' => $series,
@@ -1497,7 +1513,7 @@ class MtcDashboardController extends Controller
             $machineKey  = "battery_" . ($main->battery->id ?? $main->id);
             $machineName = 'Unit: ' . ($main->battery->no_unit ?? '-') . ' (Seri: ' . ($main->battery->no_seri ?? '-') . ')';
             $machineCode = 'BATTERY';
-        } elseif ($main->jenis_mtc === 'Sipil') {
+        } elseif (stripos((string) ($main->jenis_mtc ?? ''), 'Sipil') !== false) {
             $areaVal     = $main->area ?? 'Umum';
             $machineKey  = "sipil_" . strtolower(trim($areaVal));
             $machineName = 'Sipil: ' . $areaVal;
@@ -1593,11 +1609,6 @@ class MtcDashboardController extends Controller
         $machinesGrouped = [];
 
         foreach ($activeRecords as $rec) {
-            // Exclude Sipil sesuai aturan dashboard
-            if (strcasecmp($rec->jenis_mtc ?? '', 'Sipil') === 0) {
-                continue;
-            }
-
             $mInfo = $this->resolveMachineInfo($rec);
             $mKey = $mInfo['key'];
 
@@ -1651,9 +1662,9 @@ class MtcDashboardController extends Controller
             $downtime = $m['total_downtime'];
 
             if ($freq > 0) {
-                $mttr = round($downtime / $freq, 1);
-                // Rumus MTBF unit: (624 - total MTTR / total downtime unit) / berapa kali korektif dari unit itu
-                $mtbf = round(max(0, $baseHours - $downtime) / $freq, 0);
+                $mttr = $this->roundDown($downtime / $freq, 1);
+                // Rumus MTBF unit: (624 - total MTTR / total downtime unit) / berapa kali korektif dari unit itu (round down)
+                $mtbf = (int) $this->roundDown(max(0, $baseHours - $downtime) / $freq, 0);
                 $ket = !empty($m['keterangan']) ? implode(', ', $m['keterangan']) : 'Perbaikan Kerusakan Korektif';
             } else {
                 $mttr = 0.0;
@@ -1666,7 +1677,7 @@ class MtcDashboardController extends Controller
                 'kode_mesin'     => $m['kode_mesin'],
                 'area'           => $m['area'],
                 'breakdown_freq' => $freq,
-                'total_downtime' => round($downtime, 1),
+                'total_downtime' => $this->roundDown($downtime, 1),
                 'nilai_mtbf'     => (int) $mtbf,
                 'rata_mttr'      => (float) $mttr,
                 'keterangan'     => $ket,
@@ -1867,6 +1878,7 @@ class MtcDashboardController extends Controller
             'Motor Pompa'             => 0,
             'Utility Plant'           => 0,
             'AC'                      => 0,
+            'Sipil'                   => 0,
         ];
 
         $palette = [
@@ -1874,6 +1886,7 @@ class MtcDashboardController extends Controller
             'Motor Pompa'             => '#10b981',
             'Utility Plant'           => '#f59e0b',
             'AC'                      => '#a855f7',
+            'Sipil'                   => '#fb7185',
         ];
 
         $offlineUnits = [];
@@ -1951,6 +1964,7 @@ class MtcDashboardController extends Controller
                 'MHE'         => 'MHE (Diesel & Electric)',
                 'Motor Pompa' => 'Motor Pompa',
                 'AC'          => 'AC',
+                'Sipil'       => 'Sipil',
                 default       => 'Utility Plant',
             };
 
@@ -1961,6 +1975,7 @@ class MtcDashboardController extends Controller
                 'Motor Pompa' => 'success',
                 'Utility'     => 'purple',
                 'AC'          => 'info',
+                'Sipil'       => 'danger',
                 default       => 'secondary',
             };
 
@@ -2053,8 +2068,8 @@ class MtcDashboardController extends Controller
                 foreach ($wRecords as $rec) {
                     $repairHours += $this->computeRecordRepairHours($rec);
                 }
-                $weekMttr = round($repairHours / $breakdownCount, 1);
-                $weekMtbf = round($this->computeAverageMtbf($wRecords, $baseHours), 0);
+                $weekMttr = $this->roundDown($repairHours / $breakdownCount, 1);
+                $weekMtbf = (int) $this->roundDown($this->computeAverageMtbf($wRecords, $baseHours), 0);
             } else {
                 $weekMttr = 0.0;
                 $weekMtbf = (int) $baseHours;
@@ -2070,6 +2085,7 @@ class MtcDashboardController extends Controller
             'pompa'   => ['mttr' => 0.0, 'mtbf' => (int) $baseHours, 'freq' => 0],
             'utility' => ['mttr' => 0.0, 'mtbf' => (int) $baseHours, 'freq' => 0],
             'ac'      => ['mttr' => 0.0, 'mtbf' => (int) $baseHours, 'freq' => 0],
+            'sipil'   => ['mttr' => 0.0, 'mtbf' => (int) $baseHours, 'freq' => 0],
         ];
 
         $targetCorrRecords = $breakdownData['records'] ?? collect([]);
@@ -2079,6 +2095,7 @@ class MtcDashboardController extends Controller
             'pompa'   => 'Motor Pompa',
             'utility' => 'Utility',
             'ac'      => 'AC',
+            'sipil'   => 'Sipil',
         ];
 
         foreach ($corrCats as $key => $catName) {
@@ -2091,8 +2108,8 @@ class MtcDashboardController extends Controller
                 foreach ($cRecords as $rec) {
                     $cRepairHours += $this->computeRecordRepairHours($rec);
                 }
-                $cMttr = round($cRepairHours / $cFreq, 1);
-                $cMtbf = round($this->computeAverageMtbf($cRecords, $baseHours), 0);
+                $cMttr = $this->roundDown($cRepairHours / $cFreq, 1);
+                $cMtbf = (int) $this->roundDown($this->computeAverageMtbf($cRecords, $baseHours), 0);
                 $corrByJenis[$key] = [
                     'mttr' => $cMttr,
                     'mtbf' => (int) $cMtbf,

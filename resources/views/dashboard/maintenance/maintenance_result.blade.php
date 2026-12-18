@@ -130,6 +130,39 @@
             font-variant-numeric: tabular-nums;
         }
 
+        .mr-sortable {
+            cursor: pointer;
+            user-select: none;
+            transition: background-color 0.15s ease;
+        }
+
+        .mr-sortable:hover {
+            background-color: rgba(37, 99, 235, 0.08) !important;
+        }
+
+        .mr-sort-icon {
+            font-size: 12px;
+            opacity: 0.45;
+            margin-left: 2px;
+            vertical-align: middle;
+        }
+
+        .mr-sortable.sort-active .mr-sort-icon {
+            opacity: 1;
+            color: #2563eb;
+        }
+
+        .mr-unit-link {
+            cursor: pointer;
+            color: #2563eb;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .mr-unit-link:hover {
+            text-decoration: underline;
+        }
+
         .mr-loading {
             position: absolute;
             inset: 0;
@@ -376,10 +409,6 @@
                                         <strong class="mr-num-col" id="fstatClosed">0</strong>
                                     </div>
                                     <div class="mr-fstat-row">
-                                        <span><span class="mr-dot" style="background:#f59e0b;"></span>In Progress</span>
-                                        <strong class="mr-num-col" id="fstatProgress">0</strong>
-                                    </div>
-                                    <div class="mr-fstat-row">
                                         <span><span class="mr-dot" style="background:#2563eb;"></span>Open</span>
                                         <strong class="mr-num-col" id="fstatOpen">0</strong>
                                     </div>
@@ -394,14 +423,20 @@
             <div class="row g-3 mb-4">
                 <div class="col-xl-4 col-lg-4 col-12">
                     <div class="card border-0 shadow-sm h-100 mr-card">
-                        <div class="card-header bg-transparent border-bottom d-flex align-items-center gap-2">
-                            <span class="badge bg-warning-subtle text-warning p-1 px-2"><i class="mdi mdi-alert-circle-outline"></i></span>
-                            <h5 class="mr-card-title">List Temuan Terbanyak</h5>
+                        <div class="card-header bg-transparent border-bottom d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="badge bg-warning-subtle text-warning p-1 px-2"><i class="mdi mdi-alert-circle-outline"></i></span>
+                                <h5 class="mr-card-title">List Temuan Terbanyak</h5>
+                            </div>
+                            <div class="mr-mode-group" id="findingModeSwitch">
+                                <button type="button" class="mr-mode-btn active" data-mode="checklist">Checklist</button>
+                                <button type="button" class="mr-mode-btn" data-mode="part">Part</button>
+                            </div>
                         </div>
                         <div class="card-body p-0">
                             <div class="table-responsive">
                                 <table class="table table-hover mr-table mb-0">
-                                    <thead class="table-light">
+                                    <thead class="table-light" id="theadTopFindings">
                                         <tr>
                                             <th class="text-center" style="width: 40px;">No</th>
                                             <th>Temuan</th>
@@ -457,58 +492,32 @@
                 </div>
             </div>
 
-            {{-- ROW 4: RECENT MAINTENANCE ACTIVITIES & PART LIFETIME HISTORY --}}
-            <div class="row g-3">
-                <div class="col-xl-7 col-12">
+            {{-- ROW 4: RECENT MAINTENANCE ACTIVITIES (FULL 12 COL) --}}
+            <div class="row g-3 mb-4">
+                <div class="col-12">
                     <div class="card border-0 shadow-sm h-100 mr-card">
-                        <div class="card-header bg-transparent border-bottom d-flex align-items-center gap-2">
-                            <span class="badge bg-primary-subtle text-primary p-1 px-2"><i class="mdi mdi-clipboard-list-outline"></i></span>
-                            <h5 class="mr-card-title">Recent Maintenance Activities</h5>
+                        <div class="card-header bg-transparent border-bottom d-flex align-items-center justify-content-between">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="badge bg-primary-subtle text-primary p-1 px-2"><i class="mdi mdi-clipboard-list-outline"></i></span>
+                                <h5 class="mr-card-title">Recent Maintenance Activities</h5>
+                            </div>
+                            <span class="badge bg-light text-muted border fw-semibold" id="recentCountLabel">0 records</span>
                         </div>
                         <div class="card-body p-0">
-                            <div class="table-responsive" style="max-height: 320px;">
-                                <table class="table table-hover mr-table mb-0">
+                            <div class="table-responsive" style="max-height: 360px;">
+                                <table class="table table-hover mr-table mb-0" id="tableRecentActivities">
                                     <thead class="table-light sticky-top">
                                         <tr>
-                                            <th class="text-center" style="width: 34px;">No</th>
-                                            <th>Date</th>
-                                            <th>WO No</th>
-                                            <th>Unit</th>
-                                            <th>Findings</th>
-                                            <th>Action Taken</th>
-                                            <th class="text-end">Cost (Rp)</th>
-                                            <th class="text-center">Status</th>
+                                            <th class="text-center" style="width: 44px;">No</th>
+                                            <th class="mr-sortable sort-active" data-table="recent" data-key="sort_date">Date <i class="mdi mdi-arrow-down mr-sort-icon"></i></th>
+                                            <th class="mr-sortable" data-table="recent" data-key="unit">Unit <i class="mdi mdi-swap-vertical mr-sort-icon"></i></th>
+                                            <th class="mr-sortable" data-table="recent" data-key="findings">Findings <i class="mdi mdi-swap-vertical mr-sort-icon"></i></th>
+                                            <th class="mr-sortable" data-table="recent" data-key="action_taken">Action Taken <i class="mdi mdi-swap-vertical mr-sort-icon"></i></th>
+                                            <th class="text-end mr-sortable" data-table="recent" data-key="cost">Cost (Rp) <i class="mdi mdi-swap-vertical mr-sort-icon"></i></th>
                                         </tr>
                                     </thead>
                                     <tbody id="tbodyRecentActivities">
-                                        <tr><td colspan="8" class="text-center text-muted py-4">Memuat data...</td></tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-xl-5 col-12">
-                    <div class="card border-0 shadow-sm h-100 mr-card">
-                        <div class="card-header bg-transparent border-bottom d-flex align-items-center gap-2">
-                            <span class="badge bg-success-subtle text-success p-1 px-2"><i class="mdi mdi-history"></i></span>
-                            <h5 class="mr-card-title">Part Lifetime History</h5>
-                        </div>
-                        <div class="card-body p-0">
-                            <div class="table-responsive" style="max-height: 320px;">
-                                <table class="table table-hover mr-table mb-0">
-                                    <thead class="table-light sticky-top">
-                                        <tr>
-                                            <th>Part</th>
-                                            <th class="text-center">Last Replacement</th>
-                                            <th class="text-center">Current Replacement</th>
-                                            <th class="text-center">Lifetime</th>
-                                            <th class="text-center">Status</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="tbodyPartLifetime">
-                                        <tr><td colspan="5" class="text-center text-muted py-4">Memuat data...</td></tr>
+                                        <tr><td colspan="6" class="text-center text-muted py-4">Memuat data...</td></tr>
                                     </tbody>
                                 </table>
                             </div>
@@ -517,6 +526,78 @@
                 </div>
             </div>
 
+            {{-- ROW 5: PART LIFETIME HISTORY (FULL 12 COL, PER UNIT) --}}
+            <div class="row g-3">
+                <div class="col-12">
+                    <div class="card border-0 shadow-sm h-100 mr-card">
+                        <div class="card-header bg-transparent border-bottom d-flex align-items-center justify-content-between">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="badge bg-success-subtle text-success p-1 px-2"><i class="mdi mdi-history"></i></span>
+                                <h5 class="mr-card-title">Part Lifetime History (Per Unit)</h5>
+                            </div>
+                            <span class="badge bg-light text-muted border fw-semibold" id="lifetimeCountLabel">0 records</span>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive" style="max-height: 360px;">
+                                <table class="table table-hover mr-table mb-0" id="tablePartLifetime">
+                                    <thead class="table-light sticky-top">
+                                        <tr>
+                                            <th class="text-center" style="width: 44px;">No</th>
+                                            <th class="mr-sortable" data-table="lifetime" data-key="unit">Unit <i class="mdi mdi-swap-vertical mr-sort-icon"></i></th>
+                                            <th class="mr-sortable" data-table="lifetime" data-key="mid">MID <i class="mdi mdi-swap-vertical mr-sort-icon"></i></th>
+                                            <th class="mr-sortable" data-table="lifetime" data-key="part">Part <i class="mdi mdi-swap-vertical mr-sort-icon"></i></th>
+                                            <th class="text-center mr-sortable" data-table="lifetime" data-key="last_date_iso">Last Replacement <i class="mdi mdi-swap-vertical mr-sort-icon"></i></th>
+                                            <th class="text-center mr-sortable sort-active" data-table="lifetime" data-key="curr_date_iso">Current Replacement <i class="mdi mdi-arrow-down mr-sort-icon"></i></th>
+                                            <th class="text-center mr-sortable" data-table="lifetime" data-key="lifetime_days">Lifetime <i class="mdi mdi-swap-vertical mr-sort-icon"></i></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tbodyPartLifetime">
+                                        <tr><td colspan="7" class="text-center text-muted py-4">Memuat data...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    {{-- MODAL DETAIL PART PENGGANTIAN PER UNIT --}}
+    <div class="modal fade" id="modalUnitPartsDetail" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header border-bottom">
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0" id="modalUnitPartsTitle">Detail Penggantian Part</h5>
+                        <small class="text-muted" id="modalUnitPartsSub">-</small>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mr-table mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="text-center" style="width: 44px;">No</th>
+                                    <th>Tanggal</th>
+                                    <th>MID</th>
+                                    <th>Deskripsi Part</th>
+                                    <th class="text-center">Qty</th>
+                                    <th class="text-end">Cost (Rp)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyModalUnitParts">
+                                <tr><td colspan="6" class="text-center text-muted py-4">Tidak ada data</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer border-top">
+                    <button type="button" class="btn btn-light border btn-sm px-3" data-bs-dismiss="modal">Tutup</button>
+                </div>
+            </div>
         </div>
     </div>
 @endsection
@@ -569,7 +650,7 @@
                         offsetY: -8,
                     },
                     xaxis: {
-                        categories: trend.labels || [],
+                        categories: trend.labels || trend.categories || [],
                         axisBorder: { show: false },
                         axisTicks: { show: false },
                         labels: { style: { fontSize: '11px', colors: '#64748b' } }
@@ -598,15 +679,16 @@
             }
 
             function renderFindingStatus(fstat) {
-                const total = fstat.total || 0;
+                const closed = fstat.closed || 0;
+                const open = fstat.open || 0;
+                const total = fstat.total || (closed + open);
                 const isEmpty = total === 0;
-                const series = isEmpty ? [1] : [fstat.closed || 0, fstat.in_progress || 0, fstat.open || 0];
-                const labels = isEmpty ? ['Tidak ada temuan'] : ['Closed', 'In Progress', 'Open'];
-                const colors = isEmpty ? ['#cbd5e1'] : ['#10b981', '#f59e0b', '#2563eb'];
+                const series = isEmpty ? [1] : [closed, open];
+                const labels = isEmpty ? ['Tidak ada temuan'] : ['Closed', 'Open'];
+                const colors = isEmpty ? ['#cbd5e1'] : ['#10b981', '#2563eb'];
 
-                $('#fstatClosed').text(fstat.closed || 0);
-                $('#fstatProgress').text(fstat.in_progress || 0);
-                $('#fstatOpen').text(fstat.open || 0);
+                $('#fstatClosed').text(closed);
+                $('#fstatOpen').text(open);
 
                 const options = {
                     chart: { type: 'donut', height: 220, fontFamily: 'inherit' },
@@ -656,7 +738,7 @@
             }
 
             function renderCostByDept(costDept) {
-                const labels = costDept.labels || [];
+                const labels = costDept.labels || costDept.categories || [];
                 const values = costDept.values_jt || [];
                 const options = {
                     chart: { type: 'bar', height: 220, toolbar: { show: false }, fontFamily: 'inherit' },
@@ -697,58 +779,200 @@
                 charts.costDept.render();
             }
 
-            function renderTables(tables) {
-                // 1. Top Findings
-                const findings = tables.top_findings || [];
-                $('#tbodyTopFindings').html(findings.length ? findings.map(r => `
-                    <tr>
-                        <td class="text-center fw-bold text-muted">${r.no}</td>
-                        <td class="fw-semibold">${r.temuan}</td>
-                        <td class="text-center fw-bold mr-num-col">${r.frekuensi}</td>
-                        <td class="text-end fw-semibold text-primary mr-num-col">${r.pct}%</td>
-                    </tr>
-                `).join('') : '<tr><td colspan="4" class="text-center text-muted py-4">Belum ada temuan pada periode ini</td></tr>');
+            let activeFindingMode = 'checklist';
+            let cachedTables = {
+                top_findings: [],
+                top_finding_parts: [],
+                top_unit_parts: [],
+                recent_activities: [],
+                part_lifetime: [],
+            };
+            const sortState = {
+                recent:   { key: 'sort_date',     dir: 'desc' },
+                lifetime: { key: 'curr_date_iso', dir: 'desc' },
+            };
 
-                // 2. Top Units by Part Replacement
-                const uParts = tables.top_unit_parts || [];
-                $('#tbodyTopUnitParts').html(uParts.length ? uParts.map(r => `
+            function sortRows(rows, key, dir) {
+                const numericKeys = ['cost', 'lifetime_days'];
+                return [...rows].sort((a, b) => {
+                    let va = a[key];
+                    let vb = b[key];
+                    if (numericKeys.includes(key)) {
+                        va = Number(va || 0);
+                        vb = Number(vb || 0);
+                        return dir === 'asc' ? va - vb : vb - va;
+                    }
+                    va = String(va || '').toLowerCase();
+                    vb = String(vb || '').toLowerCase();
+                    return dir === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
+                });
+            }
+
+            function drawTopFindingsTable() {
+                if (activeFindingMode === 'part') {
+                    $('#theadTopFindings').html(`
+                        <tr>
+                            <th class="text-center" style="width: 38px;">No</th>
+                            <th>MID</th>
+                            <th>Deskripsi</th>
+                            <th class="text-center">Freq</th>
+                            <th class="text-end">%</th>
+                        </tr>
+                    `);
+                    const parts = cachedTables.top_finding_parts || [];
+                    $('#tbodyTopFindings').html(parts.length ? parts.map(r => `
+                        <tr>
+                            <td class="text-center fw-bold text-muted">${r.no}</td>
+                            <td class="text-nowrap mr-num-col"><span class="badge bg-light text-dark border">${r.mid || '-'}</span></td>
+                            <td class="fw-semibold">${r.desc || '-'}</td>
+                            <td class="text-center fw-bold mr-num-col">${r.frekuensi}</td>
+                            <td class="text-end fw-semibold text-primary mr-num-col">${r.pct}%</td>
+                        </tr>
+                    `).join('') : '<tr><td colspan="5" class="text-center text-muted py-4">Belum ada penggantian part pada periode ini</td></tr>');
+                } else {
+                    $('#theadTopFindings').html(`
+                        <tr>
+                            <th class="text-center" style="width: 40px;">No</th>
+                            <th>Temuan</th>
+                            <th class="text-center">Frekuensi</th>
+                            <th class="text-end">%</th>
+                        </tr>
+                    `);
+                    const findings = cachedTables.top_findings || [];
+                    $('#tbodyTopFindings').html(findings.length ? findings.map(r => `
+                        <tr>
+                            <td class="text-center fw-bold text-muted">${r.no}</td>
+                            <td class="fw-semibold">${r.temuan}</td>
+                            <td class="text-center fw-bold mr-num-col">${r.frekuensi}</td>
+                            <td class="text-end fw-semibold text-primary mr-num-col">${r.pct}%</td>
+                        </tr>
+                    `).join('') : '<tr><td colspan="4" class="text-center text-muted py-4">Belum ada temuan pada periode ini</td></tr>');
+                }
+            }
+
+            function drawRecentActivitiesTable() {
+                const rows = sortRows(cachedTables.recent_activities || [], sortState.recent.key, sortState.recent.dir);
+                $('#recentCountLabel').text(`${rows.length} records`);
+                $('#tbodyRecentActivities').html(rows.length ? rows.map((r, i) => `
+                    <tr>
+                        <td class="text-center text-muted fw-semibold">${i + 1}</td>
+                        <td class="text-nowrap mr-num-col">${r.date}</td>
+                        <td class="fw-semibold">${r.unit}</td>
+                        <td>${r.findings}</td>
+                        <td>${r.action_taken}</td>
+                        <td class="text-end fw-semibold text-nowrap mr-num-col">${r.cost_fmt}</td>
+                    </tr>
+                `).join('') : '<tr><td colspan="6" class="text-center text-muted py-4">Tidak ada aktivitas pada periode ini</td></tr>');
+            }
+
+            function drawPartLifetimeTable() {
+                const rows = sortRows(cachedTables.part_lifetime || [], sortState.lifetime.key, sortState.lifetime.dir);
+                $('#lifetimeCountLabel').text(`${rows.length} records`);
+                $('#tbodyPartLifetime').html(rows.length ? rows.map((r, i) => `
+                    <tr>
+                        <td class="text-center text-muted fw-semibold">${i + 1}</td>
+                        <td class="fw-semibold">
+                            ${r.unit || '-'}
+                            ${r.kode_mesin ? `<div><small class="text-muted">${r.kode_mesin}</small></div>` : ''}
+                        </td>
+                        <td class="text-nowrap mr-num-col"><span class="badge bg-light text-dark border">${r.mid || '-'}</span></td>
+                        <td class="fw-semibold">${r.part}</td>
+                        <td class="text-center text-nowrap mr-num-col">${r.last_date}</td>
+                        <td class="text-center text-nowrap mr-num-col">${r.curr_date}</td>
+                        <td class="text-center fw-bold text-primary text-nowrap mr-num-col">${r.lifetime}</td>
+                    </tr>
+                `).join('') : '<tr><td colspan="7" class="text-center text-muted py-4">Belum ada riwayat penggantian part</td></tr>');
+            }
+
+            function renderTables(tables) {
+                cachedTables = {
+                    top_findings:      tables.top_findings || [],
+                    top_finding_parts: tables.top_finding_parts || [],
+                    top_unit_parts:    tables.top_unit_parts || [],
+                    recent_activities: tables.recent_activities || [],
+                    part_lifetime:     tables.part_lifetime || [],
+                };
+
+                // 1. Top Findings (Checklist / Part switcher)
+                drawTopFindingsTable();
+
+                // 2. Top Units by Part Replacement (clickable Unit -> modal detail)
+                const uParts = cachedTables.top_unit_parts;
+                $('#tbodyTopUnitParts').html(uParts.length ? uParts.map((r, idx) => `
                     <tr>
                         <td class="text-center fw-bold text-muted">${r.no}</td>
-                        <td class="fw-semibold">${r.unit}</td>
+                        <td>
+                            <a href="javascript:void(0);" class="mr-unit-link btn-unit-parts-detail" data-idx="${idx}" title="Klik untuk melihat detail part yang diganti">
+                                ${r.unit} <i class="mdi mdi-open-in-new ms-1" style="font-size: 11px;"></i>
+                            </a>
+                        </td>
                         <td class="text-center fw-bold mr-num-col">${r.total}</td>
                         <td class="text-end fw-semibold text-primary mr-num-col">${r.pct}%</td>
                     </tr>
                 `).join('') : '<tr><td colspan="4" class="text-center text-muted py-4">Belum ada penggantian part</td></tr>');
 
                 // 3. Recent Maintenance Activities
-                const acts = tables.recent_activities || [];
-                $('#tbodyRecentActivities').html(acts.length ? acts.map((r, i) => `
-                    <tr>
-                        <td class="text-center text-muted fw-semibold">${i + 1}</td>
-                        <td class="text-nowrap mr-num-col">${r.date}</td>
-                        <td class="fw-bold text-primary text-nowrap mr-num-col">${r.wo_no}</td>
-                        <td class="fw-semibold">${r.unit}</td>
-                        <td>${r.findings}</td>
-                        <td>${r.action_taken}</td>
-                        <td class="text-end fw-semibold text-nowrap mr-num-col">${r.cost_fmt}</td>
-                        <td class="text-center"><span class="badge rounded-pill ${statusBadgeClass(r.status_badge)}">${r.status}</span></td>
-                    </tr>
-                `).join('') : '<tr><td colspan="8" class="text-center text-muted py-4">Tidak ada aktivitas pada periode ini</td></tr>');
+                drawRecentActivitiesTable();
 
                 // 4. Part Lifetime History
-                const life = tables.part_lifetime || [];
-                $('#tbodyPartLifetime').html(life.length ? life.map(r => `
-                    <tr>
-                        <td class="fw-semibold">${r.part}</td>
-                        <td class="text-center text-nowrap mr-num-col">${r.last_date}</td>
-                        <td class="text-center text-nowrap mr-num-col">${r.curr_date}</td>
-                        <td class="text-center fw-bold text-nowrap mr-num-col">${r.lifetime}</td>
-                        <td class="text-center">
-                            <span class="badge rounded-pill ${r.status === 'OK' ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning'}">${r.status}</span>
-                        </td>
-                    </tr>
-                `).join('') : '<tr><td colspan="5" class="text-center text-muted py-4">Belum ada riwayat penggantian part</td></tr>');
+                drawPartLifetimeTable();
             }
+
+            // Switch Checklist / Part pada List Temuan Terbanyak
+            $('#findingModeSwitch .mr-mode-btn').on('click', function() {
+                $('#findingModeSwitch .mr-mode-btn').removeClass('active');
+                $(this).addClass('active');
+                activeFindingMode = $(this).data('mode');
+                drawTopFindingsTable();
+            });
+
+            // Modal Detail Part Penggantian per Unit
+            $(document).on('click', '.btn-unit-parts-detail', function() {
+                const idx = $(this).data('idx');
+                const unitObj = cachedTables.top_unit_parts[idx];
+                if (!unitObj) return;
+
+                $('#modalUnitPartsTitle').text(`Detail Penggantian Part — ${unitObj.unit}`);
+                $('#modalUnitPartsSub').text(`${unitObj.code ? unitObj.code + ' • ' : ''}Total ${unitObj.total} penggantian (${unitObj.pct}% dari total)`);
+
+                const parts = unitObj.parts || [];
+                $('#tbodyModalUnitParts').html(parts.length ? parts.map((p, i) => `
+                    <tr>
+                        <td class="text-center text-muted fw-semibold">${i + 1}</td>
+                        <td class="text-nowrap mr-num-col">${p.tanggal || '-'}</td>
+                        <td class="text-nowrap mr-num-col"><span class="badge bg-light text-dark border">${p.mid || '-'}</span></td>
+                        <td class="fw-semibold">${p.desc || '-'}</td>
+                        <td class="text-center mr-num-col">${p.qty} ${p.uom || ''}</td>
+                        <td class="text-end fw-semibold text-nowrap mr-num-col">${p.cost_fmt || 'Rp 0'}</td>
+                    </tr>
+                `).join('') : '<tr><td colspan="6" class="text-center text-muted py-4">Tidak ada detail part</td></tr>');
+
+                new bootstrap.Modal(document.getElementById('modalUnitPartsDetail')).show();
+            });
+
+            // Sortable columns untuk Recent Maintenance Activities & Part Lifetime History
+            $(document).on('click', '.mr-sortable', function() {
+                const tbl = $(this).data('table');
+                const key = $(this).data('key');
+                if (!tbl || !key) return;
+
+                if (sortState[tbl].key === key) {
+                    sortState[tbl].dir = sortState[tbl].dir === 'asc' ? 'desc' : 'asc';
+                } else {
+                    sortState[tbl].key = key;
+                    sortState[tbl].dir = ['unit', 'mid', 'part', 'findings', 'action_taken'].includes(key) ? 'asc' : 'desc';
+                }
+
+                const $table = $(this).closest('table');
+                $table.find('.mr-sortable').removeClass('sort-active').find('.mr-sort-icon')
+                    .removeClass('mdi-arrow-up mdi-arrow-down').addClass('mdi-swap-vertical');
+                $(this).addClass('sort-active').find('.mr-sort-icon')
+                    .removeClass('mdi-swap-vertical')
+                    .addClass(sortState[tbl].dir === 'asc' ? 'mdi-arrow-up' : 'mdi-arrow-down');
+
+                if (tbl === 'recent') drawRecentActivitiesTable();
+                else drawPartLifetimeTable();
+            });
 
             function loadDashboard() {
                 $('#loadTrend').addClass('active');

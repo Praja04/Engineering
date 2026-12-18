@@ -1498,6 +1498,127 @@
                 </div>
 
                 <!-- ======================================================= -->
+                <!-- ROW 6: ANALISA WWTP PER PARAMETER (FULL 12 COL)         -->
+                <!-- ======================================================= -->
+                <style>
+                    .wco-ms-btn {
+                        background: rgba(15, 23, 42, 0.75);
+                        border: 1px solid rgba(148, 163, 184, 0.25);
+                        color: #e2e8f0;
+                        font-size: 10.5px;
+                        padding: 3px 10px;
+                        height: 27px;
+                        border-radius: 6px;
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 6px;
+                        max-width: 230px;
+                    }
+                    .wco-ms-btn:hover, .wco-ms-btn:focus {
+                        border-color: #06b6d4;
+                        color: #ffffff;
+                    }
+                    .wco-ms-menu {
+                        background: #0f172a;
+                        border: 1px solid rgba(148, 163, 184, 0.25);
+                        color: #e2e8f0;
+                        min-width: 240px;
+                        max-height: 270px;
+                        overflow-y: auto;
+                        padding: 6px;
+                        font-size: 11px;
+                        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+                        z-index: 1060;
+                    }
+                    .wco-ms-item {
+                        display: flex;
+                        align-items: center;
+                        gap: 7px;
+                        padding: 4px 6px;
+                        border-radius: 5px;
+                        cursor: pointer;
+                        margin: 0;
+                        user-select: none;
+                    }
+                    .wco-ms-item:hover {
+                        background: rgba(56, 189, 248, 0.12);
+                    }
+                    .wco-ms-actions {
+                        display: flex;
+                        justify-content: space-between;
+                        gap: 6px;
+                        padding-bottom: 6px;
+                        margin-bottom: 6px;
+                        border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+                    }
+                    body.wco-light-mode .wco-ms-btn {
+                        background: #ffffff;
+                        border-color: #cbd5e1;
+                        color: #1e293b;
+                    }
+                    body.wco-light-mode .wco-ms-menu {
+                        background: #ffffff;
+                        border-color: #cbd5e1;
+                        color: #1e293b;
+                        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+                    }
+                </style>
+                <div class="row g-2 mb-2">
+                    <div class="col-12">
+                        <div class="wco-card">
+                            <div class="wco-card-header flex-wrap gap-2">
+                                <h5 class="wco-card-title">
+                                    <i class="mdi mdi-flask-outline text-info"></i> ANALISA WWTP (HASIL PER PARAMETER &amp; POIN PENGUKURAN)
+                                </h5>
+                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                    {{-- Multi-Select Dropdown Parameter --}}
+                                    <div class="d-flex align-items-center gap-1">
+                                        <span class="text-muted" style="font-size: 9.5px; font-weight: 600;">PARAMETER:</span>
+                                        <div class="dropdown">
+                                            <button class="btn wco-ms-btn dropdown-toggle" type="button" id="wcoParamDropdownBtn"
+                                                data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+                                                <span class="text-truncate" id="wcoParamBtnLabel">Memuat...</span>
+                                            </button>
+                                            <div class="dropdown-menu dropdown-menu-end wco-ms-menu" id="wcoParamDropdownMenu">
+                                                <div class="text-muted small p-2">Memuat parameter...</div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {{-- Multi-Select Dropdown Poin Pengukuran --}}
+                                    <div class="d-flex align-items-center gap-1">
+                                        <span class="text-muted" style="font-size: 9.5px; font-weight: 600;">POIN PENGUKURAN:</span>
+                                        <div class="dropdown">
+                                            <button class="btn wco-ms-btn dropdown-toggle" type="button" id="wcoPointDropdownBtn"
+                                                data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+                                                <span class="text-truncate" id="wcoPointBtnLabel">Semua Poin Pengukuran</span>
+                                            </button>
+                                            <div class="dropdown-menu dropdown-menu-end wco-ms-menu" id="wcoPointDropdownMenu">
+                                                <div class="text-muted small p-2">Memuat poin...</div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <span class="badge bg-info-subtle text-info" id="analisaParamStdBadge" style="font-size: 9px;">-</span>
+                                </div>
+                            </div>
+                            <div class="wco-card-body p-2">
+                                <div class="wco-mini-stat flex-wrap gap-2">
+                                    <span id="analisaParamSummaryLabel">Menampilkan hasil analisa berdasarkan parameter &amp; poin pengukuran</span>
+                                    <div class="d-flex align-items-center gap-3 flex-wrap" style="font-size: 10.5px;">
+                                        <span>Sampel: <strong id="analisaStatSamples">0</strong></span>
+                                        <span>Avg: <strong class="text-info" id="analisaStatAvg">-</strong></span>
+                                        <span>Min: <strong class="text-success" id="analisaStatMin">-</strong></span>
+                                        <span>Max: <strong class="text-warning" id="analisaStatMax">-</strong></span>
+                                    </div>
+                                </div>
+                                <div id="chartAnalisaWwtpParam" style="min-height: 290px;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ======================================================= -->
                 <!-- BOTTOM BANNER -->
                 <!-- ======================================================= -->
                 <div class="wco-footer-banner">
@@ -3097,6 +3218,327 @@
             }
 
             // Master Loader: All sections triggered in parallel!
+            // 18. Analisa WWTP per Parameter & Poin Pengukuran (Multi-Select Dropdown, Full 12 Col)
+            let analisaParamDropdownReady = false;
+            let selectedAnalisaParamIds = [];
+            let selectedAnalisaPointIds = [];
+            let cachedAnalisaParams = [];
+            let cachedAnalisaPoints = [];
+
+            function triggerAnalisaParamReload() {
+                const start = document.getElementById('wcoStartDate').value;
+                const end = document.getElementById('wcoEndDate').value;
+                loadAnalisaParameterSection(start, end);
+            }
+
+            function updateAnalisaDropdownLabels() {
+                const paramLabelEl = document.getElementById('wcoParamBtnLabel');
+                if (paramLabelEl) {
+                    if (selectedAnalisaParamIds.length === 0) {
+                        paramLabelEl.textContent = 'Pilih Parameter';
+                    } else if (selectedAnalisaParamIds.length === 1) {
+                        const p = cachedAnalisaParams.find(x => x.id === selectedAnalisaParamIds[0]);
+                        paramLabelEl.textContent = p ? p.name : '1 Parameter';
+                    } else if (selectedAnalisaParamIds.length === cachedAnalisaParams.length) {
+                        paramLabelEl.textContent = `Semua Parameter (${cachedAnalisaParams.length})`;
+                    } else {
+                        paramLabelEl.textContent = `${selectedAnalisaParamIds.length} Parameter Dipilih`;
+                    }
+                }
+
+                const pointLabelEl = document.getElementById('wcoPointBtnLabel');
+                if (pointLabelEl) {
+                    if (selectedAnalisaPointIds.length === 0 || selectedAnalisaPointIds.length === cachedAnalisaPoints.length) {
+                        pointLabelEl.textContent = 'Semua Poin Pengukuran';
+                    } else if (selectedAnalisaPointIds.length === 1) {
+                        const pt = cachedAnalisaPoints.find(x => x.id === selectedAnalisaPointIds[0]);
+                        pointLabelEl.textContent = pt ? pt.name : '1 Poin';
+                    } else {
+                        pointLabelEl.textContent = `${selectedAnalisaPointIds.length} Poin Dipilih`;
+                    }
+                }
+            }
+
+            function buildAnalisaMultiSelectMenus(parameters, points, initialParamIds) {
+                cachedAnalisaParams = parameters || [];
+                cachedAnalisaPoints = points || [];
+                selectedAnalisaParamIds = (initialParamIds || []).map(Number);
+                selectedAnalisaPointIds = [];
+
+                const paramMenu = document.getElementById('wcoParamDropdownMenu');
+                if (paramMenu) {
+                    let html = `<div class="wco-ms-actions">
+                        <button type="button" class="btn btn-link btn-sm p-0 text-info text-decoration-none" style="font-size:10.5px;" id="btnParamSelectAll">Pilih Semua</button>
+                        <button type="button" class="btn btn-link btn-sm p-0 text-warning text-decoration-none" style="font-size:10.5px;" id="btnParamReset">Default (1)</button>
+                    </div>`;
+                    cachedAnalisaParams.forEach(p => {
+                        const checked = selectedAnalisaParamIds.includes(p.id) ? 'checked' : '';
+                        const unitTxt = p.unit ? ` <span class="text-muted">(${p.unit})</span>` : '';
+                        html += `<label class="wco-ms-item">
+                            <input type="checkbox" class="form-check-input m-0 wco-param-chk" value="${p.id}" ${checked}>
+                            <span>${p.name}${unitTxt}</span>
+                        </label>`;
+                    });
+                    paramMenu.innerHTML = html;
+
+                    paramMenu.querySelectorAll('.wco-param-chk').forEach(chk => {
+                        chk.addEventListener('change', () => {
+                            const checkedIds = Array.from(paramMenu.querySelectorAll('.wco-param-chk:checked')).map(c => Number(c.value));
+                            if (checkedIds.length === 0) {
+                                chk.checked = true; // minimal 1 parameter tetap terpilih
+                                return;
+                            }
+                            selectedAnalisaParamIds = checkedIds;
+                            updateAnalisaDropdownLabels();
+                            triggerAnalisaParamReload();
+                        });
+                    });
+
+                    const btnAllP = document.getElementById('btnParamSelectAll');
+                    if (btnAllP) {
+                        btnAllP.addEventListener('click', () => {
+                            paramMenu.querySelectorAll('.wco-param-chk').forEach(c => c.checked = true);
+                            selectedAnalisaParamIds = cachedAnalisaParams.map(p => p.id);
+                            updateAnalisaDropdownLabels();
+                            triggerAnalisaParamReload();
+                        });
+                    }
+                    const btnResetP = document.getElementById('btnParamReset');
+                    if (btnResetP) {
+                        btnResetP.addEventListener('click', () => {
+                            const firstId = cachedAnalisaParams[0]?.id;
+                            paramMenu.querySelectorAll('.wco-param-chk').forEach(c => c.checked = (Number(c.value) === firstId));
+                            selectedAnalisaParamIds = firstId ? [firstId] : [];
+                            updateAnalisaDropdownLabels();
+                            triggerAnalisaParamReload();
+                        });
+                    }
+                }
+
+                const pointMenu = document.getElementById('wcoPointDropdownMenu');
+                if (pointMenu) {
+                    let html = `<div class="wco-ms-actions">
+                        <button type="button" class="btn btn-link btn-sm p-0 text-info text-decoration-none" style="font-size:10.5px;" id="btnPointSelectAll">Pilih Semua</button>
+                        <button type="button" class="btn btn-link btn-sm p-0 text-warning text-decoration-none" style="font-size:10.5px;" id="btnPointClear">Reset (Semua)</button>
+                    </div>
+                    <input type="text" class="form-control form-control-sm mb-2" id="wcoPointSearch" placeholder="Cari poin pengukuran..." style="font-size:10.5px; height:25px;">
+                    <div id="wcoPointListWrap">`;
+                    cachedAnalisaPoints.forEach(pt => {
+                        html += `<label class="wco-ms-item" data-point-name="${pt.name.toLowerCase()}">
+                            <input type="checkbox" class="form-check-input m-0 wco-point-chk" value="${pt.id}">
+                            <span>${pt.name}</span>
+                        </label>`;
+                    });
+                    html += `</div>`;
+                    pointMenu.innerHTML = html;
+
+                    const searchInput = document.getElementById('wcoPointSearch');
+                    if (searchInput) {
+                        searchInput.addEventListener('input', () => {
+                            const q = searchInput.value.trim().toLowerCase();
+                            pointMenu.querySelectorAll('#wcoPointListWrap .wco-ms-item').forEach(el => {
+                                el.style.display = (!q || el.dataset.pointName.includes(q)) ? 'flex' : 'none';
+                            });
+                        });
+                    }
+
+                    pointMenu.querySelectorAll('.wco-point-chk').forEach(chk => {
+                        chk.addEventListener('change', () => {
+                            selectedAnalisaPointIds = Array.from(pointMenu.querySelectorAll('.wco-point-chk:checked')).map(c => Number(c.value));
+                            updateAnalisaDropdownLabels();
+                            triggerAnalisaParamReload();
+                        });
+                    });
+
+                    const btnAllPt = document.getElementById('btnPointSelectAll');
+                    if (btnAllPt) {
+                        btnAllPt.addEventListener('click', () => {
+                            pointMenu.querySelectorAll('.wco-point-chk').forEach(c => c.checked = true);
+                            selectedAnalisaPointIds = cachedAnalisaPoints.map(pt => pt.id);
+                            updateAnalisaDropdownLabels();
+                            triggerAnalisaParamReload();
+                        });
+                    }
+                    const btnClearPt = document.getElementById('btnPointClear');
+                    if (btnClearPt) {
+                        btnClearPt.addEventListener('click', () => {
+                            pointMenu.querySelectorAll('.wco-point-chk').forEach(c => c.checked = false);
+                            selectedAnalisaPointIds = [];
+                            updateAnalisaDropdownLabels();
+                            triggerAnalisaParamReload();
+                        });
+                    }
+                }
+
+                updateAnalisaDropdownLabels();
+            }
+
+            async function loadAnalisaParameterSection(start, end) {
+                try {
+                    const qs = new URLSearchParams({
+                        section: 'analisa_parameter',
+                        start_date: start || '',
+                        end_date: end || '',
+                    });
+                    if (selectedAnalisaParamIds.length > 0) {
+                        qs.append('parameter_ids', selectedAnalisaParamIds.join(','));
+                    }
+                    if (selectedAnalisaPointIds.length > 0 && selectedAnalisaPointIds.length < cachedAnalisaPoints.length) {
+                        qs.append('point_ids', selectedAnalisaPointIds.join(','));
+                    }
+
+                    const res = await fetch(`{{ route('wwtp.dashboard_wco_data') }}?${qs.toString()}`);
+                    if (!res.ok) throw new Error(`HTTP error ${res.status}`);
+                    const json = await res.json();
+                    const d = json.card_analisa_parameter;
+                    if (!d) return;
+
+                    if (!analisaParamDropdownReady) {
+                        buildAnalisaMultiSelectMenus(d.parameters || [], d.points || [], d.selected_parameter_ids || []);
+                        analisaParamDropdownReady = true;
+                    }
+
+                    const selectedParams = d.selected_parameters || (d.selected_parameter ? [d.selected_parameter] : []);
+                    const isMultiParam = selectedParams.length > 1;
+                    const unit = (!isMultiParam && d.selected_parameter && d.selected_parameter.unit) ? d.selected_parameter.unit : '';
+                    const paramLabel = isMultiParam
+                        ? selectedParams.map(p => p.name.split('(')[0].trim()).join(', ')
+                        : ((d.selected_parameter && d.selected_parameter.name) ? d.selected_parameter.name : '-');
+                    const pointName = d.selected_point_name || 'Semua Poin Pengukuran';
+
+                    const stdBadge = document.getElementById('analisaParamStdBadge');
+                    if (stdBadge) {
+                        if (d.standard_value) {
+                            stdBadge.textContent = `STANDAR: ${d.standard_value} ${unit}`.trim();
+                        } else if (unit) {
+                            stdBadge.textContent = `SATUAN: ${unit}`;
+                        } else if (isMultiParam) {
+                            stdBadge.textContent = `${selectedParams.length} PARAMETER`;
+                        } else {
+                            stdBadge.textContent = 'ANALISA WWTP';
+                        }
+                    }
+
+                    const lbl = document.getElementById('analisaParamSummaryLabel');
+                    if (lbl) {
+                        lbl.innerHTML = `Parameter: <strong>${paramLabel}</strong> &bull; Poin: <strong>${pointName}</strong>`;
+                    }
+
+                    const s = d.summary || {};
+                    const fmtNum = v => (v !== null && v !== undefined) ? `${Number(v).toLocaleString('id-ID', { maximumFractionDigits: 2 })}${unit ? ' ' + unit : ''}` : '-';
+                    document.getElementById('analisaStatSamples').textContent = s.total_samples || 0;
+                    document.getElementById('analisaStatAvg').textContent = fmtNum(s.avg);
+                    document.getElementById('analisaStatMin').textContent = fmtNum(s.min);
+                    document.getElementById('analisaStatMax').textContent = fmtNum(s.max);
+
+                    const isSingleSeries = !isMultiParam && Array.isArray(d.selected_point_ids) && d.selected_point_ids.length === 1;
+                    const hasChartData = Array.isArray(d.dates) && d.dates.length > 0 && Array.isArray(d.series) && d.series.length > 0 && (s.total_samples || 0) > 0;
+
+                    if (!hasChartData) {
+                        if (wcoCharts['chartAnalisaWwtpParam']) {
+                            try { wcoCharts['chartAnalisaWwtpParam'].destroy(); } catch (e) {}
+                            delete wcoCharts['chartAnalisaWwtpParam'];
+                        }
+                        const box = document.getElementById('chartAnalisaWwtpParam');
+                        if (box) {
+                            box.innerHTML = `<div class="d-flex flex-column align-items-center justify-content-center text-muted" style="height: 270px; font-size: 12px;">
+                                <i class="mdi mdi-flask-empty-outline mb-2" style="font-size: 32px; opacity: 0.45;"></i>
+                                <div>Belum ada data hasil analisa <strong>${paramLabel}</strong> (${pointName}) pada periode ini.</div>
+                            </div>`;
+                        }
+                        return;
+                    }
+
+                    const box = document.getElementById('chartAnalisaWwtpParam');
+                    if (box && !wcoCharts['chartAnalisaWwtpParam']) {
+                        box.innerHTML = '';
+                    }
+
+                    const palette = ['#06b6d4', '#3b82f6', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#14b8a6', '#f97316', '#ef4444', '#84cc16'];
+                    const annotations = (isSingleSeries && d.standard_numeric !== null) ? {
+                        yaxis: [{
+                            y: d.standard_numeric,
+                            borderColor: '#ef4444',
+                            strokeDashArray: 4,
+                            label: {
+                                borderColor: '#ef4444',
+                                style: { color: '#fff', background: '#ef4444', fontSize: '9px', fontWeight: 700 },
+                                text: `Standar: ${d.standard_value} ${unit}`.trim()
+                            }
+                        }]
+                    } : {};
+
+                    renderOrUpdateChart('chartAnalisaWwtpParam', {
+                        chart: {
+                            type: isSingleSeries ? 'area' : 'line',
+                            height: 290,
+                            background: 'transparent',
+                            toolbar: { show: false },
+                            zoom: { enabled: false }
+                        },
+                        theme: { mode: 'dark' },
+                        series: d.series.map(sr => ({ name: sr.name, data: sr.data })),
+                        colors: palette,
+                        stroke: {
+                            curve: 'smooth',
+                            width: isSingleSeries ? 2.5 : 2
+                        },
+                        fill: isSingleSeries ? {
+                            type: 'gradient',
+                            gradient: { shadeIntensity: 1, opacityFrom: 0.35, opacityTo: 0.05, stops: [0, 95, 100] }
+                        } : { type: 'solid', opacity: 1 },
+                        markers: {
+                            size: isSingleSeries ? 4 : 3.5,
+                            hover: { size: 6 }
+                        },
+                        dataLabels: {
+                            enabled: isSingleSeries,
+                            formatter: val => (val !== null && val !== undefined) ? Number(val).toLocaleString('id-ID', { maximumFractionDigits: 2 }) : '',
+                            style: { fontSize: '9px', fontWeight: 700 }
+                        },
+                        xaxis: {
+                            categories: d.dates,
+                            labels: { style: { colors: '#94a3b8', fontSize: '10px' } },
+                            axisBorder: { show: false },
+                            axisTicks: { show: false }
+                        },
+                        yaxis: {
+                            title: {
+                                text: unit ? `${paramLabel} (${unit})` : (isMultiParam ? 'Nilai Hasil Analisa' : paramLabel),
+                                style: { color: '#94a3b8', fontSize: '10px', fontWeight: 600 }
+                            },
+                            labels: {
+                                style: { colors: '#94a3b8', fontSize: '10px' },
+                                formatter: val => (val !== null && val !== undefined) ? Number(val).toLocaleString('id-ID', { maximumFractionDigits: 2 }) : ''
+                            }
+                        },
+                        annotations: annotations,
+                        grid: { borderColor: '#1e293b', strokeDashArray: 3 },
+                        legend: {
+                            show: true,
+                            position: 'bottom',
+                            fontSize: '10.5px',
+                            labels: { colors: '#94a3b8' },
+                            itemMargin: { horizontal: 8, vertical: 4 }
+                        },
+                        tooltip: {
+                            theme: 'dark',
+                            shared: true,
+                            intersect: false,
+                            y: {
+                                formatter: (val, { seriesIndex }) => {
+                                    if (val === null || val === undefined) return '-';
+                                    const sUnit = (d.series[seriesIndex] && d.series[seriesIndex].unit) ? d.series[seriesIndex].unit : unit;
+                                    return `${Number(val).toLocaleString('id-ID', { maximumFractionDigits: 2 })}${sUnit ? ' ' + sUnit : ''}`;
+                                }
+                            }
+                        }
+                    });
+                } catch (err) {
+                    console.error('Error loading analisa_parameter section:', err);
+                }
+            }
+
             function loadWcoData() {
                 const start = document.getElementById('wcoStartDate').value;
                 const end = document.getElementById('wcoEndDate').value;
@@ -3116,6 +3558,7 @@
                 loadSludgeMgmtSection(start, end);
                 loadTopRiskKoloniSection();
                 loadKepatuhanTssSection(start, end);
+                loadAnalisaParameterSection(start, end);
             }
             // ─── Export PPTX dengan Screenshot Chart Langsung dari Browser (WWTP WCO) ───
             document.addEventListener('DOMContentLoaded', function() {
