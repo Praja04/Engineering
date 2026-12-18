@@ -37,7 +37,10 @@ class MtcMainRequest extends FormRequest
 
             'staff_id' => ['nullable', 'string'],
             'staff_2_id' => ['nullable', 'string'],
-            'user_id' => ['nullable', 'string']
+            'user_id' => ['nullable', 'string'],
+            'external_user_source_app' => ['nullable', 'string', 'max:50'],
+            'external_user_id' => ['nullable', 'integer'],
+            'external_user_name' => ['nullable', 'string', 'max:120'],
         ];
     }
 }

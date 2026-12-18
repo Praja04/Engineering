@@ -747,7 +747,7 @@
 
                 $('#modalApprover').modal('show');
 
-                $.get('/api/mtc/users/approvers', { departemen: selectedDept }, function(res) {
+                $.get('/api/mtc/users/approvers', { departemen: selectedDept, eng_staff: 1, external_user: 1 }, function(res) {
                     const $staffDropdown = $('#staffDropdown');
                     const $staff2Dropdown = $('#staff2Dropdown');
                     $staffDropdown.empty().append('<option value="">Pilih staff 1</option>');
@@ -768,9 +768,11 @@
                         $userDropdown.append(`<option value="" disabled>Tidak ada user ber-permission di dept ${selectedDept}</option>`);
                     } else {
                         deptUsers.forEach(u => {
-                            const deptTxt = u.departemen ? ` (${u.departemen})` : '';
+                            const deptTxt = u.is_external
+                                ? ' (Portal Warehouse)'
+                                : (u.departemen ? ` (${u.departemen})` : '');
                             $userDropdown.append(
-                                `<option value="${u.id}">${u.username}${deptTxt}</option>`
+                                `<option value="${u.id}" data-source-app="${u.source_app || ''}" data-name="${u.username || ''}">${u.username}${deptTxt}</option>`
                             );
                         });
                     }
@@ -821,7 +823,18 @@
 
                 pendingFormData.append('staff_id', selectedStaff);
                 pendingFormData.append('staff_2_id', selectedStaff2);
-                pendingFormData.append('user_id', selectedUser);
+
+                const $selectedUserOpt = $('#userDropdown').find(':selected');
+                const extSourceApp = ($selectedUserOpt.data('source-app') || '').toString().trim();
+                const extUserName = ($selectedUserOpt.data('name') || '').toString().trim();
+
+                if (extSourceApp) {
+                    pendingFormData.append('external_user_source_app', extSourceApp);
+                    pendingFormData.append('external_user_id', selectedUser);
+                    pendingFormData.append('external_user_name', extUserName);
+                } else {
+                    pendingFormData.append('user_id', selectedUser);
+                }
 
                 $('#modalApprover').modal('hide');
                 $('#modalTtd').modal('show'); // lanjut modal TTD

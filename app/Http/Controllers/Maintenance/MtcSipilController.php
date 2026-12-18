@@ -157,10 +157,18 @@ class MtcSipilController extends Controller
                 ];
             }
 
+            $extSource = $mainRequest->input('external_user_source_app');
+            $extUserId = $mainRequest->input('external_user_id');
+            $extUserName = $mainRequest->input('external_user_name');
+            $isExternalUser = !empty($extSource) && !empty($extUserId);
+
             $approvalFlows[] = [
                 'level' => !empty($mainRequest->staff_2_id) ? 4 : 3,
                 'role' => 'user',
-                'approver_id' => $mainRequest->user_id,
+                'source_app' => $isExternalUser ? $extSource : null,
+                'approver_id' => $isExternalUser ? null : $mainRequest->user_id,
+                'external_approver_id' => $isExternalUser ? (int) $extUserId : null,
+                'external_approver_name' => $isExternalUser ? ($extUserName ?: 'User ' . strtoupper($extSource)) : null,
                 'auto' => false,
             ];
 
@@ -174,14 +182,17 @@ class MtcSipilController extends Controller
                     'mtc_main_id' => $main->id,
                     'level' => $flow['level'],
                     'role' => $flow['role'],
+                    'source_app' => $flow['source_app'] ?? null,
                     'approver_id' => $flow['approver_id'],
+                    'external_approver_id' => $flow['external_approver_id'] ?? null,
+                    'external_approver_name' => $flow['external_approver_name'] ?? null,
                     'status' => $isAutoApproved ? 'approved' : 'pending',
                     'ttd' => $isAutoApproved ? $ttdPath : null,
                     'action_at' => $isAutoApproved ? now() : null,
                     'action_by' => $isAutoApproved ? $userId : null,
                 ]);
 
-                if (! $isAutoApproved && ! $notificationSent) {
+                if (! $isAutoApproved && ! $notificationSent && !empty($flow['approver_id'])) {
                     NotificationsModel::create([
                         'user_id' => $flow['approver_id'],
                         'notifiable_type' => MtcMainModel::class,

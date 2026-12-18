@@ -60,6 +60,7 @@ class MtcApprovalController extends Controller
             'main',
             'main.createdBy',
         ])
+            ->whereNull('source_app')
             ->where('status', 'pending')
             ->where(function ($q) use ($user) {
                 $q->where('approver_id', $user->id)
@@ -180,6 +181,7 @@ class MtcApprovalController extends Controller
     public function approve($id)
     {
         $approval = MtcApprovalModel::where('id', $id)
+            ->whereNull('source_app')
             ->where('status', 'pending')
             ->where(function ($q) {
                 $user = Auth::user();
@@ -234,19 +236,21 @@ class MtcApprovalController extends Controller
                 MtcMainModel::where('id', $approval->mtc_main_id)
                     ->update(['status' => 'waiting']);
 
-                // Kirim notifikasi ke level selanjutnya
-                $mainRecord = MtcMainModel::find($approval->mtc_main_id);
-                $jenisMtc = $mainRecord ? $mainRecord->jenis_mtc : 'Maintenance';
+                // Kirim notifikasi ke level selanjutnya (hanya jika approver internal Engineering)
+                if (!empty($nextApproval->approver_id)) {
+                    $mainRecord = MtcMainModel::find($approval->mtc_main_id);
+                    $jenisMtc = $mainRecord ? $mainRecord->jenis_mtc : 'Maintenance';
 
-                NotificationsModel::create([
-                    'user_id' => $nextApproval->approver_id,
-                    'notifiable_type' => MtcMainModel::class,
-                    'notifiable_id' => $approval->mtc_main_id,
-                    'title' => 'Approval Maintenance',
-                    'message' => 'Maintenance '.$jenisMtc.' tanggal '.date('d F Y', strtotime($mainRecord->tanggal)).' menunggu persetujuan Anda',
-                    'url' => route('mtc.approval.index'),
-                    'is_read' => false,
-                ]);
+                    NotificationsModel::create([
+                        'user_id' => $nextApproval->approver_id,
+                        'notifiable_type' => MtcMainModel::class,
+                        'notifiable_id' => $approval->mtc_main_id,
+                        'title' => 'Approval Maintenance',
+                        'message' => 'Maintenance '.$jenisMtc.' tanggal '.date('d F Y', strtotime($mainRecord->tanggal)).' menunggu persetujuan Anda',
+                        'url' => route('mtc.approval.index'),
+                        'is_read' => false,
+                    ]);
+                }
             } else {
                 // semua approval sudah selesai
                 MtcMainModel::where('id', $approval->mtc_main_id)
@@ -263,6 +267,7 @@ class MtcApprovalController extends Controller
     public function reject(Request $request, $id)
     {
         $approval = MtcApprovalModel::where('id', $id)
+            ->whereNull('source_app')
             ->where('status', 'pending')
             ->where(function ($q) {
                 $user = Auth::user();
@@ -327,6 +332,7 @@ class MtcApprovalController extends Controller
         DB::beginTransaction();
         try {
             $approvals = MtcApprovalModel::whereIn('id', $ids)
+                ->whereNull('source_app')
                 ->where('status', 'pending')
                 ->where(function ($q) use ($user) {
                     $q->where('approver_id', $user->id)
@@ -370,18 +376,20 @@ class MtcApprovalController extends Controller
                 if ($nextApproval) {
                     MtcMainModel::where('id', $approval->mtc_main_id)->update(['status' => 'waiting']);
 
-                    $mainRecord = MtcMainModel::find($approval->mtc_main_id);
-                    $jenisMtc = $mainRecord ? $mainRecord->jenis_mtc : 'Maintenance';
+                    if (!empty($nextApproval->approver_id)) {
+                        $mainRecord = MtcMainModel::find($approval->mtc_main_id);
+                        $jenisMtc = $mainRecord ? $mainRecord->jenis_mtc : 'Maintenance';
 
-                    NotificationsModel::create([
-                        'user_id' => $nextApproval->approver_id,
-                        'notifiable_type' => MtcMainModel::class,
-                        'notifiable_id' => $approval->mtc_main_id,
-                        'title' => 'Approval Maintenance',
-                        'message' => 'Maintenance '.$jenisMtc.' tanggal '.date('d F Y', strtotime($mainRecord->tanggal)).' menunggu persetujuan Anda',
-                        'url' => route('mtc.approval.index'),
-                        'is_read' => false,
-                    ]);
+                        NotificationsModel::create([
+                            'user_id' => $nextApproval->approver_id,
+                            'notifiable_type' => MtcMainModel::class,
+                            'notifiable_id' => $approval->mtc_main_id,
+                            'title' => 'Approval Maintenance',
+                            'message' => 'Maintenance '.$jenisMtc.' tanggal '.date('d F Y', strtotime($mainRecord->tanggal)).' menunggu persetujuan Anda',
+                            'url' => route('mtc.approval.index'),
+                            'is_read' => false,
+                        ]);
+                    }
                 } else {
                     MtcMainModel::where('id', $approval->mtc_main_id)->update(['status' => 'approved']);
                 }
@@ -427,6 +435,7 @@ class MtcApprovalController extends Controller
         DB::beginTransaction();
         try {
             $approvals = MtcApprovalModel::whereIn('id', $ids)
+                ->whereNull('source_app')
                 ->where('status', 'pending')
                 ->where(function ($q) use ($user) {
                     $q->where('approver_id', $user->id)

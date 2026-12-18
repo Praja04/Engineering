@@ -10,6 +10,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use App\Services\Maintenance\MaintenancePdfService;
 use App\Services\Maintenance\MtcApproverService;
@@ -30,7 +31,7 @@ class MtcMainController extends Controller
                     'level'     => $a->level,
                     'role'      => ucfirst($a->role),
                     'status'    => $a->status,
-                    'approver'  => $a->approver->username ?? '-',
+                    'approver'  => $a->approver->username ?? $a->external_approver_name ?? '-',
                     'catatan'   => $a->catatan,
                     'action_at' => $a->action_at,
                 ];
@@ -47,8 +48,47 @@ class MtcMainController extends Controller
         $approverService = app(MtcApproverService::class);
         $userDept = $request->query('departemen') ?: $request->query('dept');
 
-        $staff = $approverService->getApproversByPermission('mtc_approval_staff', $userDept, ['id', 'username', 'departemen']);
-        $user  = $approverService->getApproversByPermission('mtc_approval_supervisor', $userDept, ['id', 'username', 'departemen']);
+        $staffDept = $request->boolean('eng_staff') ? 'engineering' : $userDept;
+        $staff = $approverService->getApproversByPermission('mtc_approval_staff', $staffDept, ['id', 'username', 'departemen']);
+
+        $user = null;
+        if ($request->boolean('external_user') && $approverService->normalizeDeptCode($userDept) === 'WRH') {
+            $warehouseUrl = rtrim((string) env('WAREHOUSE_BASE_URL', ''), '/');
+            if ($warehouseUrl !== '') {
+                try {
+                    $headers = ['Accept' => 'application/json'];
+                    $apiKey = env('MTC_EXTERNAL_API_KEY');
+                    if (!empty($apiKey)) {
+                        $headers['X-API-KEY'] = $apiKey;
+                    }
+
+                    $response = Http::withHeaders($headers)
+                        ->timeout(5)
+                        ->get($warehouseUrl . '/api/mtc-sipil/approvers');
+
+                    if ($response->successful()) {
+                        $supervisors = $response->json('data.supervisor') ?? [];
+                        if (is_array($supervisors) && count($supervisors) > 0) {
+                            $user = collect($supervisors)->map(function ($u) {
+                                return [
+                                    'id'          => $u['id'],
+                                    'username'    => $u['nama_lengkap'] ?: $u['username'],
+                                    'departemen'  => 'Warehouse',
+                                    'source_app'  => 'warehouse',
+                                    'is_external' => true,
+                                ];
+                            })->values();
+                        }
+                    }
+                } catch (\Throwable $e) {
+                    Log::warning('MtcMainController::getApprovers external warehouse fetch failed: ' . $e->getMessage());
+                }
+            }
+        }
+
+        if ($user === null) {
+            $user = $approverService->getApproversByPermission('mtc_approval_supervisor', $userDept, ['id', 'username', 'departemen']);
+        }
 
         return response()->json([
             'staff' => $staff,
