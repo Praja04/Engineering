@@ -26,6 +26,7 @@ Route::prefix('mtc')->group(function () {
     Route::get('/diesel-engine/get-data', [MtcDieselEngineController::class, 'getData']);
     Route::get('/sipil/get-data', [MtcSipilController::class, 'getData']);
     Route::get('/sipil-user/config', [MtcSipilUserController::class, 'getConfig']);
+    Route::get('/sipil-user/agenda', [MtcSipilUserController::class, 'getAgenda']);
     Route::post('/sipil-user/store', [MtcSipilUserController::class, 'store']);
     Route::get('/sipil-user/data', [MtcSipilUserController::class, 'getData']);
     Route::get('/sipil-user/detail/{id}', [MtcSipilUserController::class, 'detail']);

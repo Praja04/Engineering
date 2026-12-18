@@ -812,7 +812,7 @@
                     } else {
                         deptUsers.forEach(u => {
                             const deptTxt = u.is_external ?
-                                ' (Portal Warehouse)' :
+                                ` (Portal ${u.departemen || 'Eksternal'})` :
                                 (u.departemen ? ` (${u.departemen})` : '');
                             $userDropdown.append(
                                 `<option value="${u.id}" data-source-app="${u.source_app || ''}" data-name="${u.username || ''}">${u.username}${deptTxt}</option>`

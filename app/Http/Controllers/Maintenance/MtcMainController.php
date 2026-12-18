@@ -56,9 +56,12 @@ class MtcMainController extends Controller
         $staffEngCombined = $staffEng1->merge($staffEng2)->unique('id')->sortBy('username')->values();
 
         $user = null;
-        if ($request->boolean('external_user') && $approverService->normalizeDeptCode($userDept) === 'WRH') {
+        $normalizedDept = $approverService->normalizeDeptCode($userDept);
+        if ($request->boolean('external_user') && in_array($normalizedDept, ['WRH', 'EXP'], true)) {
             $warehouseUrl = rtrim((string) env('WAREHOUSE_BASE_URL', ''), '/');
             if ($warehouseUrl !== '') {
+                $extSourceApp = $normalizedDept === 'EXP' ? 'expedisi' : 'warehouse';
+                $extDeptLabel = $normalizedDept === 'EXP' ? 'Expedisi' : 'Warehouse';
                 try {
                     $headers = ['Accept' => 'application/json'];
                     $apiKey = env('MTC_EXTERNAL_API_KEY');
@@ -68,17 +71,19 @@ class MtcMainController extends Controller
 
                     $response = Http::withHeaders($headers)
                         ->timeout(5)
-                        ->get($warehouseUrl . '/api/mtc-sipil/approvers');
+                        ->get($warehouseUrl . '/api/mtc-sipil/approvers', [
+                            'dept' => $extSourceApp,
+                        ]);
 
                     if ($response->successful()) {
                         $supervisors = $response->json('data.supervisor') ?? [];
                         if (is_array($supervisors) && count($supervisors) > 0) {
-                            $user = collect($supervisors)->map(function ($u) {
+                            $user = collect($supervisors)->map(function ($u) use ($extSourceApp, $extDeptLabel) {
                                 return [
                                     'id'          => $u['id'],
                                     'username'    => $u['nama_lengkap'] ?: $u['username'],
-                                    'departemen'  => 'Warehouse',
-                                    'source_app'  => 'warehouse',
+                                    'departemen'  => $extDeptLabel,
+                                    'source_app'  => $extSourceApp,
                                     'is_external' => true,
                                 ];
                             })->values();
