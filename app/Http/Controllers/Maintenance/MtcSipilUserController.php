@@ -352,17 +352,19 @@ class MtcSipilUserController extends Controller
             } elseif ($externalApprovers->isNotEmpty()) {
                 // External Portal Approval Flow (Level 1 User auto-approved -> Level 2..N external portal approvers)
                 MtcApprovalModel::create([
-                    'mtc_main_id'            => $main->id,
-                    'level'                  => 1,
-                    'role'                   => 'user',
-                    'source_app'             => $sourceApp,
-                    'approver_id'            => null,
-                    'external_approver_id'   => $request->input('submitted_by_id'),
-                    'external_approver_name' => $submittedByName ?: 'User',
-                    'status'                 => 'approved',
-                    'ttd'                    => 'mtc/ttd/ttd_teknisi.jpeg',
-                    'action_at'              => now(),
-                    'action_by'              => null,
+                    'mtc_main_id'             => $main->id,
+                    'level'                   => 1,
+                    'role'                    => 'user',
+                    'source_app'              => $sourceApp,
+                    'approver_id'             => null,
+                    'external_approver_id'    => $request->input('submitted_by_id'),
+                    'external_approver_name'  => $submittedByName ?: 'User',
+                    'status'                  => 'approved',
+                    'ttd'                     => 'mtc/ttd/ttd_teknisi.jpeg',
+                    'action_at'               => now(),
+                    'action_by'               => null,
+                    'external_action_by_id'   => $request->input('submitted_by_id'),
+                    'external_action_by_name' => $submittedByName ?: 'User',
                 ]);
 
                 foreach ($externalApprovers as $ext) {
@@ -592,11 +594,13 @@ class MtcSipilUserController extends Controller
                 MtcApprovalModel::where('mtc_main_id', $main->id)
                     ->where('level', '>', 1)
                     ->update([
-                        'status'    => 'pending',
-                        'action_at' => null,
-                        'action_by' => null,
-                        'catatan'   => null,
-                        'ttd'       => null,
+                        'status'                  => 'pending',
+                        'action_at'               => null,
+                        'action_by'               => null,
+                        'external_action_by_id'   => null,
+                        'external_action_by_name' => null,
+                        'catatan'                 => null,
+                        'ttd'                     => null,
                     ]);
             }
         });
@@ -666,19 +670,21 @@ class MtcSipilUserController extends Controller
         }
 
         $approvals = MtcApprovalModel::where('mtc_main_id', $id)
-            ->with('approver:id,username')
+            ->with(['approver:id,username', 'actionBy:id,username'])
             ->orderBy('level')
             ->get()
             ->map(function ($a) {
                 return [
-                    'id'                   => $a->id,
-                    'level'                => $a->level,
-                    'role'                 => ucfirst((string) $a->role),
-                    'status'               => $a->status,
-                    'approver'             => $a->approver->username ?? $a->external_approver_name ?? '-',
-                    'external_approver_id' => $a->external_approver_id,
-                    'catatan'              => $a->catatan,
-                    'action_at'            => $a->action_at,
+                    'id'                      => $a->id,
+                    'level'                   => $a->level,
+                    'role'                    => ucfirst((string) $a->role),
+                    'status'                  => $a->status,
+                    'approver'                => $a->approver->username ?? $a->external_approver_name ?? '-',
+                    'external_approver_id'    => $a->external_approver_id,
+                    'action_by'               => $a->actionBy->username ?? $a->external_action_by_name ?? null,
+                    'external_action_by_id'   => $a->external_action_by_id,
+                    'catatan'                 => $a->catatan,
+                    'action_at'               => $a->action_at,
                 ];
             });
 
@@ -837,17 +843,20 @@ class MtcSipilUserController extends Controller
             ], 400);
         }
 
-        $outcome = DB::transaction(function () use ($approval, $request, $sourceApp) {
+        $outcome = DB::transaction(function () use ($approval, $request, $sourceApp, $approverId) {
             $ttdPath = $request->input('ttd') ?: ('mtc/ttd/ttd_user_' . $sourceApp . '.jpeg');
+            $actorName = $request->input('approver_name') ?: null;
 
             $updateData = [
-                'status'    => 'approved',
-                'action_at' => now(),
-                'ttd'       => $ttdPath,
+                'status'                  => 'approved',
+                'action_at'               => now(),
+                'ttd'                     => $ttdPath,
+                'external_action_by_id'   => $approverId,
+                'external_action_by_name' => $actorName,
             ];
 
-            if ($request->filled('approver_name') && empty($approval->external_approver_name)) {
-                $updateData['external_approver_name'] = $request->input('approver_name');
+            if ($actorName && empty($approval->external_approver_name)) {
+                $updateData['external_approver_name'] = $actorName;
             }
 
             $approval->update($updateData);
@@ -897,10 +906,11 @@ class MtcSipilUserController extends Controller
         }
 
         $validator = Validator::make($request->all(), [
-            'source_app'  => ['required', 'string', 'max:50'],
-            'approver_id' => ['required', 'integer'],
-            'catatan'     => ['required', 'string'],
-            'is_admin'    => ['nullable', 'boolean'],
+            'source_app'    => ['required', 'string', 'max:50'],
+            'approver_id'   => ['required', 'integer'],
+            'approver_name' => ['nullable', 'string', 'max:120'],
+            'catatan'       => ['required', 'string'],
+            'is_admin'      => ['nullable', 'boolean'],
         ]);
 
         if ($validator->fails()) {
@@ -943,11 +953,13 @@ class MtcSipilUserController extends Controller
             ], 400);
         }
 
-        DB::transaction(function () use ($approval, $request) {
+        DB::transaction(function () use ($approval, $request, $approverId) {
             $approval->update([
-                'status'    => 'rejected',
-                'action_at' => now(),
-                'catatan'   => $request->input('catatan'),
+                'status'                  => 'rejected',
+                'action_at'               => now(),
+                'catatan'                 => $request->input('catatan'),
+                'external_action_by_id'   => $approverId,
+                'external_action_by_name' => $request->input('approver_name') ?: null,
             ]);
 
             MtcMainModel::where('id', $approval->mtc_main_id)
@@ -967,12 +979,13 @@ class MtcSipilUserController extends Controller
         }
 
         $validator = Validator::make($request->all(), [
-            'source_app'  => ['required', 'string', 'max:50'],
-            'approver_id' => ['required', 'integer'],
-            'ids'         => ['required', 'array', 'min:1'],
-            'ids.*'       => ['integer'],
-            'is_admin'    => ['nullable', 'boolean'],
-            'ttd'         => ['nullable', 'string', 'max:255'],
+            'source_app'    => ['required', 'string', 'max:50'],
+            'approver_id'   => ['required', 'integer'],
+            'approver_name' => ['nullable', 'string', 'max:120'],
+            'ids'           => ['required', 'array', 'min:1'],
+            'ids.*'         => ['integer'],
+            'is_admin'      => ['nullable', 'boolean'],
+            'ttd'           => ['nullable', 'string', 'max:255'],
         ]);
 
         if ($validator->fails()) {
@@ -1012,9 +1025,11 @@ class MtcSipilUserController extends Controller
                 }
 
                 $approval->update([
-                    'status'    => 'approved',
-                    'action_at' => now(),
-                    'ttd'       => $ttdPath,
+                    'status'                  => 'approved',
+                    'action_at'               => now(),
+                    'ttd'                     => $ttdPath,
+                    'external_action_by_id'   => $approverId,
+                    'external_action_by_name' => $request->input('approver_name') ?: null,
                 ]);
 
                 $nextApproval = MtcApprovalModel::where('mtc_main_id', $approval->mtc_main_id)
@@ -1076,12 +1091,13 @@ class MtcSipilUserController extends Controller
         }
 
         $validator = Validator::make($request->all(), [
-            'source_app'  => ['required', 'string', 'max:50'],
-            'approver_id' => ['required', 'integer'],
-            'ids'         => ['required', 'array', 'min:1'],
-            'ids.*'       => ['integer'],
-            'catatan'     => ['required', 'string'],
-            'is_admin'    => ['nullable', 'boolean'],
+            'source_app'    => ['required', 'string', 'max:50'],
+            'approver_id'   => ['required', 'integer'],
+            'approver_name' => ['nullable', 'string', 'max:120'],
+            'ids'           => ['required', 'array', 'min:1'],
+            'ids.*'         => ['integer'],
+            'catatan'       => ['required', 'string'],
+            'is_admin'      => ['nullable', 'boolean'],
         ]);
 
         if ($validator->fails()) {
@@ -1120,9 +1136,11 @@ class MtcSipilUserController extends Controller
                 }
 
                 $approval->update([
-                    'status'    => 'rejected',
-                    'action_at' => now(),
-                    'catatan'   => $catatan,
+                    'status'                  => 'rejected',
+                    'action_at'               => now(),
+                    'catatan'                 => $catatan,
+                    'external_action_by_id'   => $approverId,
+                    'external_action_by_name' => $request->input('approver_name') ?: null,
                 ]);
 
                 MtcMainModel::where('id', $approval->mtc_main_id)->update(['status' => 'rejected']);

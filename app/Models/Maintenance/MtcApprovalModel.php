@@ -23,6 +23,8 @@ class MtcApprovalModel extends Model
         'status',
         'action_at',
         'action_by',
+        'external_action_by_id',
+        'external_action_by_name',
         'catatan',
         'ttd',
     ];

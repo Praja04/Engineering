@@ -23,7 +23,7 @@ class MtcMainController extends Controller
     public function tracking($id)
     {
         $approvals = MtcApprovalModel::where('mtc_main_id', $id)
-            ->with('approver:id,username')
+            ->with(['approver:id,username', 'actionBy:id,username'])
             ->orderBy('level')
             ->get()
             ->map(function ($a) {
@@ -32,6 +32,7 @@ class MtcMainController extends Controller
                     'role'      => ucfirst($a->role),
                     'status'    => $a->status,
                     'approver'  => $a->approver->username ?? $a->external_approver_name ?? '-',
+                    'action_by' => $a->actionBy->username ?? $a->external_action_by_name ?? null,
                     'catatan'   => $a->catatan,
                     'action_at' => $a->action_at,
                 ];

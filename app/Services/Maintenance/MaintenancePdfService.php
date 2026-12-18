@@ -565,10 +565,15 @@ class MaintenancePdfService
 
                 if (!isset($slots[$targetKey])) continue;
 
-                $slots[$targetKey]['status'] = strtolower((string) ($ap->status ?? 'pending'));
-                $approverName = ($ap->approver && $ap->approver->username)
-                    ? $ap->approver->username
-                    : ($ap->external_approver_name ?: null);
+                $statusLower = strtolower((string) ($ap->status ?? 'pending'));
+                $slots[$targetKey]['status'] = $statusLower;
+                $actorName = in_array($statusLower, ['approved', 'rejected'], true)
+                    ? (($ap->actionBy && $ap->actionBy->username) ? $ap->actionBy->username : ($ap->external_action_by_name ?: null))
+                    : null;
+                $approverName = $actorName
+                    ?: (($ap->approver && $ap->approver->username)
+                        ? $ap->approver->username
+                        : ($ap->external_approver_name ?: null));
                 if ($approverName) {
                     $slots[$targetKey]['name'] = $approverName;
                 }

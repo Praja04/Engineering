@@ -604,7 +604,6 @@
             });
 
             $('#mesin_id').select2({
-                theme: 'bootstrap-5',
                 placeholder: 'Cari nama mesin / lokasi...',
                 allowClear: true,
                 width: '100%',

@@ -467,9 +467,8 @@
                 $('input[name="departemen"]').val(departemen);
 
             });
-            $('#mesin_id').select2({
-                theme: 'bootstrap-5',
-                placeholder: 'Cari nama mesin / lokasi...',
+            $('#area').select2({
+                placeholder: '-- Pilih Area / Gedung --',
                 allowClear: true,
                 width: '100%',
                 templateResult: function(data) {
