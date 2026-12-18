@@ -150,12 +150,12 @@
                             </div>
                             <div class="col-lg-2 col-md-4 col-sm-6">
                                 <label class="form-label fw-semibold">Lokasi</label>
-                                <input type="text" id="suLokasi" name="lokasi" class="form-control"
+                                <input type="text" id="suLokasi" name="lokasi" class="form-control bg-light"
                                     placeholder="Otomatis dari area" readonly>
                             </div>
                             <div class="col-lg-2 col-md-4 col-sm-6">
                                 <label class="form-label fw-semibold">Departemen <span class="text-danger">*</span></label>
-                                <input type="text" id="suDepartemen" name="departemen" class="form-control"
+                                <input type="text" id="suDepartemen" name="departemen" class="form-control bg-light"
                                     placeholder="Departemen" required readonly>
                             </div>
                         </div>
@@ -318,7 +318,7 @@
                         if (!res || !res.status || !res.data) {
                             $('#checklistContainer').html(
                                 '<div class="alert alert-danger">Gagal memuat konfigurasi form.</div>'
-                                );
+                            );
                             return;
                         }
 
@@ -349,13 +349,13 @@
                     const deptInfo = SIPIL_USER_CONFIG.defaultDept ? ` (${SIPIL_USER_CONFIG.defaultDept})` : '';
                     $area.append(
                         `<option value="" disabled>Tidak ada area Sipil untuk departemen Anda${escapeHtml(deptInfo)}</option>`
-                        );
+                    );
                 } else {
                     areas.forEach(a => {
                         areaMap[a.nama_mesin] = a;
                         $area.append(
                             `<option value="${escapeHtml(a.nama_mesin)}">${escapeHtml(a.nama_mesin)} (${escapeHtml(a.dept || '-')})</option>`
-                            );
+                        );
                     });
                 }
 
@@ -398,13 +398,13 @@
                 if (!staffList.length) {
                     $staff.append(
                         `<option value="" disabled>Tidak ada Staff ber-permission di dept ${escapeHtml(deptFilter || targetCode)}</option>`
-                        );
+                    );
                 } else {
                     staffList.forEach(u => {
                         const deptLabel = u.departemen ? ` (${u.departemen})` : '';
                         $staff.append(
                             `<option value="${u.id}">${escapeHtml(u.username)}${escapeHtml(deptLabel)}</option>`
-                            );
+                        );
                     });
                 }
 
@@ -414,13 +414,13 @@
                 if (!spvList.length) {
                     $spv.append(
                         `<option value="" disabled>Tidak ada Supervisor ber-permission di dept ${escapeHtml(deptFilter || targetCode)}</option>`
-                        );
+                    );
                 } else {
                     spvList.forEach(u => {
                         const deptLabel = u.departemen ? ` (${u.departemen})` : '';
                         $spv.append(
                             `<option value="${u.id}">${escapeHtml(u.username)}${escapeHtml(deptLabel)}</option>`
-                            );
+                        );
                     });
                 }
             }

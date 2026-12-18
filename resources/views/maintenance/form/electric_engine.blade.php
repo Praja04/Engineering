@@ -60,7 +60,8 @@
                                         <option value="{{ $item->id }}" data-lokasi="{{ $item->lokasi }}"
                                             data-departemen="{{ $item->dept }}" data-kode-mesin="{{ $item->kode_mesin }}"
                                             data-is-off="{{ !empty($item->is_currently_off) ? '1' : '0' }}">
-                                            {{ $item->nama_mesin }} {{ $item->kode_mesin ? "({$item->kode_mesin})" : '' }} - {{ $item->lokasi }}
+                                            {{ $item->nama_mesin }} {{ $item->kode_mesin ? "({$item->kode_mesin})" : '' }} -
+                                            {{ $item->lokasi }}
                                         </option>
                                     @endforeach
                                 </select>
@@ -77,21 +78,22 @@
                                     placeholder="Pilih waktu" required>
                             </div>
                             <div class="col-md-3">
-                                <label class="form-label" id="label_waktu_selesai">Waktu Selesai <span class="text-danger">*</span></label>
+                                <label class="form-label" id="label_waktu_selesai">Waktu Selesai <span
+                                        class="text-danger">*</span></label>
                                 <input type="text" class="form-control" name="waktu_selesai" id="waktu_selesai"
                                     placeholder="Pilih waktu" required>
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label">Lokasi </label>
-                                <input type="text" class="form-control" name="lokasi" readonly>
+                                <input type="text" class="form-control bg-light" name="lokasi" readonly>
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label">Kode Mesin </label>
-                                <input type="text" class="form-control" name="kode_mesin" readonly>
+                                <input type="text" class="form-control bg-light" name="kode_mesin" readonly>
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label">Departemen </label>
-                                <input type="text" class="form-control" name="departemen" readonly>
+                                <input type="text" class="form-control bg-light" name="departemen" readonly>
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label">Runnning Hour </label>
@@ -119,7 +121,7 @@
                             </div>
                         </div>
 
-                        @if(isset($checklistGroups) && $checklistGroups->isNotEmpty())
+                        @if (isset($checklistGroups) && $checklistGroups->isNotEmpty())
                             {{-- DYNAMIC MASTER CHECKLIST RENDERER --}}
                             @foreach ($checklistGroups as $group)
                                 <h6 class="fw-bold text-primary mb-3 mt-4">{{ $group->nama_group }}</h6>
@@ -127,42 +129,52 @@
                                     <div class="row g-3 mb-3">
                                         @foreach ($row as $chk)
                                             @php
-                                                $field = $chk->field_key ?: ('chk_' . $chk->id);
+                                                $field = $chk->field_key ?: 'chk_' . $chk->id;
                                             @endphp
                                             <div class="col-md-6 col-12">
-                                                <div class="card shadow-sm item-card p-3 item-row" data-field="{{ $field }}">
-                                                    <input type="hidden" name="checklist_map[{{ $field }}]" value="{{ $chk->id }}">
+                                                <div class="card shadow-sm item-card p-3 item-row"
+                                                    data-field="{{ $field }}">
+                                                    <input type="hidden" name="checklist_map[{{ $field }}]"
+                                                        value="{{ $chk->id }}">
 
                                                     <label class="form-label fw-semibold" data-label="{{ $field }}">
                                                         {{ $chk->label }}
                                                     </label>
 
-                                                    @if($chk->standar)
+                                                    @if ($chk->standar)
                                                         <div class="text-muted small mb-2">{{ $chk->standar }}</div>
                                                     @endif
 
-                                                    @if($chk->tipe_input === 'boolean_ok_ng')
+                                                    @if ($chk->tipe_input === 'boolean_ok_ng')
                                                         <div class="btn-group btn-group-sm w-100">
                                                             <input type="radio" class="btn-check status-radio"
-                                                                name="{{ $field }}" value="1" id="{{ $field }}_ok">
-                                                            <label class="btn btn-outline-success" for="{{ $field }}_ok">OK</label>
+                                                                name="{{ $field }}" value="1"
+                                                                id="{{ $field }}_ok">
+                                                            <label class="btn btn-outline-success"
+                                                                for="{{ $field }}_ok">OK</label>
 
                                                             <input type="radio" class="btn-check status-radio"
-                                                                name="{{ $field }}" value="0" id="{{ $field }}_ng">
-                                                            <label class="btn btn-outline-danger" for="{{ $field }}_ng">Tidak OK</label>
+                                                                name="{{ $field }}" value="0"
+                                                                id="{{ $field }}_ng">
+                                                            <label class="btn btn-outline-danger"
+                                                                for="{{ $field }}_ng">Tidak OK</label>
                                                         </div>
 
                                                         <div class="keterangan-wrapper d-none mt-2">
                                                             <input type="text" class="form-control form-control-sm"
                                                                 name="keterangan_{{ $field }}"
-                                                                placeholder="Wajib diisi jika Tidak OK" data-required-when-not-ok>
+                                                                placeholder="Wajib diisi jika Tidak OK"
+                                                                data-required-when-not-ok>
                                                         </div>
                                                     @elseif($chk->tipe_input === 'number')
                                                         <div class="input-group input-group-sm">
-                                                            <input type="number" step="any" class="form-control" name="{{ $field }}" placeholder="Nilai pengukuran">
+                                                            <input type="number" step="any" class="form-control"
+                                                                name="{{ $field }}"
+                                                                placeholder="Nilai pengukuran">
                                                         </div>
                                                     @else
-                                                        <input type="text" class="form-control form-control-sm" name="{{ $field }}" placeholder="Keterangan / Nilai">
+                                                        <input type="text" class="form-control form-control-sm"
+                                                            name="{{ $field }}" placeholder="Keterangan / Nilai">
                                                     @endif
                                                 </div>
                                             </div>
@@ -173,219 +185,226 @@
                         @else
                             {{-- FALLBACK HARDCODED (Legacy) --}}
                             @php
-                            $forkliftElectrical = [
-                                'check_buzzer_back' => 'Check Buzzer Back',
-                                'check_klakson' => 'Check Klakson',
-                                'check_pilot_lamp' => 'Check Pilot Lamp',
-                                'check_lampu_sorot' => 'Check Lampu Sorot',
-                                'check_lampu_kombinasi_kanan_belakang' => 'Check Lampu Kombinasi Kanan Belakang',
-                                'check_lampu_kombinasi_kiri_belakang' => 'Check Lampu Kombinasi Kiri Belakang',
-                                'check_kaca_sepion' => 'Check Kaca Spion',
-                            ];
+                                $forkliftElectrical = [
+                                    'check_buzzer_back' => 'Check Buzzer Back',
+                                    'check_klakson' => 'Check Klakson',
+                                    'check_pilot_lamp' => 'Check Pilot Lamp',
+                                    'check_lampu_sorot' => 'Check Lampu Sorot',
+                                    'check_lampu_kombinasi_kanan_belakang' => 'Check Lampu Kombinasi Kanan Belakang',
+                                    'check_lampu_kombinasi_kiri_belakang' => 'Check Lampu Kombinasi Kiri Belakang',
+                                    'check_kaca_sepion' => 'Check Kaca Spion',
+                                ];
 
-                            $batteryChargerElectrical = [
-                                'check_battery' => 'Check Battery',
-                                'check_skun_battery' => 'Check Skun Battery',
-                                'check_terminal_charger_battery' => 'Check Terminal Charger Battery',
-                                'check_kunci_kontak' => 'Check Kunci Kontak',
-                                'check_main_contactor' => 'Check Main Contactor',
-                                'check_microswitch' => 'Check Microswitch',
-                                'check_eps_controller' => 'Check EPS Controller',
-                                'check_steering_motor' => 'Check Steering Motor (Brush & Commutator)',
-                                'check_fan' => 'Check Fan',
-                                'check_fuse' => 'Check Fuse',
-                                'check_display_control' => 'Check Display Control',
-                                'check_wiring_terminal' => 'Check Wiring & Terminal',
-                                'check_carbon_brush' => 'Check Carbon Brush',
-                            ];
+                                $batteryChargerElectrical = [
+                                    'check_battery' => 'Check Battery',
+                                    'check_skun_battery' => 'Check Skun Battery',
+                                    'check_terminal_charger_battery' => 'Check Terminal Charger Battery',
+                                    'check_kunci_kontak' => 'Check Kunci Kontak',
+                                    'check_main_contactor' => 'Check Main Contactor',
+                                    'check_microswitch' => 'Check Microswitch',
+                                    'check_eps_controller' => 'Check EPS Controller',
+                                    'check_steering_motor' => 'Check Steering Motor (Brush & Commutator)',
+                                    'check_fan' => 'Check Fan',
+                                    'check_fuse' => 'Check Fuse',
+                                    'check_display_control' => 'Check Display Control',
+                                    'check_wiring_terminal' => 'Check Wiring & Terminal',
+                                    'check_carbon_brush' => 'Check Carbon Brush',
+                                ];
 
-                            $driveSteeringHydraulicBraking = [
-                                'check_steering_wheel' => 'Check Steering Wheel',
-                                'check_baut_roda' => 'Check Baut Roda',
-                                'check_drive_caster_load_wheel' => 'Check Drive, Caster & Load Wheel',
-                                'check_lift_chain' => 'Check Lift Chain',
-                                'check_lift_bracket' => 'Check Lift Bracket',
-                                'check_hydraulic_hose' => 'Check Hydraulic Hose',
-                                'check_motor_hydraulic_pump' => 'Check Motor Hydraulic Pump',
-                                'check_fork' => 'Check Fork',
-                                'check_lift_rollers' => 'Check Lift Rollers',
-                                'check_mast_rollers' => 'Check Mast Rollers',
-                                'check_lift_cylinders' => 'Check Lift Cylinders',
-                                'check_tilt_cylinders' => 'Check Tilt Cylinders',
-                                'check_control_valve' => 'Check Control Valve',
-                                'check_hydraulic_tank' => 'Check Hydraulic Tank',
-                                'check_overhead_guard' => 'Check Overhead Guard (Pelindung Kemudi)',
-                                'check_all_bolt_nut' => 'Check All Bolt & Nut',
-                                'check_power_steering' => 'Check Power Steering',
-                                'check_brake_cam_adjust_bolt' => 'Check Brake Cam & Adjust Bolt',
-                                'check_axle' => 'Check Axle',
-                                'check_greasing_point' => 'Check Greasing Point',
-                                'check_air_spring' => 'Check Air Spring',
-                                'check_boot_steering' => 'Check Boot Steering',
-                                'check_wheel_chain' => 'Check Wheel Chain',
-                            ];
+                                $driveSteeringHydraulicBraking = [
+                                    'check_steering_wheel' => 'Check Steering Wheel',
+                                    'check_baut_roda' => 'Check Baut Roda',
+                                    'check_drive_caster_load_wheel' => 'Check Drive, Caster & Load Wheel',
+                                    'check_lift_chain' => 'Check Lift Chain',
+                                    'check_lift_bracket' => 'Check Lift Bracket',
+                                    'check_hydraulic_hose' => 'Check Hydraulic Hose',
+                                    'check_motor_hydraulic_pump' => 'Check Motor Hydraulic Pump',
+                                    'check_fork' => 'Check Fork',
+                                    'check_lift_rollers' => 'Check Lift Rollers',
+                                    'check_mast_rollers' => 'Check Mast Rollers',
+                                    'check_lift_cylinders' => 'Check Lift Cylinders',
+                                    'check_tilt_cylinders' => 'Check Tilt Cylinders',
+                                    'check_control_valve' => 'Check Control Valve',
+                                    'check_hydraulic_tank' => 'Check Hydraulic Tank',
+                                    'check_overhead_guard' => 'Check Overhead Guard (Pelindung Kemudi)',
+                                    'check_all_bolt_nut' => 'Check All Bolt & Nut',
+                                    'check_power_steering' => 'Check Power Steering',
+                                    'check_brake_cam_adjust_bolt' => 'Check Brake Cam & Adjust Bolt',
+                                    'check_axle' => 'Check Axle',
+                                    'check_greasing_point' => 'Check Greasing Point',
+                                    'check_air_spring' => 'Check Air Spring',
+                                    'check_boot_steering' => 'Check Boot Steering',
+                                    'check_wheel_chain' => 'Check Wheel Chain',
+                                ];
 
-                            $oil = [
-                                'ganti_gear_oil' => 'Ganti Gear Oil',
-                                'ganti_hydraulic_oil' => 'Ganti Hydraulic Oil',
-                                'ganti_return_filter' => 'Ganti Return Filter',
-                                'ganti_brake_oil' => 'Ganti Brake Oil',
-                            ];
-                        @endphp
+                                $oil = [
+                                    'ganti_gear_oil' => 'Ganti Gear Oil',
+                                    'ganti_hydraulic_oil' => 'Ganti Hydraulic Oil',
+                                    'ganti_return_filter' => 'Ganti Return Filter',
+                                    'ganti_brake_oil' => 'Ganti Brake Oil',
+                                ];
+                            @endphp
 
-                        <h6 class="fw-bold text-primary mb-3">Forklift Electrical</h6>
+                            <h6 class="fw-bold text-primary mb-3">Forklift Electrical</h6>
 
-                        @foreach (array_chunk($forkliftElectrical, 2, true) as $row)
-                            <div class="row g-3 mb-3">
-                                @foreach ($row as $field => $label)
-                                    <div class="col-md-6 col-12">
-                                        <div class="card shadow-sm item-card p-3 item-row" data-field="{{ $field }}">
+                            @foreach (array_chunk($forkliftElectrical, 2, true) as $row)
+                                <div class="row g-3 mb-3">
+                                    @foreach ($row as $field => $label)
+                                        <div class="col-md-6 col-12">
+                                            <div class="card shadow-sm item-card p-3 item-row"
+                                                data-field="{{ $field }}">
 
-                                            <label class="form-label fw-semibold" data-label="{{ $field }}">
-                                                {{ $label }}
-                                            </label>
+                                                <label class="form-label fw-semibold" data-label="{{ $field }}">
+                                                    {{ $label }}
+                                                </label>
 
-                                            <div class="btn-group btn-group-sm w-100">
-                                                <input type="radio" class="btn-check status-radio"
-                                                    name="{{ $field }}" value="1" id="{{ $field }}_ok">
-                                                <label class="btn btn-outline-success"
-                                                    for="{{ $field }}_ok">OK</label>
+                                                <div class="btn-group btn-group-sm w-100">
+                                                    <input type="radio" class="btn-check status-radio"
+                                                        name="{{ $field }}" value="1"
+                                                        id="{{ $field }}_ok">
+                                                    <label class="btn btn-outline-success"
+                                                        for="{{ $field }}_ok">OK</label>
 
-                                                <input type="radio" class="btn-check status-radio"
-                                                    name="{{ $field }}" value="0" id="{{ $field }}_ng">
-                                                <label class="btn btn-outline-danger" for="{{ $field }}_ng">Tidak
-                                                    OK</label>
+                                                    <input type="radio" class="btn-check status-radio"
+                                                        name="{{ $field }}" value="0"
+                                                        id="{{ $field }}_ng">
+                                                    <label class="btn btn-outline-danger"
+                                                        for="{{ $field }}_ng">Tidak
+                                                        OK</label>
+                                                </div>
+
+                                                <div class="keterangan-wrapper d-none mt-2">
+                                                    <input type="text" class="form-control form-control-sm"
+                                                        name="keterangan_{{ $field }}"
+                                                        placeholder="Wajib diisi jika Tidak OK" data-required-when-not-ok>
+                                                </div>
+
                                             </div>
-
-                                            <div class="keterangan-wrapper d-none mt-2">
-                                                <input type="text" class="form-control form-control-sm"
-                                                    name="keterangan_{{ $field }}"
-                                                    placeholder="Wajib diisi jika Tidak OK" data-required-when-not-ok>
-                                            </div>
-
                                         </div>
-                                    </div>
-                                @endforeach
-                            </div>
-                        @endforeach
+                                    @endforeach
+                                </div>
+                            @endforeach
 
-                        <h6 class="fw-bold text-primary mb-3">Battery, Charger, & Electrical System</h6>
+                            <h6 class="fw-bold text-primary mb-3">Battery, Charger, & Electrical System</h6>
 
-                        @foreach (array_chunk($batteryChargerElectrical, 2, true) as $row)
-                            <div class="row g-3 mb-3">
-                                @foreach ($row as $field => $label)
-                                    <div class="col-md-6 col-12">
-                                        <div class="card shadow-sm item-card p-3 item-row"
-                                            data-field="{{ $field }}">
+                            @foreach (array_chunk($batteryChargerElectrical, 2, true) as $row)
+                                <div class="row g-3 mb-3">
+                                    @foreach ($row as $field => $label)
+                                        <div class="col-md-6 col-12">
+                                            <div class="card shadow-sm item-card p-3 item-row"
+                                                data-field="{{ $field }}">
 
-                                            <label class="form-label fw-semibold" data-label="{{ $field }}">
-                                                {{ $label }}
-                                            </label>
+                                                <label class="form-label fw-semibold" data-label="{{ $field }}">
+                                                    {{ $label }}
+                                                </label>
 
-                                            <div class="btn-group btn-group-sm w-100">
-                                                <input type="radio" class="btn-check status-radio"
-                                                    name="{{ $field }}" value="1"
-                                                    id="{{ $field }}_ok">
-                                                <label class="btn btn-outline-success"
-                                                    for="{{ $field }}_ok">OK</label>
+                                                <div class="btn-group btn-group-sm w-100">
+                                                    <input type="radio" class="btn-check status-radio"
+                                                        name="{{ $field }}" value="1"
+                                                        id="{{ $field }}_ok">
+                                                    <label class="btn btn-outline-success"
+                                                        for="{{ $field }}_ok">OK</label>
 
-                                                <input type="radio" class="btn-check status-radio"
-                                                    name="{{ $field }}" value="0"
-                                                    id="{{ $field }}_ng">
-                                                <label class="btn btn-outline-danger" for="{{ $field }}_ng">Tidak
-                                                    OK</label>
+                                                    <input type="radio" class="btn-check status-radio"
+                                                        name="{{ $field }}" value="0"
+                                                        id="{{ $field }}_ng">
+                                                    <label class="btn btn-outline-danger"
+                                                        for="{{ $field }}_ng">Tidak
+                                                        OK</label>
+                                                </div>
+
+                                                <div class="keterangan-wrapper d-none mt-2">
+                                                    <input type="text" class="form-control form-control-sm"
+                                                        name="keterangan_{{ $field }}"
+                                                        placeholder="Wajib diisi jika Tidak OK" data-required-when-not-ok>
+                                                </div>
+
                                             </div>
-
-                                            <div class="keterangan-wrapper d-none mt-2">
-                                                <input type="text" class="form-control form-control-sm"
-                                                    name="keterangan_{{ $field }}"
-                                                    placeholder="Wajib diisi jika Tidak OK" data-required-when-not-ok>
-                                            </div>
-
                                         </div>
-                                    </div>
-                                @endforeach
-                            </div>
-                        @endforeach
+                                    @endforeach
+                                </div>
+                            @endforeach
 
-                        <h6 class="fw-bold text-primary mb-3">Drive, Steering, Mast, Hydraulic & Braking System</h6>
+                            <h6 class="fw-bold text-primary mb-3">Drive, Steering, Mast, Hydraulic & Braking System</h6>
 
-                        @foreach (array_chunk($driveSteeringHydraulicBraking, 2, true) as $row)
-                            <div class="row g-3 mb-3">
-                                @foreach ($row as $field => $label)
-                                    <div class="col-md-6 col-12">
-                                        <div class="card shadow-sm item-card p-3 item-row"
-                                            data-field="{{ $field }}">
+                            @foreach (array_chunk($driveSteeringHydraulicBraking, 2, true) as $row)
+                                <div class="row g-3 mb-3">
+                                    @foreach ($row as $field => $label)
+                                        <div class="col-md-6 col-12">
+                                            <div class="card shadow-sm item-card p-3 item-row"
+                                                data-field="{{ $field }}">
 
-                                            <label class="form-label fw-semibold" data-label="{{ $field }}">
-                                                {{ $label }}
-                                            </label>
+                                                <label class="form-label fw-semibold" data-label="{{ $field }}">
+                                                    {{ $label }}
+                                                </label>
 
-                                            <div class="btn-group btn-group-sm w-100">
-                                                <input type="radio" class="btn-check status-radio"
-                                                    name="{{ $field }}" value="1"
-                                                    id="{{ $field }}_ok">
-                                                <label class="btn btn-outline-success"
-                                                    for="{{ $field }}_ok">OK</label>
+                                                <div class="btn-group btn-group-sm w-100">
+                                                    <input type="radio" class="btn-check status-radio"
+                                                        name="{{ $field }}" value="1"
+                                                        id="{{ $field }}_ok">
+                                                    <label class="btn btn-outline-success"
+                                                        for="{{ $field }}_ok">OK</label>
 
-                                                <input type="radio" class="btn-check status-radio"
-                                                    name="{{ $field }}" value="0"
-                                                    id="{{ $field }}_ng">
-                                                <label class="btn btn-outline-danger" for="{{ $field }}_ng">Tidak
-                                                    OK</label>
+                                                    <input type="radio" class="btn-check status-radio"
+                                                        name="{{ $field }}" value="0"
+                                                        id="{{ $field }}_ng">
+                                                    <label class="btn btn-outline-danger"
+                                                        for="{{ $field }}_ng">Tidak
+                                                        OK</label>
+                                                </div>
+
+                                                <div class="keterangan-wrapper d-none mt-2">
+                                                    <input type="text" class="form-control form-control-sm"
+                                                        name="keterangan_{{ $field }}"
+                                                        placeholder="Wajib diisi jika Tidak OK" data-required-when-not-ok>
+                                                </div>
+
                                             </div>
-
-                                            <div class="keterangan-wrapper d-none mt-2">
-                                                <input type="text" class="form-control form-control-sm"
-                                                    name="keterangan_{{ $field }}"
-                                                    placeholder="Wajib diisi jika Tidak OK" data-required-when-not-ok>
-                                            </div>
-
                                         </div>
-                                    </div>
-                                @endforeach
-                            </div>
-                        @endforeach
+                                    @endforeach
+                                </div>
+                            @endforeach
 
 
-                        <h6 class="fw-bold text-primary mb-3">Oil</h6>
+                            <h6 class="fw-bold text-primary mb-3">Oil</h6>
 
-                        @foreach (array_chunk($oil, 2, true) as $row)
-                            <div class="row g-3 mb-3">
-                                @foreach ($row as $field => $label)
-                                    <div class="col-md-6 col-12">
-                                        <div class="card shadow-sm item-card p-3 item-row"
-                                            data-field="{{ $field }}">
+                            @foreach (array_chunk($oil, 2, true) as $row)
+                                <div class="row g-3 mb-3">
+                                    @foreach ($row as $field => $label)
+                                        <div class="col-md-6 col-12">
+                                            <div class="card shadow-sm item-card p-3 item-row"
+                                                data-field="{{ $field }}">
 
-                                            <label class="form-label fw-semibold" data-label="{{ $field }}">
-                                                {{ $label }}
-                                            </label>
+                                                <label class="form-label fw-semibold" data-label="{{ $field }}">
+                                                    {{ $label }}
+                                                </label>
 
-                                            <div class="btn-group btn-group-sm w-100">
-                                                <input type="radio" class="btn-check status-radio"
-                                                    name="{{ $field }}" value="1"
-                                                    id="{{ $field }}_ok">
-                                                <label class="btn btn-outline-success"
-                                                    for="{{ $field }}_ok">OK</label>
+                                                <div class="btn-group btn-group-sm w-100">
+                                                    <input type="radio" class="btn-check status-radio"
+                                                        name="{{ $field }}" value="1"
+                                                        id="{{ $field }}_ok">
+                                                    <label class="btn btn-outline-success"
+                                                        for="{{ $field }}_ok">OK</label>
 
-                                                <input type="radio" class="btn-check status-radio"
-                                                    name="{{ $field }}" value="0"
-                                                    id="{{ $field }}_ng">
-                                                <label class="btn btn-outline-danger" for="{{ $field }}_ng">Tidak
-                                                    OK</label>
+                                                    <input type="radio" class="btn-check status-radio"
+                                                        name="{{ $field }}" value="0"
+                                                        id="{{ $field }}_ng">
+                                                    <label class="btn btn-outline-danger"
+                                                        for="{{ $field }}_ng">Tidak
+                                                        OK</label>
+                                                </div>
+
+                                                <div class="keterangan-wrapper d-none mt-2">
+                                                    <input type="text" class="form-control form-control-sm"
+                                                        name="keterangan_{{ $field }}"
+                                                        placeholder="Wajib diisi jika Tidak OK" data-required-when-not-ok>
+                                                </div>
+
                                             </div>
-
-                                            <div class="keterangan-wrapper d-none mt-2">
-                                                <input type="text" class="form-control form-control-sm"
-                                                    name="keterangan_{{ $field }}"
-                                                    placeholder="Wajib diisi jika Tidak OK" data-required-when-not-ok>
-                                            </div>
-
                                         </div>
-                                    </div>
-                                @endforeach
-                            </div>
-                        @endforeach
+                                    @endforeach
+                                </div>
+                            @endforeach
                         @endif
 
                         {{-- Korektif --}}
@@ -569,7 +588,8 @@
 
                 // Cek jika mesin berstatus Off tetapi user mencoba mengubah ke paket lain
                 const selectedMesin = $('#mesin_id').find(':selected');
-                const isMesinOff = selectedMesin.data('is-off') == '1' || selectedMesin.data('is-off') === true;
+                const isMesinOff = selectedMesin.data('is-off') == '1' || selectedMesin.data('is-off') ===
+                    true;
 
                 if (isMesinOff && val !== 'Off' && val !== '') {
                     Swal.fire({
@@ -636,7 +656,8 @@
                     if (!data.id) return data.text;
                     const isOff = $(data.element).data('is-off') == '1';
                     const offBadge = isOff ? ' <span class="badge bg-danger ms-1">OFF</span>' : '';
-                    return $('<span><b>' + data.text.split(' - ')[0] + '</b>' + offBadge + '<br><small>' + data.text
+                    return $('<span><b>' + data.text.split(' - ')[0] + '</b>' + offBadge +
+                        '<br><small>' + data.text
                         .split(' - ')[1] + '</small></span>');
                 }
             });
@@ -671,7 +692,8 @@
                 } else if (isOk) {
                     $row.removeClass('not-ok').addClass('is-ok');
                     $row.find('.keterangan-wrapper').removeClass('d-none');
-                    $ket.removeClass('is-invalid').removeAttr('required').attr('placeholder', 'Keterangan tambahan (opsional)');
+                    $ket.removeClass('is-invalid').removeAttr('required').attr('placeholder',
+                        'Keterangan tambahan (opsional)');
                 } else {
                     $row.removeClass('not-ok is-ok');
                     $row.find('.keterangan-wrapper').addClass('d-none');
