@@ -514,17 +514,33 @@
                 }
             });
 
+            // Click again to uncheck radio
+            $(document).on('click', '.su-status-radio', function() {
+                const $this = $(this);
+                if ($this.data('waschecked') === true) {
+                    this.checked = false;
+                    $this.data('waschecked', false);
+                    $this.trigger('change');
+                } else {
+                    $(`input[name="${this.name}"]`).data('waschecked', false);
+                    $this.data('waschecked', true);
+                }
+            });
+
             // Status radio change
             $(document).on('change', '.su-status-radio', function() {
                 const $card = $(this).closest('.su-item-card');
-                const val = $(this).val();
+                const $checked = $card.find('.su-status-radio:checked');
                 const $ket = $card.find('.su-ket-input');
                 const $pill = $card.find('.su-status-pill');
 
                 $card.removeClass('is-ok is-ng is-invalid-card');
                 $ket.removeClass('is-invalid');
 
-                if (val === 'ok') {
+                if ($checked.length === 0) {
+                    $ket.val('').prop('required', false).attr('placeholder', 'Keterangan (opsional)');
+                    $pill.attr('class', 'badge bg-secondary-subtle text-secondary su-status-pill').text('Belum diisi');
+                } else if ($checked.val() === 'ok') {
                     $card.addClass('is-ok');
                     $ket.prop('required', false).attr('placeholder', 'Keterangan kondisi (opsional)');
                     $pill.attr('class', 'badge bg-success-subtle text-success su-status-pill').text('Ya');
@@ -542,6 +558,8 @@
             $('#btnCheckAllOk').on('click', function() {
                 $('.su-item-card').each(function() {
                     const $ok = $(this).find('.su-status-radio[value="ok"]');
+                    $(this).find('.su-status-radio').data('waschecked', false);
+                    $ok.data('waschecked', true);
                     if (!$ok.prop('checked')) {
                         $ok.prop('checked', true).trigger('change');
                     }
@@ -553,7 +571,7 @@
                 $('#formSipilUser')[0].reset();
                 $('#suArea').val('').trigger('change');
                 $('.su-item-card').removeClass('is-ok is-ng is-invalid-card');
-                $('.su-status-radio').prop('checked', false);
+                $('.su-status-radio').prop('checked', false).data('waschecked', false);
                 $('.su-ket-input').val('').removeClass('is-invalid').prop('required', false);
                 $('.su-status-pill').attr('class',
                     'badge bg-secondary-subtle text-secondary su-status-pill').text('Belum diisi');
