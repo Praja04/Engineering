@@ -270,14 +270,18 @@
                                         class="btn btn-warning gap-1 d-flex align-items-center me-1">
                                         <i class="mdi mdi-play"></i> <span>Auto Play</span>
                                     </button>
-                                    <div class="d-flex align-items-center gap-2 bg-dark-subtle p-1 px-2 rounded border border-secondary">
-                                        <label class="text-white small text-nowrap mb-0" for="filter_start_date">Dari:</label>
-                                        <input type="date" id="filter_start_date" class="form-control form-control-sm custom-date-input"
-                                            style="width: 135px;">
-                                        <label class="text-white small text-nowrap mb-0" for="filter_end_date">Sampai:</label>
-                                        <input type="date" id="filter_end_date" class="form-control form-control-sm custom-date-input"
-                                            style="width: 135px;">
-                                        <button id="btn-apply-filter" class="btn btn-primary btn-sm d-flex align-items-center gap-1">
+                                    <div
+                                        class="d-flex align-items-center gap-2 bg-dark-subtle p-1 px-2 rounded border border-secondary">
+                                        <label class="text-white small text-nowrap mb-0"
+                                            for="filter_start_date">Dari:</label>
+                                        <input type="date" id="filter_start_date"
+                                            class="form-control form-control-sm custom-date-input" style="width: 135px;">
+                                        <label class="text-white small text-nowrap mb-0"
+                                            for="filter_end_date">Sampai:</label>
+                                        <input type="date" id="filter_end_date"
+                                            class="form-control form-control-sm custom-date-input" style="width: 135px;">
+                                        <button id="btn-apply-filter"
+                                            class="btn btn-primary btn-sm d-flex align-items-center gap-1">
                                             <i class="mdi mdi-filter"></i> <span>Terapkan</span>
                                         </button>
                                     </div>
@@ -554,8 +558,10 @@
                                     <div class="node-title">Pengangkutan Sludge</div>
                                     <div class="node-value">
                                         <div><span>Jumlah:</span> <strong id="val-ps-qty">-</strong></div>
-                                        <div style="font-size: 8.5px; color: #94a3b8; white-space: nowrap; margin-top: 2px;">
-                                            <i class="mdi mdi-calendar-range me-1 text-info"></i><span id="val-ps-date">-</span>
+                                        <div
+                                            style="font-size: 8.5px; color: #94a3b8; white-space: nowrap; margin-top: 2px;">
+                                            <i class="mdi mdi-calendar-range me-1 text-info"></i><span
+                                                id="val-ps-date">-</span>
                                         </div>
                                     </div>
                                 </div>
@@ -675,9 +681,9 @@
                 $('#val-eq-tss').text(fmt(res.analisa['Equalisasi 2'].tss, 0, 'ppm'));
                 $('#val-eq-cod').text(fmt(res.analisa['Equalisasi 2'].cod, 0, 'ppm'));
 
-                $('#val-an-ph').text(fmt(res.analisa['Outlet Anaerob'].ph, 1));
-                $('#val-an-tss').text(fmt(res.analisa['Outlet Anaerob'].tss, 0, 'ppm'));
-                $('#val-an-cod').text(fmt(res.analisa['Outlet Anaerob'].cod, 0, 'ppm'));
+                $('#val-an-ph').text(fmt(res.analisa['Outlet Anaerob 1'].ph, 1));
+                $('#val-an-tss').text(fmt(res.analisa['Outlet Anaerob 1'].tss, 0, 'ppm'));
+                $('#val-an-cod').text(fmt(res.analisa['Outlet Anaerob 1'].cod, 0, 'ppm'));
 
                 // Top/Bottom paths (Aerob / Lumpur Aktif)
                 $('#val-ae-ph').text(fmt(res.analisa['Aerasi-6'].ph, 1));
@@ -715,8 +721,14 @@
                     const item = pList[0];
                     let s = new Date(item.week_start);
                     let e = new Date(item.week_end);
-                    let sStr = s.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
-                    let eStr = e.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+                    let sStr = s.toLocaleDateString('id-ID', {
+                        day: 'numeric',
+                        month: 'short'
+                    });
+                    let eStr = e.toLocaleDateString('id-ID', {
+                        day: 'numeric',
+                        month: 'short'
+                    });
                     $('#val-ps-qty').text(fmt(parseFloat(item.jumlah_pengangkutan), 2, 'ton'));
                     $('#val-ps-date').text(`${sStr} - ${eStr}`);
                 } else {
@@ -1038,24 +1050,24 @@
                                 <span class="text-muted small d-block">ANALISA PARAMETER OUTLET</span>
                                 <div class="d-flex justify-content-between mt-2">
                                     <span>pH:</span>
-                                    <strong class="text-light">${rawFmt(res.analisa['Outlet Anaerob'].ph, 1)}</strong>
+                                    <strong class="text-light">${rawFmt(res.analisa['Outlet Anaerob 1'].ph, 1)}</strong>
                                 </div>
                                 <div class="d-flex justify-content-between mt-1">
                                     <span>TSS:</span>
-                                    <strong class="text-light">${rawFmt(res.analisa['Outlet Anaerob'].tss, 0, 'ppm')}</strong>
+                                    <strong class="text-light">${rawFmt(res.analisa['Outlet Anaerob 1'].tss, 0, 'ppm')}</strong>
                                 </div>
                                 <div class="d-flex justify-content-between mt-1">
                                     <span>COD:</span>
-                                    <strong class="text-light">${rawFmt(res.analisa['Outlet Anaerob'].cod, 0, 'ppm')}</strong>
+                                    <strong class="text-light">${rawFmt(res.analisa['Outlet Anaerob 1'].cod, 0, 'ppm')}</strong>
                                 </div>
                                 <div class="d-flex justify-content-between mt-1">
                                     <span>EC:</span>
-                                    <strong class="text-light">${rawFmt(res.analisa['Outlet Anaerob'].ec, 0, 'µS/cm')}</strong>
+                                    <strong class="text-light">${rawFmt(res.analisa['Outlet Anaerob 1'].ec, 0, 'µS/cm')}</strong>
                                 </div>
                             </div>
                             <div class="p-3 rounded-3 border" style="background-color: rgba(13, 202, 240, 0.1); border-color: rgba(13, 202, 240, 0.35);">
                                 <span class="fw-bold d-block text-uppercase small text-info">Formula Efisiensi (Removal)</span>
-                                <code class="d-block mt-1 font-monospace text-light" style="font-size: 10px;">((Influent - Outlet Anaerob) / Influent) * 100</code>
+                                <code class="d-block mt-1 font-monospace text-light" style="font-size: 10px;">((Influent - Outlet Anaerob 1) / Influent) * 100</code>
                             </div>
                         </div>
                     `;
@@ -1109,7 +1121,7 @@
                             </div>
                             <div class="p-3 rounded-3 border" style="background-color: rgba(13, 202, 240, 0.1); border-color: rgba(13, 202, 240, 0.35);">
                                 <span class="fw-bold d-block text-uppercase small text-info">Formula Efisiensi (Removal)</span>
-                                <code class="d-block mt-1 font-monospace text-light" style="font-size: 10px;">((Outlet Anaerob - Aerasi 6) / Outlet Anaerob) * 100</code>
+                                <code class="d-block mt-1 font-monospace text-light" style="font-size: 10px;">((Outlet Anaerob 1 - Aerasi 6) / Outlet Anaerob 1) * 100</code>
                             </div>
                         </div>
                     `;
@@ -1146,7 +1158,7 @@
                             </div>
                             <div class="p-3 rounded-3 border" style="background-color: rgba(13, 202, 240, 0.1); border-color: rgba(13, 202, 240, 0.35);">
                                 <span class="fw-bold d-block text-uppercase small text-info">Formula Efisiensi (Removal)</span>
-                                <code class="d-block mt-1 font-monospace text-light" style="font-size: 10px;">((Outlet Anaerob - Lumpur Aktif) / Outlet Anaerob) * 100</code>
+                                <code class="d-block mt-1 font-monospace text-light" style="font-size: 10px;">((Outlet Anaerob 1 - Lumpur Aktif) / Outlet Anaerob 1) * 100</code>
                             </div>
                         </div>
                     `;
@@ -1343,7 +1355,8 @@
                                 </div>
                             `;
                         } else {
-                            let totalTon = pListInspect.reduce((acc, it) => acc + (parseFloat(it.jumlah_pengangkutan) || 0), 0);
+                            let totalTon = pListInspect.reduce((acc, it) => acc + (parseFloat(it
+                                .jumlah_pengangkutan) || 0), 0);
                             listHtml = `
                                 <div class="d-flex flex-column gap-2 mt-2">
                                     ${pListInspect.map((item, idx) => {
@@ -1351,27 +1364,39 @@
                                         let e = new Date(item.week_end);
                                         let sStr = s.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
                                         let eStr = e.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
-                                        return `
-                                            <div class="d-flex justify-content-between align-items-center p-2 rounded bg-dark border border-secondary">
-                                                <div>
-                                                    <div class="text-white fw-semibold fs-12">
-                                                        <i class="mdi mdi-calendar-range me-1 text-info"></i> ${sStr} s/d ${eStr}
-                                                    </div>
-                                                    <small class="text-muted">Minggu ke-${idx + 1}</small>
-                                                </div>
-                                                <div class="text-end">
-                                                    <span class="fs-14 fw-bold text-info">${rawFmt(parseFloat(item.jumlah_pengangkutan), 2, 'ton')}</span>
-                                                </div>
-                                            </div>
-                                        `;
+                                        return ` <
+                                div class =
+                                "d-flex justify-content-between align-items-center p-2 rounded bg-dark border border-secondary" >
+                                <
+                                div >
+                                <
+                                div class = "text-white fw-semibold fs-12" >
+                                <
+                                i class = "mdi mdi-calendar-range me-1 text-info" > < /i> ${sStr} s/d
+                            $ {
+                                eStr
+                            } <
+                            /div> <
+                            small class = "text-muted" > Minggu ke - $ {
+                                    idx + 1
+                                } < /small> <
+                                /div> <
+                                div class = "text-end" >
+                                <
+                                span class = "fs-14 fw-bold text-info" > $ {
+                                    rawFmt(parseFloat(item.jumlah_pengangkutan), 2, 'ton')
+                                } < /span> <
+                                /div> <
+                                /div>
+                            `;
                                     }).join('')}
                                 </div>
                                 ${pListInspect.length > 1 ? `
-                                    <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top border-secondary">
-                                        <span class="text-white fw-bold">Total (${pListInspect.length} Periode):</span>
-                                        <span class="fs-16 fw-bold text-warning">${rawFmt(totalTon, 2, 'ton')}</span>
-                                    </div>
-                                ` : ''}
+                                        <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top border-secondary">
+                                            <span class="text-white fw-bold">Total (${pListInspect.length} Periode):</span>
+                                            <span class="fs-16 fw-bold text-warning">${rawFmt(totalTon, 2, 'ton')}</span>
+                                        </div>
+                                    ` : ''}
                             `;
                         }
 
