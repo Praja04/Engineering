@@ -1857,7 +1857,7 @@ class WWTPController extends Controller
         // Catatan: Aerob dihitung khusus dari rata-rata (Clarifier 1 + Clarifier 2) / 2
         $stageCandidatePoints = [
             'Influent'       => ['Influent'],
-            'Outlet Anaerob 1' => ['Outlet Anaerob 1 1'],
+            'Outlet Anaerob 1' => ['Outlet Anaerob 1'],
             'Outlet DAF'     => ['Outlet DAF'],
             'Effluent'       => ['Effluent'],
         ];
