@@ -420,12 +420,20 @@ class MtcSipilUserController extends Controller
         }
 
         $query = MtcMainModel::query()
-            ->where('jenis_mtc', 'Sipil User')
             ->with([
                 'createdBy:id,username',
+                'sipil',
+                'kebutuhanMaterial',
+                'penggantianMaterial',
                 'checklistResults.checklist.group',
                 'approvals.approver:id,username',
             ]);
+
+        if ($request->filled('jenis_mtc') && in_array($request->jenis_mtc, ['Sipil', 'Sipil User'], true)) {
+            $query->where('jenis_mtc', $request->jenis_mtc);
+        } else {
+            $query->whereIn('jenis_mtc', ['Sipil', 'Sipil User']);
+        }
 
         if ($request->filled('start_date') && $request->filled('end_date')) {
             $query->whereDate('tanggal', '>=', $request->start_date)
@@ -444,7 +452,24 @@ class MtcSipilUserController extends Controller
             $query->where('departemen', 'like', '%' . $request->departemen . '%');
         }
 
-        if ($request->filled('source_app')) {
+        if ($request->filled('dept')) {
+            $deptAliases = app(MtcApproverService::class)->resolveDeptAliases($request->query('dept'));
+            $sourceApp = $request->query('source_app');
+
+            $query->where(function ($q) use ($deptAliases, $sourceApp) {
+                if (!empty($deptAliases)) {
+                    $q->whereIn(DB::raw('LOWER(TRIM(COALESCE(departemen, "")))'), $deptAliases);
+                }
+
+                if (!empty($sourceApp)) {
+                    $method = !empty($deptAliases) ? 'orWhere' : 'where';
+                    $q->{$method}('source_app', $sourceApp)
+                        ->orWhereHas('approvals', function ($a) use ($sourceApp) {
+                            $a->where('source_app', $sourceApp);
+                        });
+                }
+            });
+        } elseif ($request->filled('source_app')) {
             $query->where('source_app', $request->source_app);
         }
 
