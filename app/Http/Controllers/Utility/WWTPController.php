@@ -122,7 +122,7 @@ class WWTPController extends Controller
     //     // $sheet->setCellValue('H18', $s2ph->sedimentasi_2  ?? '');
     //     // $sheet->setCellValue('K18', $s3ph->sedimentasi_2  ?? '');
 
-    //     // // Outlet Anaerob (row 19)
+    //     // // Outlet Anaerob 1 (row 19)
     //     // $sheet->setCellValue('C19', $s1ph->outlet_anaerob ?? '');
     //     // $sheet->setCellValue('H19', $s2ph->outlet_anaerob ?? '');
     //     // $sheet->setCellValue('K19', $s3ph->outlet_anaerob ?? '');
@@ -743,7 +743,7 @@ class WWTPController extends Controller
             'Outlet DAF'         => ['Outlet DAF', 'DAF pre'],
             'Equalisasi 2'       => ['Equalisasi 2', 'New Anaerob', 'Sparta'],
             'Inlet Anaerob'      => ['Inlet Anaerob'],
-            'Outlet Anaerob'     => ['Outlet Anaerob'],
+            'Outlet Anaerob 1'     => ['Outlet Anaerob 1'],
             'Aerasi-1'           => ['Aerasi-1'],
             'Aerasi-2'           => ['Aerasi-2'],
             'Aerasi-3'           => ['Aerasi-3'],
@@ -777,7 +777,7 @@ class WWTPController extends Controller
             'Outlet DAF',
             'Equalisasi 2',
             'Inlet Anaerob',
-            'Outlet Anaerob',
+            'Outlet Anaerob 1',
             'Aerasi-1',
             'Aerasi-2',
             'Aerasi-3',
@@ -1154,7 +1154,7 @@ class WWTPController extends Controller
             'Outlet DAF'         => ['Outlet DAF'],
             'Equalisasi 2'       => ['Influent'],
             'Inlet Anaerob'      => ['Inlet Anaerob'],
-            'Outlet Anaerob'     => ['Outlet Anaerob', 'Anaerob'],
+            'Outlet Anaerob 1'     => ['Outlet Anaerob 1', 'Anaerob'],
             'Aerasi-1'           => ['Aerasi-1'],
             'Aerasi-2'           => ['Aerasi-2'],
             'Aerasi-3'           => ['Aerasi-3'],
@@ -1223,20 +1223,20 @@ class WWTPController extends Controller
         };
 
         $removals['anaerob'] = [
-            'tss' => $calcRemoval($analisaData['Influent']['tss'], $analisaData['Outlet Anaerob']['tss']),
-            'cod' => $calcRemoval($analisaData['Influent']['cod'], $analisaData['Outlet Anaerob']['cod']),
+            'tss' => $calcRemoval($analisaData['Influent']['tss'], $analisaData['Outlet Anaerob 1']['tss']),
+            'cod' => $calcRemoval($analisaData['Influent']['cod'], $analisaData['Outlet Anaerob 1']['cod']),
         ];
 
         $aerasiTSS = $analisaData['Aerasi-6']['tss'];
         $aerasiCOD = $analisaData['Aerasi-6']['cod'];
         $removals['aerob'] = [
-            'tss' => $calcRemoval($analisaData['Outlet Anaerob']['tss'], $aerasiTSS),
-            'cod' => $calcRemoval($analisaData['Outlet Anaerob']['cod'], $aerasiCOD),
+            'tss' => $calcRemoval($analisaData['Outlet Anaerob 1']['tss'], $aerasiTSS),
+            'cod' => $calcRemoval($analisaData['Outlet Anaerob 1']['cod'], $aerasiCOD),
         ];
 
         $removals['lumpur_aktif'] = [
-            'tss' => $calcRemoval($analisaData['Outlet Anaerob']['tss'], $analisaData['Lumpur Aktif']['tss']),
-            'cod' => $calcRemoval($analisaData['Outlet Anaerob']['cod'], $analisaData['Lumpur Aktif']['cod']),
+            'tss' => $calcRemoval($analisaData['Outlet Anaerob 1']['tss'], $analisaData['Lumpur Aktif']['tss']),
+            'cod' => $calcRemoval($analisaData['Outlet Anaerob 1']['cod'], $analisaData['Lumpur Aktif']['cod']),
         ];
 
         $clarifierAvgTSS = ($analisaData['Clarifier 1']['tss'] + $analisaData['Clarifier 2']['tss']) / 2;
@@ -1857,7 +1857,7 @@ class WWTPController extends Controller
         // Catatan: Aerob dihitung khusus dari rata-rata (Clarifier 1 + Clarifier 2) / 2
         $stageCandidatePoints = [
             'Influent'       => ['Influent'],
-            'Outlet Anaerob' => ['Outlet Anaerob 1'],
+            'Outlet Anaerob 1' => ['Outlet Anaerob 1 1'],
             'Outlet DAF'     => ['Outlet DAF'],
             'Effluent'       => ['Effluent'],
         ];
@@ -1924,11 +1924,11 @@ class WWTPController extends Controller
                 'cod' => $getAnalisaVal($paramCOD, $stageCandidatePoints['Influent'], 2200.0),
                 'ec'  => $getAnalisaVal($paramEC, $stageCandidatePoints['Influent'], 1.8),
             ],
-            'Outlet Anaerob' => [
-                'ph'  => $getAnalisaVal($paramPH, $stageCandidatePoints['Outlet Anaerob'], 7.5),
-                'tss' => $getAnalisaVal($paramTSS, $stageCandidatePoints['Outlet Anaerob'], 85.0),
-                'cod' => $getAnalisaVal($paramCOD, $stageCandidatePoints['Outlet Anaerob'], 380.0),
-                'ec'  => $getAnalisaVal($paramEC, $stageCandidatePoints['Outlet Anaerob'], 1.6),
+            'Outlet Anaerob 1' => [
+                'ph'  => $getAnalisaVal($paramPH, $stageCandidatePoints['Outlet Anaerob 1'], 7.5),
+                'tss' => $getAnalisaVal($paramTSS, $stageCandidatePoints['Outlet Anaerob 1'], 85.0),
+                'cod' => $getAnalisaVal($paramCOD, $stageCandidatePoints['Outlet Anaerob 1'], 380.0),
+                'ec'  => $getAnalisaVal($paramEC, $stageCandidatePoints['Outlet Anaerob 1'], 1.6),
             ],
             'Aerob'          => [
                 'ph'  => $getAerobVal($paramPH, 7.4),
@@ -1967,9 +1967,9 @@ class WWTPController extends Controller
         $infCod = (float) $envStages['Influent']['cod'];
         $infTss = (float) $envStages['Influent']['tss'];
 
-        // 2. Outlet Anaerob (Standar: COD >= 80%, TSS >= 10%)
-        $anCod = (float) $envStages['Outlet Anaerob']['cod'];
-        $anTss = (float) $envStages['Outlet Anaerob']['tss'];
+        // 2. Outlet Anaerob 1 (Standar: COD >= 80%, TSS >= 10%)
+        $anCod = (float) $envStages['Outlet Anaerob 1']['cod'];
+        $anTss = (float) $envStages['Outlet Anaerob 1']['tss'];
         $remCodAnaerob = $calcStageRemoval($infCod, $anCod);
         $remTssAnaerob = $calcStageRemoval($infTss, $anTss);
         $codOkAnaerob  = ($remCodAnaerob !== null && $remCodAnaerob >= 80);
@@ -2041,12 +2041,12 @@ class WWTPController extends Controller
                     'status'      => 'OK',
                 ],
                 [
-                    'parameter'   => 'Outlet Anaerob',
+                    'parameter'   => 'Outlet Anaerob 1',
                     'satuan'      => 'mg/L',
-                    'ph'          => $envStages['Outlet Anaerob']['ph'],
-                    'tss'         => $envStages['Outlet Anaerob']['tss'],
-                    'cod'         => $envStages['Outlet Anaerob']['cod'],
-                    'ec'          => $envStages['Outlet Anaerob']['ec'],
+                    'ph'          => $envStages['Outlet Anaerob 1']['ph'],
+                    'tss'         => $envStages['Outlet Anaerob 1']['tss'],
+                    'cod'         => $envStages['Outlet Anaerob 1']['cod'],
+                    'ec'          => $envStages['Outlet Anaerob 1']['ec'],
                     'rem_cod'     => $remCodAnaerob !== null ? $remCodAnaerob . '%' : '-',
                     'rem_tss'     => $remTssAnaerob !== null ? $remTssAnaerob . '%' : '-',
                     'rem_cod_val' => $remCodAnaerob,
@@ -2800,7 +2800,7 @@ class WWTPController extends Controller
         } else {
             $defaultKoloni = [
                 ['name' => 'Inlet Anaerob',     'base' => 3.2, 'exp' => 6],
-                ['name' => 'Outlet Anaerob',    'base' => 1.8, 'exp' => 5],
+                ['name' => 'Outlet Anaerob 1',    'base' => 1.8, 'exp' => 5],
                 ['name' => 'Aerasi 1',          'base' => 4.5, 'exp' => 5],
                 ['name' => 'Aerasi 6',          'base' => 0.8, 'exp' => 5],
                 ['name' => 'Effluent Akhir',    'base' => 0.2, 'exp' => 5],
