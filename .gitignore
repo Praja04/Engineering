@@ -30,3 +30,5 @@ __pycache__/
 /Dockerfile
 /Dockerfile V2
 /docker-compose.yml
+/.agents/
+/.antislop-pixel/

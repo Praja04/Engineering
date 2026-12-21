@@ -9,7 +9,7 @@ class EngUtilityProjectCategory extends Model
 {
     use HasFactory;
 
-    protected $table = 'eng_utility_project_categories';
+    protected $table = 'eng_project_categories';
 
     protected $fillable = [
         'nama_kategori',
