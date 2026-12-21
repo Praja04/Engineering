@@ -9,7 +9,7 @@ class EngUtilityProjectArea extends Model
 {
     use HasFactory;
 
-    protected $table = 'eng_utility_project_areas';
+    protected $table = 'eng_project_areas';
 
     protected $fillable = [
         'nama_area',

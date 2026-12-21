@@ -12,7 +12,7 @@
             data-bs-toggle="collapse" role="button" aria-expanded="{{ $isProjectActive ? 'true' : 'false' }}"
             aria-controls="sidebarUtilityProject">
             <i class="mdi mdi-clipboard-check-multiple-outline"></i>
-            <span data-key="t-dashboards">Project Eng Utility</span>
+            <span data-key="t-dashboards">Project Engineering</span>
         </a>
 
         <div class="collapse menu-dropdown {{ $isProjectActive ? 'show' : '' }}" id="sidebarUtilityProject">
@@ -26,10 +26,18 @@
                 </li>
 
                 <li class="nav-item">
-                    <a class="nav-link {{ request()->routeIs('utility.project.data') || (request()->is('utility/project') && !request()->routeIs('utility.project.dashboard')) ? 'active' : '' }}"
+                    <a class="nav-link {{ request()->routeIs('utility.project.data') || request()->routeIs('utility.project.tracking') || (request()->is('utility/project') && !request()->routeIs('utility.project.dashboard')) ? 'active' : '' }}"
                         href="{{ route('utility.project.data') }}">
                         <i class="mdi mdi-database-eye-outline me-2"></i>
                         <span data-key="t-widgets">Data Project</span>
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('utility.project.roadmap') ? 'active' : '' }}"
+                        href="{{ route('utility.project.roadmap') }}">
+                        <i class="mdi mdi-calendar-clock-outline me-2"></i>
+                        <span data-key="t-widgets">Roadmap Mingguan</span>
                     </a>
                 </li>
 

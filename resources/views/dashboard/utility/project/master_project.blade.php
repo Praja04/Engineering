@@ -1,149 +1,126 @@
 @extends('layouts.app')
 
-@section('title', 'Master Area & Kategori Project Utility')
+@section('title', 'Master Area & Kategori Project Engineering')
+
+@section('styles')
+    @include('dashboard.utility.project._neu_styles')
+@endsection
 
 @section('content')
-    <div class="page-content">
-        <div class="container-fluid">
+    <div class="page-content neu-canvas">
+        <div class="container-fluid py-2">
 
-            {{-- ── Header Banner ── --}}
-            <div class="row mb-3">
-                <div class="col-12">
-                    <div class="card border-0 shadow-sm"
-                        style="background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); border-radius: 12px;">
-                        <div class="card-body p-3 p-md-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
-                            <div>
-                                <h4 class="text-white fw-bold mb-1">
-                                    <i class="ri-settings-4-line text-warning me-2"></i>
-                                    Master Area & Kategori Project Utility
-                                </h4>
-                                <p class="text-white-50 mb-0 fs-13">
-                                    Kelola daftar area plant dan kategori pekerjaan secara fleksibel sesuai perkembangan
-                                    operasional
-                                </p>
-                            </div>
-                            <div class="d-flex gap-2">
-                                <a href="{{ route('utility.project.data') }}"
-                                    class="btn btn-light btn-sm fw-semibold shadow-sm">
-                                    <i class="ri-table-line me-1"></i> Data Project
-                                </a>
-                                <a href="{{ route('utility.project.form') }}"
-                                    class="btn btn-warning btn-sm fw-semibold shadow-sm">
-                                    <i class="ri-add-line me-1"></i> Form Project
-                                </a>
-                            </div>
-                        </div>
-                    </div>
+            {{-- Header --}}
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 pb-3 mb-4 neu-divider-b">
+                <div>
+                    <div class="fs-12 neu-muted mb-1">Project Engineering / Master Data</div>
+                    <h4 class="fw-bold mb-0 neu-ink">Master Area &amp; Kategori Project</h4>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="{{ route('utility.project.data') }}" class="neu-btn neu-btn-sm">Daftar Project</a>
+                    <a href="{{ route('utility.project.form') }}" class="neu-btn neu-btn-sm neu-btn-primary">+ Project Baru</a>
                 </div>
             </div>
 
-            {{-- ── Nav Tabs & Content ── --}}
-            <div class="row">
-                <div class="col-12">
-                    <div class="card border-0 shadow-sm">
-                        <div class="card-header border-bottom p-0">
-                            <ul class="nav nav-tabs nav-tabs-custom nav-success p-2 pb-0" role="tablist">
-                                <li class="nav-item">
-                                    <a class="nav-link active fw-semibold" data-bs-toggle="tab" href="#tabArea"
-                                        role="tab">
-                                        <i class="ri-community-line me-1"></i> Master Area Project
-                                        <span id="badgeAreaCount" class="badge bg-primary-subtle text-primary ms-1">-</span>
-                                    </a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link fw-semibold" data-bs-toggle="tab" href="#tabCategory" role="tab">
-                                        <i class="ri-price-tag-3-line me-1"></i> Master Kategori Project
-                                        <span id="badgeCategoryCount"
-                                            class="badge bg-primary-subtle text-primary ms-1">-</span>
-                                    </a>
-                                </li>
-                            </ul>
-                        </div>
+            {{-- Nav Tabs & Content --}}
+            <div class="neu-panel overflow-hidden">
+                <div class="px-4 py-3 neu-divider-b">
+                    <ul class="nav neu-trough border-0" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="neu-trough-btn active" data-bs-toggle="tab" data-bs-target="#tabArea"
+                                type="button" role="tab" aria-selected="true">
+                                Master Area Project <span id="badgeAreaCount" class="neu-tabular ms-1">(-)</span>
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="neu-trough-btn" data-bs-toggle="tab" data-bs-target="#tabCategory"
+                                type="button" role="tab" aria-selected="false">
+                                Master Kategori Project <span id="badgeCategoryCount" class="neu-tabular ms-1">(-)</span>
+                            </button>
+                        </li>
+                    </ul>
+                </div>
 
-                        <div class="card-body p-4">
-                            <div class="tab-content text-muted">
+                <div class="p-4">
+                    <div class="tab-content">
 
-                                {{-- ── TAB 1: MASTER AREA ── --}}
-                                <div class="tab-pane active" id="tabArea" role="tabpanel">
-                                    <div class="d-flex justify-content-between align-items-center mb-3">
-                                        <div>
-                                            <h6 class="fw-bold text-dark mb-0">Daftar Area Plant Project</h6>
-                                            <small class="text-muted">Area kerja untuk pengelompokan project engineering
-                                                utility</small>
-                                        </div>
-                                        <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal"
-                                            data-bs-target="#modalAddArea">
-                                            <i class="ri-add-line me-1"></i> Tambah Area Baru
-                                        </button>
-                                    </div>
-
-                                    <div class="table-responsive">
-                                        <table class="table table-hover align-middle table-nowrap mb-0">
-                                            <thead class="table-light fs-12 text-muted">
-                                                <tr>
-                                                    <th style="width: 40px;" class="text-center">No</th>
-                                                    <th style="min-width: 150px;">Nama Area</th>
-                                                    <th style="width: 120px;" class="text-center">Kode Prefix</th>
-                                                    <th>Deskripsi</th>
-                                                    <th style="width: 120px;" class="text-center">Project Terkait</th>
-                                                    <th style="width: 100px;" class="text-center">Status</th>
-                                                    <th style="width: 120px;" class="text-center">Aksi</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody id="areaTableBody">
-                                                <tr>
-                                                    <td colspan="7" class="text-center py-4 text-muted">
-                                                        <div class="spinner-border text-primary spinner-border-sm me-2"
-                                                            role="status"></div>
-                                                        Memuat data area...
-                                                    </td>
-                                                </tr>
-                                            </tbody>
-                                        </table>
-                                    </div>
+                        {{-- TAB 1: MASTER AREA --}}
+                        <div class="tab-pane active" id="tabArea" role="tabpanel">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                                <div>
+                                    <h6 class="fw-bold neu-ink mb-0">Daftar Area Plant Project</h6>
+                                    <small class="neu-muted">Area kerja untuk pengelompokan project engineering utility</small>
                                 </div>
+                                <button type="button" class="neu-btn neu-btn-sm neu-btn-primary" data-bs-toggle="modal"
+                                    data-bs-target="#modalAddArea">
+                                    + Tambah Area Baru
+                                </button>
+                            </div>
 
-                                {{-- ── TAB 2: MASTER KATEGORI ── --}}
-                                <div class="tab-pane" id="tabCategory" role="tabpanel">
-                                    <div class="d-flex justify-content-between align-items-center mb-3">
-                                        <div>
-                                            <h6 class="fw-bold text-dark mb-0">Daftar Kategori Project</h6>
-                                            <small class="text-muted">Kategori target kinerja & inisiatif pekerjaan
-                                                utility</small>
-                                        </div>
-                                        <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal"
-                                            data-bs-target="#modalAddCategory">
-                                            <i class="ri-add-line me-1"></i> Tambah Kategori Baru
-                                        </button>
-                                    </div>
-
-                                    <div class="table-responsive">
-                                        <table class="table table-hover align-middle table-nowrap mb-0">
-                                            <thead class="table-light fs-12 text-muted">
-                                                <tr>
-                                                    <th style="width: 40px;" class="text-center">No</th>
-                                                    <th style="min-width: 180px;">Nama Kategori</th>
-                                                    <th>Deskripsi</th>
-                                                    <th style="width: 120px;" class="text-center">Project Terkait</th>
-                                                    <th style="width: 100px;" class="text-center">Status</th>
-                                                    <th style="width: 120px;" class="text-center">Aksi</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody id="categoryTableBody">
-                                                <tr>
-                                                    <td colspan="6" class="text-center py-4 text-muted">
-                                                        <div class="spinner-border text-primary spinner-border-sm me-2"
-                                                            role="status"></div>
-                                                        Memuat data kategori...
-                                                    </td>
-                                                </tr>
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                </div>
-
+                            <div class="table-responsive">
+                                <table class="neu-table">
+                                    <thead>
+                                        <tr>
+                                            <th style="width: 44px;" class="text-center">No</th>
+                                            <th style="min-width: 150px;">Nama Area</th>
+                                            <th style="width: 120px;" class="text-center">Kode Prefix</th>
+                                            <th>Deskripsi</th>
+                                            <th style="width: 120px;" class="text-center">Project Terkait</th>
+                                            <th style="width: 100px;" class="text-center">Status</th>
+                                            <th style="width: 120px;" class="text-center">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="areaTableBody">
+                                        <tr>
+                                            <td colspan="7" class="text-center py-4 neu-muted">
+                                                <div class="spinner-border neu-accent-text spinner-border-sm me-2"
+                                                    role="status"></div>
+                                                Memuat data area...
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
                             </div>
                         </div>
+
+                        {{-- TAB 2: MASTER KATEGORI --}}
+                        <div class="tab-pane" id="tabCategory" role="tabpanel">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                                <div>
+                                    <h6 class="fw-bold neu-ink mb-0">Daftar Kategori Project</h6>
+                                    <small class="neu-muted">Kategori target kinerja &amp; inisiatif pekerjaan utility</small>
+                                </div>
+                                <button type="button" class="neu-btn neu-btn-sm neu-btn-primary" data-bs-toggle="modal"
+                                    data-bs-target="#modalAddCategory">
+                                    + Tambah Kategori Baru
+                                </button>
+                            </div>
+
+                            <div class="table-responsive">
+                                <table class="neu-table">
+                                    <thead>
+                                        <tr>
+                                            <th style="width: 44px;" class="text-center">No</th>
+                                            <th style="min-width: 180px;">Nama Kategori</th>
+                                            <th>Deskripsi</th>
+                                            <th style="width: 120px;" class="text-center">Project Terkait</th>
+                                            <th style="width: 100px;" class="text-center">Status</th>
+                                            <th style="width: 120px;" class="text-center">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="categoryTableBody">
+                                        <tr>
+                                            <td colspan="6" class="text-center py-4 neu-muted">
+                                                <div class="spinner-border neu-accent-text spinner-border-sm me-2"
+                                                    role="status"></div>
+                                                Memuat data kategori...
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
                     </div>
                 </div>
             </div>
@@ -365,41 +342,41 @@
                                 let areaHtml = '';
                                 $.each(areas, function(idx, area) {
                                     const statusBadge = area.is_active ?
-                                        '<span class="badge bg-success-subtle text-success">Aktif</span>' :
-                                        '<span class="badge bg-secondary-subtle text-secondary">Nonaktif</span>';
+                                        '<span class="d-inline-flex align-items-center gap-1 fs-12 fw-semibold neu-success-text"><span class="neu-dot neu-dot-done"></span>Aktif</span>' :
+                                        '<span class="d-inline-flex align-items-center gap-1 fs-12 neu-muted"><span class="neu-dot neu-dot-muted"></span>Nonaktif</span>';
 
                                     areaHtml += `
                                 <tr id="row-area-${area.id}">
-                                    <td class="text-center fw-semibold text-muted">${idx + 1}</td>
+                                    <td class="text-center fw-semibold neu-muted neu-tabular">${idx + 1}</td>
                                     <td>
-                                        <span class="fw-bold text-dark fs-13">${escapeHtml(area.nama_area)}</span>
+                                        <span class="fw-bold neu-ink fs-13">${escapeHtml(area.nama_area)}</span>
                                     </td>
                                     <td class="text-center">
-                                        <span class="badge bg-light text-secondary border font-monospace">${escapeHtml(area.kode_area || '-')}</span>
+                                        <span class="neu-code neu-muted">${escapeHtml(area.kode_area || '-')}</span>
                                     </td>
-                                    <td class="fs-12 text-muted">
+                                    <td class="fs-12 neu-muted">
                                         ${escapeHtml(area.deskripsi || '-')}
                                     </td>
                                     <td class="text-center">
-                                        <span class="badge bg-primary-subtle text-primary">${area.projects_count || 0} Project</span>
+                                        <span class="fs-12 fw-semibold neu-accent-text neu-tabular">${area.projects_count || 0} Project</span>
                                     </td>
                                     <td class="text-center">
                                         ${statusBadge}
                                     </td>
-                                    <td class="text-center">
-                                        <button type="button" class="btn btn-sm btn-outline-secondary btn-edit-area"
+                                    <td class="text-center text-nowrap">
+                                        <button type="button" class="neu-btn neu-btn-sm btn-edit-area me-1"
                                             data-id="${area.id}"
                                             data-nama="${escapeHtml(area.nama_area)}"
                                             data-kode="${escapeHtml(area.kode_area || '')}"
                                             data-deskripsi="${escapeHtml(area.deskripsi || '')}"
                                             data-active="${area.is_active ? 1 : 0}"
-                                            title="Edit Area">
+                                            title="Edit Area" aria-label="Edit area ${escapeHtml(area.nama_area)}">
                                             <i class="ri-pencil-line"></i>
                                         </button>
-                                        <button type="button" class="btn btn-sm btn-outline-danger btn-delete-area"
+                                        <button type="button" class="neu-btn neu-btn-sm neu-btn-danger btn-delete-area"
                                             data-id="${area.id}"
                                             data-nama="${escapeHtml(area.nama_area)}"
-                                            title="Hapus Area">
+                                            title="Hapus Area" aria-label="Hapus area ${escapeHtml(area.nama_area)}">
                                             <i class="ri-delete-bin-line"></i>
                                         </button>
                                     </td>
@@ -411,49 +388,49 @@
 
                             // 2. Render Kategori
                             const categories = res.categories || [];
-                            $('#badgeCategoryCount').text(categories.length);
+                            $('#badgeCategoryCount').text(`(${categories.length})`);
 
                             if (categories.length === 0) {
                                 $('#categoryTableBody').html(`
                             <tr>
-                                <td colspan="6" class="text-center py-4 text-muted">Belum ada data kategori master.</td>
+                                <td colspan="6" class="text-center py-4 neu-muted">Belum ada data kategori master.</td>
                             </tr>
                         `);
                             } else {
                                 let catHtml = '';
                                 $.each(categories, function(idx, cat) {
                                     const statusBadge = cat.is_active ?
-                                        '<span class="badge bg-success-subtle text-success">Aktif</span>' :
-                                        '<span class="badge bg-secondary-subtle text-secondary">Nonaktif</span>';
+                                        '<span class="d-inline-flex align-items-center gap-1 fs-12 fw-semibold neu-success-text"><span class="neu-dot neu-dot-done"></span>Aktif</span>' :
+                                        '<span class="d-inline-flex align-items-center gap-1 fs-12 neu-muted"><span class="neu-dot neu-dot-muted"></span>Nonaktif</span>';
 
                                     catHtml += `
                                 <tr id="row-cat-${cat.id}">
-                                    <td class="text-center fw-semibold text-muted">${idx + 1}</td>
+                                    <td class="text-center fw-semibold neu-muted neu-tabular">${idx + 1}</td>
                                     <td>
-                                        <span class="fw-bold text-dark fs-13">${escapeHtml(cat.nama_kategori)}</span>
+                                        <span class="fw-bold neu-ink fs-13">${escapeHtml(cat.nama_kategori)}</span>
                                     </td>
-                                    <td class="fs-12 text-muted">
+                                    <td class="fs-12 neu-muted">
                                         ${escapeHtml(cat.deskripsi || '-')}
                                     </td>
                                     <td class="text-center">
-                                        <span class="badge bg-primary-subtle text-primary">${cat.projects_count || 0} Project</span>
+                                        <span class="fs-12 fw-semibold neu-accent-text neu-tabular">${cat.projects_count || 0} Project</span>
                                     </td>
                                     <td class="text-center">
                                         ${statusBadge}
                                     </td>
-                                    <td class="text-center">
-                                        <button type="button" class="btn btn-sm btn-outline-secondary btn-edit-cat"
+                                    <td class="text-center text-nowrap">
+                                        <button type="button" class="neu-btn neu-btn-sm btn-edit-cat me-1"
                                             data-id="${cat.id}"
                                             data-nama="${escapeHtml(cat.nama_kategori)}"
                                             data-deskripsi="${escapeHtml(cat.deskripsi || '')}"
                                             data-active="${cat.is_active ? 1 : 0}"
-                                            title="Edit Kategori">
+                                            title="Edit Kategori" aria-label="Edit kategori ${escapeHtml(cat.nama_kategori)}">
                                             <i class="ri-pencil-line"></i>
                                         </button>
-                                        <button type="button" class="btn btn-sm btn-outline-danger btn-delete-cat"
+                                        <button type="button" class="neu-btn neu-btn-sm neu-btn-danger btn-delete-cat"
                                             data-id="${cat.id}"
                                             data-nama="${escapeHtml(cat.nama_kategori)}"
-                                            title="Hapus Kategori">
+                                            title="Hapus Kategori" aria-label="Hapus kategori ${escapeHtml(cat.nama_kategori)}">
                                             <i class="ri-delete-bin-line"></i>
                                         </button>
                                     </td>

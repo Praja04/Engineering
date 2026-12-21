@@ -10,7 +10,7 @@ class EngUtilityProjectLog extends Model
 {
     use HasFactory;
 
-    protected $table = 'eng_utility_project_logs';
+    protected $table = 'eng_project_logs';
 
     protected $fillable = [
         'project_id',

@@ -7,9 +7,13 @@ use App\Models\Utility\EngUtilityProject;
 use App\Models\Utility\EngUtilityProjectLog;
 use App\Models\Utility\EngUtilityProjectArea;
 use App\Models\Utility\EngUtilityProjectCategory;
+use App\Models\Utility\EngUtilityProjectFlow;
+use App\Models\Utility\EngUtilityProjectFlowDocument;
+use App\Models\Utility\EngUtilityProjectSchedule;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Carbon\Carbon;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -22,10 +26,25 @@ use PhpOffice\PhpSpreadsheet\Style\Alignment;
 class EngUtilityProjectController extends Controller
 {
     /**
-     * 1. Dashboard Project Utility (Separated as requested, Clean Light Bootstrap Theme)
+     * Pastikan user yang login berhak mengakses project berdasarkan Bagian
+     * (Dept Head / FM / Admin boleh akses semua bagian; user lain hanya bagiannya sendiri)
+     */
+    private function ensureProjectAccess(EngUtilityProject $project): void
+    {
+        if (!$project->canBeAccessedBy(Auth::user())) {
+            abort(403, 'Anda hanya dapat mengakses project pada bagian Anda sendiri.');
+        }
+    }
+
+    /**
+     * 1. Dashboard Project Engineering (All Bagian: EUT, EPR, Project & Kalibrasi, ITE)
      */
     public function dashboard(Request $request)
     {
+        $canViewAllBagian = EngUtilityProject::canViewAllBagian(Auth::user());
+        $userBagian = EngUtilityProject::resolveUserBagian(Auth::user());
+        $bagianOptions = EngUtilityProject::BAGIAN_OPTIONS;
+
         // Helper to normalize array / string / comma-separated filter values
         $normalizeFilter = function ($val) {
             if (is_array($val)) {
@@ -40,6 +59,7 @@ class EngUtilityProjectController extends Controller
             }));
         };
 
+        $bagianList = $canViewAllBagian ? $normalizeFilter($request->input('bagian')) : ($userBagian ? [$userBagian] : []);
         $statusList = $normalizeFilter($request->input('status'));
         $kategoriList = $normalizeFilter($request->input('kategori'));
         $areaList = $normalizeFilter($request->input('area'));
@@ -47,6 +67,7 @@ class EngUtilityProjectController extends Controller
         $faseList = $normalizeFilter($request->input('fase'));
         $yearList = $normalizeFilter($request->input('year'));
 
+        $bagianFilter = !empty($bagianList) ? (count($bagianList) === 1 ? $bagianList[0] : implode(',', $bagianList)) : 'all';
         $statusFilter = !empty($statusList) ? (count($statusList) === 1 ? $statusList[0] : implode(',', $statusList)) : 'all';
         $kategoriFilter = !empty($kategoriList) ? (count($kategoriList) === 1 ? $kategoriList[0] : implode(',', $kategoriList)) : 'all';
         $areaFilter = !empty($areaList) ? (count($areaList) === 1 ? $areaList[0] : implode(',', $areaList)) : 'all';
@@ -54,11 +75,12 @@ class EngUtilityProjectController extends Controller
         $faseFilter = !empty($faseList) ? (count($faseList) === 1 ? $faseList[0] : implode(',', $faseList)) : 'all';
         $yearFilter = !empty($yearList) ? (count($yearList) === 1 ? $yearList[0] : implode(',', $yearList)) : 'all';
 
-        $query = EngUtilityProject::query();
+        $query = EngUtilityProject::visibleTo(Auth::user())->with(['latestLog', 'flows']);
 
-        if (!empty($statusList)) {
-            $query->whereIn('status', $statusList);
+        if ($canViewAllBagian && !empty($bagianList)) {
+            $query->whereIn('bagian', $bagianList);
         }
+
         if (!empty($kategoriList)) {
             $query->whereIn('kategori', $kategoriList);
         }
@@ -67,9 +89,6 @@ class EngUtilityProjectController extends Controller
         }
         if (!empty($priorityList)) {
             $query->whereIn('priority', $priorityList);
-        }
-        if (!empty($faseList)) {
-            $query->whereIn('fase', $faseList);
         }
         if (!empty($yearList)) {
             $query->where(function ($q) use ($yearList) {
@@ -92,11 +111,20 @@ class EngUtilityProjectController extends Controller
         }
 
         $allProjects = $query->get();
+
+        // Filter real-time effective status & fase (sinkron dengan accessor & overdue check)
+        if (!empty($statusList)) {
+            $allProjects = $allProjects->filter(fn($p) => in_array($p->effective_status, $statusList, true))->values();
+        }
+        if (!empty($faseList)) {
+            $allProjects = $allProjects->filter(fn($p) => in_array($p->fase, $faseList, true))->values();
+        }
+
         $totalProjects = $allProjects->count();
 
-        $selesaiCount = $allProjects->where('status', 'Selesai')->count();
-        $onProgressCount = $allProjects->where('status', 'On Progress')->count();
-        $terlambatCount = $allProjects->where('status', 'Terlambat')->count();
+        $selesaiCount = $allProjects->filter(fn($p) => $p->effective_status === 'Selesai')->count();
+        $onProgressCount = $allProjects->filter(fn($p) => $p->effective_status === 'On Progress')->count();
+        $terlambatCount = $allProjects->filter(fn($p) => $p->effective_status === 'Terlambat')->count();
 
         $selesaiPct = $totalProjects > 0 ? round(($selesaiCount / $totalProjects) * 100, 1) : 0;
         $onProgressPct = $totalProjects > 0 ? round(($onProgressCount / $totalProjects) * 100, 1) : 0;
@@ -134,27 +162,41 @@ class EngUtilityProjectController extends Controller
             ]
         ];
 
-        // Chart 1b: Summary Fase (Donut)
-        $fase1Count = $allProjects->filter(fn($p) => empty($p->fase) || $p->fase === 'Fase 1')->count();
-        $fase2Count = $allProjects->where('fase', 'Fase 2')->count();
-        $fase3Count = $allProjects->where('fase', 'Fase 3')->count();
+        // Chart 1b: Summary Fase (5 Fase Donut)
+        $fase1Count = $allProjects->filter(fn($p) => $p->fase === 'Fase 1')->count();
+        $fase2Count = $allProjects->filter(fn($p) => $p->fase === 'Fase 2')->count();
+        $fase3Count = $allProjects->filter(fn($p) => $p->fase === 'Fase 3')->count();
+        $fase4Count = $allProjects->filter(fn($p) => $p->fase === 'Fase 4')->count();
+        $fase5Count = $allProjects->filter(fn($p) => $p->fase === 'Fase 5')->count();
 
         $fase1Pct = $totalProjects > 0 ? round(($fase1Count / $totalProjects) * 100, 1) : 0;
         $fase2Pct = $totalProjects > 0 ? round(($fase2Count / $totalProjects) * 100, 1) : 0;
         $fase3Pct = $totalProjects > 0 ? round(($fase3Count / $totalProjects) * 100, 1) : 0;
+        $fase4Pct = $totalProjects > 0 ? round(($fase4Count / $totalProjects) * 100, 1) : 0;
+        $fase5Pct = $totalProjects > 0 ? round(($fase5Count / $totalProjects) * 100, 1) : 0;
 
         $chartFaseSummary = [
-            'series' => [$fase1Count, $fase2Count, $fase3Count],
-            'labels' => ['Fase 1: Konsep', 'Fase 2: Administrasi', 'Fase 3: Pekerjaan'],
+            'series' => [$fase1Count, $fase2Count, $fase3Count, $fase4Count, $fase5Count],
+            'labels' => [
+                'Fase 1: Konsep & MOC',
+                'Fase 2: RAB, IO & PO/GR',
+                'Fase 3: Eksekusi & Trial',
+                'Fase 4: Sosialisasi & SOP',
+                'Fase 5: Serah Terima',
+            ],
             'counts' => [
                 'fase1' => $fase1Count,
                 'fase2' => $fase2Count,
                 'fase3' => $fase3Count,
+                'fase4' => $fase4Count,
+                'fase5' => $fase5Count,
             ],
             'percentages' => [
                 'fase1' => $fase1Pct,
                 'fase2' => $fase2Pct,
                 'fase3' => $fase3Pct,
+                'fase4' => $fase4Pct,
+                'fase5' => $fase5Pct,
             ]
         ];
 
@@ -170,9 +212,9 @@ class EngUtilityProjectController extends Controller
 
         foreach ($kategoriGroup as $katName => $items) {
             $catLabels[] = "{$katName} (" . $items->count() . ")";
-            $catSelesai[] = $items->where('status', 'Selesai')->count();
-            $catOnProgress[] = $items->where('status', 'On Progress')->count();
-            $catTerlambat[] = $items->where('status', 'Terlambat')->count();
+            $catSelesai[] = $items->filter(fn($p) => $p->effective_status === 'Selesai')->count();
+            $catOnProgress[] = $items->filter(fn($p) => $p->effective_status === 'On Progress')->count();
+            $catTerlambat[] = $items->filter(fn($p) => $p->effective_status === 'Terlambat')->count();
         }
 
         $chartStatusByKategori = [
@@ -184,23 +226,25 @@ class EngUtilityProjectController extends Controller
             ]
         ];
 
-        // Chart 3: Status by Area / PIC (Horizontal Stacked Bar)
+        // Chart 3: Status by Area / PIC (Vertical Stacked Bar) — termasuk area di luar master jika ada
         $definedAreas = EngUtilityProjectArea::where('is_active', true)->pluck('nama_area')->toArray();
         if (empty($definedAreas)) {
             $definedAreas = ['Boiler', 'Utility', 'WWTP', 'MTC'];
         }
+        $extraAreas = $allProjects->pluck('area')->filter()->unique()->diff($definedAreas)->values()->toArray();
+        $allAreasForChart = array_values(array_unique(array_merge($definedAreas, $extraAreas)));
 
         $areaLabels = [];
         $areaSelesai = [];
         $areaOnProgress = [];
         $areaTerlambat = [];
 
-        foreach ($definedAreas as $aName) {
+        foreach ($allAreasForChart as $aName) {
             $aItems = $allProjects->where('area', $aName);
             $areaLabels[] = "{$aName} (" . $aItems->count() . ")";
-            $areaSelesai[] = $aItems->where('status', 'Selesai')->count();
-            $areaOnProgress[] = $aItems->where('status', 'On Progress')->count();
-            $areaTerlambat[] = $aItems->where('status', 'Terlambat')->count();
+            $areaSelesai[] = $aItems->filter(fn($p) => $p->effective_status === 'Selesai')->count();
+            $areaOnProgress[] = $aItems->filter(fn($p) => $p->effective_status === 'On Progress')->count();
+            $areaTerlambat[] = $aItems->filter(fn($p) => $p->effective_status === 'Terlambat')->count();
         }
 
         $chartStatusByArea = [
@@ -212,30 +256,41 @@ class EngUtilityProjectController extends Controller
             ]
         ];
 
-        // Priority Projects: Diurutkan secara spesifik berdasarkan PRIORITY (Critical -> High -> Medium -> Low), lalu finish_date / progress
-        $attentionQuery = (clone $query);
-        if (empty($statusList)) {
-            $attentionQuery->where('status', '!=', 'Selesai');
-        }
+        // Priority Projects: Diurutkan berdasarkan PRIORITY (Critical -> High -> Medium -> Low), lalu progress terendah
+        $priorityOrder = ['Critical' => 1, 'High' => 2, 'Medium' => 3, 'Low' => 4];
+        $attentionCollection = empty($statusList)
+            ? $allProjects->filter(fn($p) => $p->effective_status !== 'Selesai')
+            : $allProjects;
 
-        $attentionProjects = $attentionQuery
-            ->with(['latestLog'])
-            ->orderByRaw("CASE 
-                WHEN priority = 'Critical' THEN 1 
-                WHEN priority = 'High' THEN 2 
-                WHEN priority = 'Medium' THEN 3 
-                WHEN priority = 'Low' THEN 4 
-                ELSE 5 END ASC")
-            ->orderBy('progress', 'asc')
+        $attentionProjects = $attentionCollection
+            ->sortBy([
+                fn($a, $b) => ($priorityOrder[$a->priority ?: 'Medium'] ?? 5) <=> ($priorityOrder[$b->priority ?: 'Medium'] ?? 5),
+                fn($a, $b) => (int)$a->progress <=> (int)$b->progress,
+            ])
             ->take(8)
-            ->get();
-
-        // Fallback latest_note dari log catatan terakhir jika latest_note pada project kosong
-        $attentionProjects->each(function ($prj) {
-            if (empty($prj->latest_note) && $prj->latestLog) {
-                $prj->latest_note = $prj->latestLog->catatan;
-            }
-        });
+            ->values()
+            ->map(function ($prj) {
+                $rawFinish = $prj->getRawOriginal('finish_date');
+                $flowSummary = $prj->flows->isNotEmpty() ? $prj->computeFlowProgress() : null;
+                return [
+                    'id' => $prj->id,
+                    'bagian' => $prj->bagian ?: 'EUT',
+                    'nama_project' => $prj->nama_project,
+                    'nomor_project' => $prj->nomor_project,
+                    'area' => $prj->area,
+                    'kategori' => $prj->kategori,
+                    'priority' => $prj->priority ?: 'Medium',
+                    'fase' => $prj->fase ?: 'Fase 1',
+                    'fase_label' => EngUtilityProject::FASE_OPTIONS[$prj->fase] ?? ($prj->fase ?: 'Fase 1: Konsep & Persetujuan'),
+                    'progress' => (int) $prj->progress,
+                    'status' => $prj->effective_status,
+                    'finish_date' => $rawFinish ? Carbon::parse($rawFinish)->format('d/m/Y') : ($prj->finish_week ?: '-'),
+                    'latest_note' => !empty($prj->latest_note) ? $prj->latest_note : ($prj->latestLog?->catatan ?? null),
+                    'flow_done' => $flowSummary ? $flowSummary['overall']['done_count'] : 0,
+                    'flow_applicable' => $flowSummary ? $flowSummary['overall']['applicable_count'] : 21,
+                    'tracking_url' => route('utility.project.tracking', $prj->id),
+                ];
+            });
 
         // Support AJAX JSON response for dynamic jQuery dashboard loading
         if ($request->ajax() || $request->wantsJson() || $request->get('format') === 'json') {
@@ -246,22 +301,7 @@ class EngUtilityProjectController extends Controller
                 'chartFaseSummary' => $chartFaseSummary,
                 'chartStatusByKategori' => $chartStatusByKategori,
                 'chartStatusByArea' => $chartStatusByArea,
-                'attentionProjects' => $attentionProjects->map(function ($prj) {
-                    return [
-                        'id' => $prj->id,
-                        'nama_project' => $prj->nama_project,
-                        'nomor_project' => $prj->nomor_project,
-                        'area' => $prj->area,
-                        'kategori' => $prj->kategori,
-                        'priority' => $prj->priority ?: 'Medium',
-                        'fase' => $prj->fase ?: 'Fase 1',
-                        'fase_label' => EngUtilityProject::FASE_OPTIONS[$prj->fase] ?? ($prj->fase ?: 'Fase 1: Konsep Project'),
-                        'progress' => (int) $prj->progress,
-                        'status' => $prj->status,
-                        'finish_date' => $prj->finish_date ? Carbon::parse($prj->finish_date)->format('d/m/Y') : ($prj->finish_week ?: '-'),
-                        'latest_note' => !empty($prj->latest_note) ? $prj->latest_note : ($prj->latestLog?->catatan ?? null),
-                    ];
-                })
+                'attentionProjects' => $attentionProjects,
             ]);
         }
 
@@ -297,6 +337,11 @@ class EngUtilityProjectController extends Controller
             'areasList',
             'faseOptions',
             'yearsList',
+            'canViewAllBagian',
+            'userBagian',
+            'bagianOptions',
+            'bagianList',
+            'bagianFilter',
             'statusList',
             'kategoriList',
             'areaList',
@@ -313,10 +358,14 @@ class EngUtilityProjectController extends Controller
     }
 
     /**
-     * 2. Data Project Utility (Clean Light Bootstrap Table & Tracking)
+     * 2. Data Project Engineering (All Bagian)
      */
     public function data(Request $request)
     {
+        $canViewAllBagian = EngUtilityProject::canViewAllBagian(Auth::user());
+        $userBagian = EngUtilityProject::resolveUserBagian(Auth::user());
+        $bagianOptions = EngUtilityProject::BAGIAN_OPTIONS;
+
         // Helper to normalize array / string / comma-separated filter values
         $normalizeFilter = function ($val) {
             if (is_array($val)) {
@@ -331,6 +380,7 @@ class EngUtilityProjectController extends Controller
             }));
         };
 
+        $bagianList = $canViewAllBagian ? $normalizeFilter($request->input('bagian')) : ($userBagian ? [$userBagian] : []);
         $statusList = $normalizeFilter($request->input('status'));
         $kategoriList = $normalizeFilter($request->input('kategori'));
         $areaList = $normalizeFilter($request->input('area'));
@@ -338,13 +388,18 @@ class EngUtilityProjectController extends Controller
         $faseList = $normalizeFilter($request->input('fase'));
         $search = $request->get('search');
 
+        $bagianFilter = !empty($bagianList) ? (count($bagianList) === 1 ? $bagianList[0] : implode(',', $bagianList)) : 'all';
         $statusFilter = !empty($statusList) ? (count($statusList) === 1 ? $statusList[0] : implode(',', $statusList)) : 'all';
         $kategoriFilter = !empty($kategoriList) ? (count($kategoriList) === 1 ? $kategoriList[0] : implode(',', $kategoriList)) : 'all';
         $areaFilter = !empty($areaList) ? (count($areaList) === 1 ? $areaList[0] : implode(',', $areaList)) : 'all';
         $priorityFilter = !empty($priorityList) ? (count($priorityList) === 1 ? $priorityList[0] : implode(',', $priorityList)) : 'all';
         $faseFilter = !empty($faseList) ? (count($faseList) === 1 ? $faseList[0] : implode(',', $faseList)) : 'all';
 
-        $query = EngUtilityProject::with(['logs.user', 'creator']);
+        $query = EngUtilityProject::visibleTo(Auth::user())->with(['logs.user', 'creator', 'flows'])->withCount('schedules');
+
+        if ($canViewAllBagian && !empty($bagianList)) {
+            $query->whereIn('bagian', $bagianList);
+        }
 
         if (!empty($statusList)) {
             $query->whereIn('status', $statusList);
@@ -363,7 +418,15 @@ class EngUtilityProjectController extends Controller
         }
 
         if (!empty($faseList)) {
-            $query->whereIn('fase', $faseList);
+            $query->where(function ($q) use ($faseList) {
+                $q->whereIn('fase', $faseList);
+                if (in_array('Fase 1', $faseList, true)) {
+                    $q->orWhereNull('fase');
+                }
+                if (in_array('Fase 5', $faseList, true)) {
+                    $q->orWhere('progress', '>=', 100)->orWhere('status', 'Selesai');
+                }
+            });
         }
 
         if (!empty($search)) {
@@ -379,7 +442,7 @@ class EngUtilityProjectController extends Controller
             });
         }
 
-        $totalProjectsCount = EngUtilityProject::count();
+        $totalProjectsCount = EngUtilityProject::visibleTo(Auth::user())->count();
 
         // Calculate stats on filtered query before pagination
         $stats = [
@@ -459,9 +522,13 @@ class EngUtilityProjectController extends Controller
                 'success' => true,
                 'data' => collect($paginated->items())->values()->map(function ($item, $index) use ($paginated) {
                     $itemNumber = ($paginated->currentPage() - 1) * $paginated->perPage() + $index + 1;
+                    $flowSummary = $item->flows->isNotEmpty() ? $item->computeFlowProgress() : null;
+                    $rawStart = $item->getRawOriginal('start_date');
+                    $rawFinish = $item->getRawOriginal('finish_date');
                     return [
                         'id' => $item->id,
                         'no' => $itemNumber,
+                        'bagian' => $item->bagian ?: 'EUT',
                         'nama_project' => $item->nama_project,
                         'nomor_project' => $item->nomor_project,
                         'target_result' => $item->target_result,
@@ -469,15 +536,19 @@ class EngUtilityProjectController extends Controller
                         'kategori' => $item->kategori,
                         'priority' => $item->priority ?: 'Medium',
                         'fase' => $item->fase ?: 'Fase 1',
-                        'fase_label' => EngUtilityProject::FASE_OPTIONS[$item->fase] ?? ($item->fase ?: 'Fase 1: Konsep Project'),
-                        'start_date' => $item->start_date ? \Carbon\Carbon::parse($item->start_date)->format('d/m/y') : null,
+                        'fase_label' => EngUtilityProject::FASE_OPTIONS[$item->fase] ?? ($item->fase ?: 'Fase 1: Konsep & Persetujuan'),
+                        'start_date' => $rawStart ? Carbon::parse($rawStart)->format('d/m/y') : null,
                         'start_week' => $item->start_week,
-                        'finish_date' => $item->finish_date ? \Carbon\Carbon::parse($item->finish_date)->format('d/m/y') : null,
+                        'finish_date' => $rawFinish ? Carbon::parse($rawFinish)->format('d/m/y') : null,
                         'finish_week' => $item->finish_week,
                         'progress' => (int) $item->progress,
-                        'status' => $item->status,
+                        'status' => $item->effective_status,
                         'latest_note' => !empty($item->latest_note) ? $item->latest_note : ($item->latestLog?->catatan ?? null),
+                        'flow_done' => $flowSummary ? $flowSummary['overall']['done_count'] : 0,
+                        'flow_applicable' => $flowSummary ? $flowSummary['overall']['applicable_count'] : 21,
+                        'schedule_count' => (int) ($item->schedules_count ?? 0),
                         'edit_url' => route('utility.project.edit', $item->id),
+                        'tracking_url' => route('utility.project.tracking', $item->id),
                     ];
                 }),
                 'pagination' => [
@@ -512,6 +583,11 @@ class EngUtilityProjectController extends Controller
             'areasList',
             'faseOptions',
             'totalProjectsCount',
+            'canViewAllBagian',
+            'userBagian',
+            'bagianOptions',
+            'bagianList',
+            'bagianFilter',
             'statusFilter',
             'kategoriFilter',
             'areaFilter',
@@ -554,8 +630,11 @@ class EngUtilityProjectController extends Controller
         }
 
         $faseOptions = EngUtilityProject::FASE_OPTIONS;
+        $canViewAllBagian = EngUtilityProject::canViewAllBagian(Auth::user());
+        $userBagian = EngUtilityProject::resolveUserBagian(Auth::user()) ?: 'EUT';
+        $bagianOptions = EngUtilityProject::BAGIAN_OPTIONS;
 
-        return view('dashboard.utility.project.form_project', compact('categories', 'areas', 'faseOptions'));
+        return view('dashboard.utility.project.form_project', compact('categories', 'areas', 'faseOptions', 'canViewAllBagian', 'userBagian', 'bagianOptions'));
     }
 
     /**
@@ -564,6 +643,7 @@ class EngUtilityProjectController extends Controller
     public function store(Request $request)
     {
         $request->validate([
+            'bagian' => 'nullable|string|in:EUT,EPR,Project & Kalibrasi,ITE',
             'nama_project' => 'required|string|max:255',
             'area' => 'required|string|max:100',
             'kategori' => 'required|string|max:100',
@@ -605,7 +685,7 @@ class EngUtilityProjectController extends Controller
         $fase = $request->get('fase', 'Fase 1') ?: 'Fase 1';
         if ($progress >= 100) {
             $status = 'Selesai';
-            $fase = 'Fase 3';
+            $fase = 'Fase 5';
         } elseif (!$status) {
             if ($request->finish_date && Carbon::parse($request->finish_date)->endOfDay()->isPast() && $progress < 100) {
                 $status = 'Terlambat';
@@ -621,8 +701,14 @@ class EngUtilityProjectController extends Controller
             $nomor = 'PRJ-' . $prefix . '-' . str_pad($seq, 3, '0', STR_PAD_LEFT);
         }
 
+        $canViewAllBagian = EngUtilityProject::canViewAllBagian(Auth::user());
+        $resolvedBagian = $canViewAllBagian
+            ? ($request->input('bagian') ?: 'EUT')
+            : (EngUtilityProject::resolveUserBagian(Auth::user()) ?: 'EUT');
+
         $project = EngUtilityProject::create([
             'nomor_project' => $nomor,
+            'bagian' => $resolvedBagian,
             'nama_project' => $request->nama_project,
             'target_result' => $request->target_result,
             'area' => $request->area,
@@ -639,6 +725,9 @@ class EngUtilityProjectController extends Controller
             'created_by' => $userId,
             'updated_by' => $userId,
         ]);
+
+        // Inisialisasi 21 checklist item 5 Fase secara otomatis
+        $project->initializeFlows();
 
         if ($progress > 0 || !empty($request->latest_note)) {
             EngUtilityProjectLog::create([
@@ -668,6 +757,7 @@ class EngUtilityProjectController extends Controller
     public function edit($id)
     {
         $project = EngUtilityProject::findOrFail($id);
+        $this->ensureProjectAccess($project);
 
         $categories = EngUtilityProjectCategory::where('is_active', true)->orderBy('nama_kategori')->pluck('nama_kategori')->toArray();
         if (empty($categories)) {
@@ -692,8 +782,11 @@ class EngUtilityProjectController extends Controller
         }
 
         $faseOptions = EngUtilityProject::FASE_OPTIONS;
+        $canViewAllBagian = EngUtilityProject::canViewAllBagian(Auth::user());
+        $userBagian = EngUtilityProject::resolveUserBagian(Auth::user()) ?: ($project->bagian ?: 'EUT');
+        $bagianOptions = EngUtilityProject::BAGIAN_OPTIONS;
 
-        return view('dashboard.utility.project.form_project', compact('project', 'categories', 'areas', 'faseOptions'));
+        return view('dashboard.utility.project.form_project', compact('project', 'categories', 'areas', 'faseOptions', 'canViewAllBagian', 'userBagian', 'bagianOptions'));
     }
 
     /**
@@ -702,8 +795,10 @@ class EngUtilityProjectController extends Controller
     public function update(Request $request, $id)
     {
         $project = EngUtilityProject::findOrFail($id);
+        $this->ensureProjectAccess($project);
 
         $request->validate([
+            'bagian' => 'nullable|string|in:EUT,EPR,Project & Kalibrasi,ITE',
             'nama_project' => 'required|string|max:255',
             'area' => 'required|string|max:100',
             'kategori' => 'required|string|max:100',
@@ -757,7 +852,7 @@ class EngUtilityProjectController extends Controller
         $fase = $request->get('fase', $project->fase ?? 'Fase 1') ?: 'Fase 1';
         if ($newProgress >= 100) {
             $status = 'Selesai';
-            $fase = 'Fase 3';
+            $fase = 'Fase 5';
         } elseif (!$status) {
             if ($request->finish_date && Carbon::parse($request->finish_date)->endOfDay()->isPast() && $newProgress < 100) {
                 $status = 'Terlambat';
@@ -771,8 +866,14 @@ class EngUtilityProjectController extends Controller
             ? $request->catatan_update
             : ($request->filled('latest_note') ? $request->latest_note : $project->latest_note);
 
+        $canViewAllBagian = EngUtilityProject::canViewAllBagian(Auth::user());
+        $updatedBagian = $canViewAllBagian
+            ? ($request->input('bagian') ?: ($project->bagian ?: 'EUT'))
+            : ($project->bagian ?: (EngUtilityProject::resolveUserBagian(Auth::user()) ?: 'EUT'));
+
         $project->update([
             'nomor_project' => $request->nomor_project ?: $project->nomor_project,
+            'bagian' => $updatedBagian,
             'nama_project' => $request->nama_project,
             'target_result' => $request->target_result,
             'area' => $request->area,
@@ -817,6 +918,7 @@ class EngUtilityProjectController extends Controller
     public function destroy($id)
     {
         $project = EngUtilityProject::findOrFail($id);
+        $this->ensureProjectAccess($project);
         $project->delete();
 
         return response()->json([
@@ -831,12 +933,13 @@ class EngUtilityProjectController extends Controller
     public function updateProgress(Request $request, $id)
     {
         $project = EngUtilityProject::findOrFail($id);
+        $this->ensureProjectAccess($project);
 
         $request->validate([
             'progress' => 'required|integer|min:0|max:100',
             'catatan' => 'required|string|max:1000',
             'tanggal' => 'nullable|date',
-            'fase' => 'nullable|string|in:Fase 1,Fase 2,Fase 3',
+            'fase' => 'nullable|string|in:Fase 1,Fase 2,Fase 3,Fase 4,Fase 5',
         ]);
 
         $userId = Auth::id() ?: 1;
@@ -856,8 +959,8 @@ class EngUtilityProjectController extends Controller
         $fase = $project->fase ?: 'Fase 1';
         if ($newProgress >= 100) {
             $status = 'Selesai';
-            $fase = 'Fase 3';
-        } elseif ($project->finish_date && Carbon::parse($project->finish_date)->endOfDay()->isPast()) {
+            $fase = 'Fase 5';
+        } elseif ($project->isPastDeadline()) {
             $status = 'Terlambat';
         } else {
             $status = 'On Progress';
@@ -875,7 +978,7 @@ class EngUtilityProjectController extends Controller
         }
 
         if ($newProgress >= 100) {
-            $updateData['fase'] = 'Fase 3';
+            $updateData['fase'] = 'Fase 5';
         }
 
         $project->update($updateData);
@@ -909,6 +1012,7 @@ class EngUtilityProjectController extends Controller
     public function history($id)
     {
         $project = EngUtilityProject::findOrFail($id);
+        $this->ensureProjectAccess($project);
         $logs = EngUtilityProjectLog::with('user')
             ->where('project_id', $id)
             ->orderBy('created_at', 'desc')
@@ -961,7 +1065,7 @@ class EngUtilityProjectController extends Controller
     public function storeArea(Request $request)
     {
         $request->validate([
-            'nama_area' => 'required|string|max:100|unique:eng_utility_project_areas,nama_area',
+            'nama_area' => 'required|string|max:100|unique:eng_project_areas,nama_area',
             'kode_area' => 'nullable|string|max:50',
             'deskripsi' => 'nullable|string',
         ]);
@@ -983,7 +1087,7 @@ class EngUtilityProjectController extends Controller
     {
         $area = EngUtilityProjectArea::findOrFail($id);
         $request->validate([
-            'nama_area' => 'required|string|max:100|unique:eng_utility_project_areas,nama_area,' . $id,
+            'nama_area' => 'required|string|max:100|unique:eng_project_areas,nama_area,' . $id,
             'kode_area' => 'nullable|string|max:50',
             'deskripsi' => 'nullable|string',
         ]);
@@ -1025,7 +1129,7 @@ class EngUtilityProjectController extends Controller
     public function storeCategory(Request $request)
     {
         $request->validate([
-            'nama_kategori' => 'required|string|max:150|unique:eng_utility_project_categories,nama_kategori',
+            'nama_kategori' => 'required|string|max:150|unique:eng_project_categories,nama_kategori',
             'deskripsi' => 'nullable|string',
         ]);
 
@@ -1045,7 +1149,7 @@ class EngUtilityProjectController extends Controller
     {
         $category = EngUtilityProjectCategory::findOrFail($id);
         $request->validate([
-            'nama_kategori' => 'required|string|max:150|unique:eng_utility_project_categories,nama_kategori,' . $id,
+            'nama_kategori' => 'required|string|max:150|unique:eng_project_categories,nama_kategori,' . $id,
             'deskripsi' => 'nullable|string',
         ]);
 
@@ -1100,6 +1204,8 @@ class EngUtilityProjectController extends Controller
             }));
         };
 
+        $canViewAllBagian = EngUtilityProject::canViewAllBagian(Auth::user());
+        $bagianList = $canViewAllBagian ? $normalizeFilter($request->input('bagian')) : [];
         $statusList = $normalizeFilter($request->input('status'));
         $kategoriList = $normalizeFilter($request->input('kategori'));
         $areaList = $normalizeFilter($request->input('area'));
@@ -1107,7 +1213,11 @@ class EngUtilityProjectController extends Controller
         $faseList = $normalizeFilter($request->input('fase'));
         $yearList = $normalizeFilter($request->input('year'));
 
-        $query = EngUtilityProject::with(['latestLog']);
+        $query = EngUtilityProject::visibleTo(Auth::user())->with(['latestLog']);
+
+        if ($canViewAllBagian && !empty($bagianList)) {
+            $query->whereIn('bagian', $bagianList);
+        }
 
         if (!empty($statusList)) {
             $query->whereIn('status', $statusList);
@@ -1926,16 +2036,20 @@ class EngUtilityProjectController extends Controller
                     ? trim((string)$cols[$headerMap['latest_note']])
                     : null;
 
-                // Fase (Fase 1 / Fase 2 / Fase 3)
+                // Fase (Fase 1 .. Fase 5)
                 $faseRaw = isset($headerMap['fase'], $cols[$headerMap['fase']])
                     ? trim((string)$cols[$headerMap['fase']])
                     : '';
                 $fase = 'Fase 1';
                 if (!empty($faseRaw)) {
                     $fLower = strtolower($faseRaw);
-                    if (str_contains($fLower, '3') || str_contains($fLower, 'pekerjaan')) {
+                    if (str_contains($fLower, '5') || str_contains($fLower, 'serah')) {
+                        $fase = 'Fase 5';
+                    } elseif (str_contains($fLower, '4') || str_contains($fLower, 'sosialisasi') || str_contains($fLower, 'training') || str_contains($fLower, 'sop')) {
+                        $fase = 'Fase 4';
+                    } elseif (str_contains($fLower, '3') || str_contains($fLower, 'pekerjaan') || str_contains($fLower, 'eksekusi') || str_contains($fLower, 'trial')) {
                         $fase = 'Fase 3';
-                    } elseif (str_contains($fLower, '2') || str_contains($fLower, 'administrasi') || str_contains($fLower, 'pr') || str_contains($fLower, 'po')) {
+                    } elseif (str_contains($fLower, '2') || str_contains($fLower, 'administrasi') || str_contains($fLower, 'rab') || str_contains($fLower, 'pr') || str_contains($fLower, 'po')) {
                         $fase = 'Fase 2';
                     } else {
                         $fase = 'Fase 1';
@@ -1981,6 +2095,8 @@ class EngUtilityProjectController extends Controller
                         ]);
                     }
 
+                    $existing->initializeFlows();
+
                     $updatedCount++;
                 } else {
                     // Auto generate nomor if empty
@@ -2008,6 +2124,8 @@ class EngUtilityProjectController extends Controller
                         'created_by' => $userId,
                         'updated_by' => $userId,
                     ]);
+
+                    $project->initializeFlows();
 
                     EngUtilityProjectLog::create([
                         'project_id' => $project->id,
@@ -2051,5 +2169,877 @@ class EngUtilityProjectController extends Controller
         }
 
         return redirect()->route('utility.project.data')->with('success', $msg);
+    }
+
+    // =========================================================================
+    // 6. TRACKING 5 FASE (21 FLOW CHECKLIST + DOKUMEN) & SCHEDULE MINGGUAN FASE 3
+    // =========================================================================
+
+    /**
+     * Halaman Detail Tracking 5 Fase & Schedule Timeline Mingguan Fase 3
+     */
+    public function tracking($id)
+    {
+        $project = EngUtilityProject::with(['creator', 'updater'])->findOrFail($id);
+        $this->ensureProjectAccess($project);
+        $project->initializeFlows();
+
+        $flowPayload = $this->buildFlowPayload($project);
+        $defaultBulan = EngUtilityProjectSchedule::where('project_id', $project->id)
+            ->orderBy('bulan', 'desc')
+            ->value('bulan')
+            ?: ($project->getRawOriginal('start_date') ? Carbon::parse($project->getRawOriginal('start_date'))->format('Y-m') : Carbon::now()->format('Y-m'));
+
+        $user = Auth::user();
+        $canEdit = $user && (
+            in_array(strtolower((string)$user->jabatan), ['admin', 'server'], true)
+            || (method_exists($user, 'hasAnyPermission') && $user->hasAnyPermission(['project_utility_menu']))
+        );
+
+        return view('dashboard.utility.project.tracking_project', compact(
+            'project',
+            'flowPayload',
+            'defaultBulan',
+            'canEdit'
+        ));
+    }
+
+    /**
+     * GET JSON: Ambil data 5 Fase (21 item + dokumen + persentase fase & keseluruhan)
+     */
+    public function getFlows($id)
+    {
+        $project = EngUtilityProject::findOrFail($id);
+        $this->ensureProjectAccess($project);
+        $project->initializeFlows();
+
+        return response()->json([
+            'success' => true,
+            'project' => [
+                'id' => $project->id,
+                'nomor_project' => $project->nomor_project,
+                'nama_project' => $project->nama_project,
+                'progress' => (int) $project->progress,
+                'fase' => $project->fase,
+                'fase_label' => EngUtilityProject::FASE_OPTIONS[$project->fase] ?? $project->fase,
+                'status' => $project->effective_status,
+                'latest_note' => $project->latest_note,
+            ],
+            'data' => $this->buildFlowPayload($project),
+        ]);
+    }
+
+    /**
+     * POST JSON: Submit / update satu flow item (status pending/done/na, nilai_dokumen, catatan, plus optional file upload sekaligus)
+     */
+    public function updateFlow(Request $request, $id, $flowId)
+    {
+        $project = EngUtilityProject::findOrFail($id);
+        $this->ensureProjectAccess($project);
+        $flow = EngUtilityProjectFlow::with('documents')->where('project_id', $project->id)->findOrFail($flowId);
+
+        $request->validate([
+            'status' => 'nullable|in:pending,done,na',
+            'nilai_dokumen' => 'nullable|string|max:150',
+            'catatan' => 'nullable|string|max:2000',
+            'files' => 'nullable|array',
+            'files.*' => 'file|max:10240|mimes:pdf,jpg,jpeg,png,webp,doc,docx,xls,xlsx,ppt,pptx,csv,txt',
+        ], [
+            'files.*.max' => 'Ukuran maksimal tiap file adalah 10 MB.',
+            'files.*.mimes' => 'Format file harus PDF, gambar (JPG/PNG/WEBP), Word, Excel, PowerPoint, CSV, atau TXT.',
+        ]);
+
+        $userId = Auth::id() ?: 1;
+        $oldStatus = $flow->status;
+        $newStatus = $request->input('status', $oldStatus);
+
+        $finalDocNum = $request->has('nilai_dokumen')
+            ? trim((string) $request->input('nilai_dokumen'))
+            : trim((string) $flow->nilai_dokumen);
+        $finalCatatan = $request->has('catatan')
+            ? trim((string) $request->input('catatan'))
+            : trim((string) $flow->catatan);
+
+        // Cek persyaratan wajib saat submit Selesai ('done')
+        if ($newStatus === 'done') {
+            $tpl = collect(EngUtilityProject::FLOW_TEMPLATE)->firstWhere('item_key', $flow->item_key) ?? [];
+            $existingDocCount = $flow->documents->count();
+            $incomingFileCount = $request->hasFile('files') ? count($request->file('files')) : 0;
+
+            $missing = [];
+            if (!empty($tpl['req_doc_num']) && $finalDocNum === '') {
+                $missing[] = $tpl['doc_num_label'] ?? 'Nomor Dokumen';
+            }
+            if (!empty($tpl['req_detail']) && $finalCatatan === '') {
+                $missing[] = 'Penjelasan Detail / Keterangan';
+            }
+            if (!empty($tpl['req_file']) && ($existingDocCount + $incomingFileCount) === 0) {
+                $missing[] = 'Dokumen Pendukung (min. 1 file)';
+            }
+
+            if (!empty($missing)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Belum bisa submit selesai — mohon lengkapi: ' . implode(', ', $missing) . '.',
+                    'missing' => $missing,
+                ], 422);
+            }
+        }
+
+        // Upload lampiran jika ikut dikirim saat submit
+        if ($request->hasFile('files')) {
+            foreach ($request->file('files') as $file) {
+                $dir = "project-utility/project_{$project->id}/flow_{$flow->id}";
+                $storedPath = $file->store($dir, 'public');
+
+                EngUtilityProjectFlowDocument::create([
+                    'flow_id' => $flow->id,
+                    'project_id' => $project->id,
+                    'nama_file' => $file->getClientOriginalName(),
+                    'path_file' => $storedPath,
+                    'mime_type' => $file->getClientMimeType(),
+                    'ukuran_file' => $file->getSize(),
+                    'uploaded_by' => $userId,
+                ]);
+            }
+        }
+
+        $updateFields = [
+            'status' => $newStatus,
+            'nilai_dokumen' => $finalDocNum !== '' ? $finalDocNum : null,
+            'catatan' => $finalCatatan !== '' ? $finalCatatan : null,
+        ];
+
+        if ($newStatus === 'done' && $oldStatus !== 'done') {
+            $updateFields['completed_at'] = now();
+            $updateFields['completed_by'] = $userId;
+        } elseif ($newStatus !== 'done') {
+            $updateFields['completed_at'] = null;
+            $updateFields['completed_by'] = null;
+        }
+
+        $flow->update($updateFields);
+
+        $statusLabels = ['done' => 'Selesai', 'pending' => 'Belum Selesai', 'na' => 'N/A (Tidak Berlaku)'];
+        $logNote = null;
+        if ($newStatus !== $oldStatus) {
+            $extra = !empty($flow->nilai_dokumen) ? " [{$flow->nilai_dokumen}]" : '';
+            $logNote = "{$flow->fase} - {$flow->item_label}{$extra}: {$statusLabels[$newStatus]}";
+        } elseif ($request->filled('nilai_dokumen') || $request->filled('catatan') || $request->hasFile('files')) {
+            $logNote = "Update detail {$flow->fase} - {$flow->item_label}" . (!empty($flow->nilai_dokumen) ? " ({$flow->nilai_dokumen})" : '');
+        }
+
+        $summary = $project->recalculateFromFlows($userId, $logNote);
+        $project->refresh();
+
+        return response()->json([
+            'success' => true,
+            'message' => "Flow '{$flow->item_label}' berhasil disimpan.",
+            'project' => [
+                'id' => $project->id,
+                'progress' => (int) $project->progress,
+                'fase' => $project->fase,
+                'fase_label' => EngUtilityProject::FASE_OPTIONS[$project->fase] ?? $project->fase,
+                'status' => $project->effective_status,
+                'latest_note' => $project->latest_note,
+            ],
+            'summary' => $summary,
+            'data' => $this->buildFlowPayload($project),
+        ]);
+    }
+
+    /**
+     * POST JSON: Upload dokumen lampiran ke salah satu flow item (bisa multiple file)
+     */
+    public function uploadFlowDocument(Request $request, $id, $flowId)
+    {
+        $project = EngUtilityProject::findOrFail($id);
+        $this->ensureProjectAccess($project);
+        $flow = EngUtilityProjectFlow::where('project_id', $project->id)->findOrFail($flowId);
+
+        $request->validate([
+            'files' => 'required|array|min:1',
+            'files.*' => 'file|max:10240|mimes:pdf,jpg,jpeg,png,webp,doc,docx,xls,xlsx,ppt,pptx,csv,txt',
+        ], [
+            'files.required' => 'Silakan pilih minimal 1 file dokumen.',
+            'files.*.max' => 'Ukuran maksimal tiap file adalah 10 MB.',
+            'files.*.mimes' => 'Format file harus PDF, gambar (JPG/PNG/WEBP), Word, Excel, PowerPoint, CSV, atau TXT.',
+        ]);
+
+        $userId = Auth::id() ?: 1;
+        $uploaded = [];
+
+        foreach ($request->file('files') as $file) {
+            $dir = "project-utility/project_{$project->id}/flow_{$flow->id}";
+            $origName = $file->getClientOriginalName();
+            $storedPath = $file->store($dir, 'public');
+
+            $doc = EngUtilityProjectFlowDocument::create([
+                'flow_id' => $flow->id,
+                'project_id' => $project->id,
+                'nama_file' => $origName,
+                'path_file' => $storedPath,
+                'mime_type' => $file->getClientMimeType(),
+                'ukuran_file' => $file->getSize(),
+                'uploaded_by' => $userId,
+            ]);
+
+            $uploaded[] = $this->formatDocument($doc->load('uploader'));
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => count($uploaded) . ' dokumen berhasil diunggah ke ' . $flow->item_label . '.',
+            'documents' => $uploaded,
+            'data' => $this->buildFlowPayload($project),
+        ]);
+    }
+
+    /**
+     * GET: Preview / Download dokumen lampiran flow
+     */
+    public function downloadFlowDocument($docId)
+    {
+        $doc = EngUtilityProjectFlowDocument::findOrFail($docId);
+        $project = EngUtilityProject::findOrFail($doc->project_id);
+        $this->ensureProjectAccess($project);
+
+        if (!Storage::disk('public')->exists($doc->path_file)) {
+            abort(404, 'File dokumen tidak ditemukan di server.');
+        }
+
+        $inlineMimes = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+        if (in_array($doc->mime_type, $inlineMimes, true) && !request()->boolean('download')) {
+            return Storage::disk('public')->response($doc->path_file, $doc->nama_file);
+        }
+
+        return Storage::disk('public')->download($doc->path_file, $doc->nama_file);
+    }
+
+    /**
+     * DELETE JSON: Hapus dokumen lampiran flow
+     */
+    public function destroyFlowDocument($docId)
+    {
+        $doc = EngUtilityProjectFlowDocument::findOrFail($docId);
+        $project = EngUtilityProject::findOrFail($doc->project_id);
+        $this->ensureProjectAccess($project);
+
+        if (Storage::disk('public')->exists($doc->path_file)) {
+            Storage::disk('public')->delete($doc->path_file);
+        }
+        $doc->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Dokumen berhasil dihapus.',
+            'data' => $this->buildFlowPayload($project),
+        ]);
+    }
+
+    /**
+     * GET JSON: Jadwal Mingguan Fase 3 untuk 1 project pada bulan tertentu (W1-W5)
+     */
+    public function getSchedules(Request $request, $id)
+    {
+        $project = EngUtilityProject::findOrFail($id);
+        $this->ensureProjectAccess($project);
+        $bulan = $request->input('bulan');
+
+        $availableMonths = EngUtilityProjectSchedule::where('project_id', $project->id)
+            ->select('bulan')
+            ->distinct()
+            ->orderBy('bulan', 'desc')
+            ->pluck('bulan')
+            ->toArray();
+
+        if (empty($bulan) || !preg_match('/^\d{4}-\d{2}$/', $bulan)) {
+            $bulan = !empty($availableMonths) ? $availableMonths[0] : Carbon::now()->format('Y-m');
+        }
+
+        $weeksMeta = $this->buildWeeksMetaForMonth($bulan);
+        $weekCount = count($weeksMeta);
+
+        $schedules = $project->schedules()
+            ->where('bulan', $bulan)
+            ->get()
+            ->map(function ($s) use ($weekCount, $project) {
+                $sw = max(1, min($weekCount, (int) $s->start_week));
+                $ew = max($sw, min($weekCount, (int) $s->end_week));
+                return [
+                    'id' => $s->id,
+                    'project_id' => $s->project_id,
+                    'nama_pekerjaan' => $s->nama_pekerjaan,
+                    'deskripsi' => $s->deskripsi,
+                    'pic' => $s->pic,
+                    'bulan' => $s->bulan,
+                    'start_week' => $sw,
+                    'end_week' => $ew,
+                    'duration_weeks' => ($ew - $sw) + 1,
+                    'status' => $s->status,
+                    'progress' => (int) $s->progress,
+                    'target_output' => $s->target_output,
+                    'warna' => $s->warna ?: $this->getAreaHexColor($project->area ?? 'Utility'),
+                    'urutan' => (int) $s->urutan,
+                ];
+            })->values();
+
+        // Hitung jumlah pekerjaan aktif per week (footer summary ala Gambar 2)
+        $activePerWeek = [];
+        for ($w = 1; $w <= $weekCount; $w++) {
+            $activePerWeek["W{$w}"] = $schedules->filter(fn($item) => $w >= $item['start_week'] && $w <= $item['end_week'])->count();
+        }
+
+        $avgProgress = $schedules->count() > 0 ? round($schedules->avg('progress'), 0) : 0;
+        $avgDuration = $schedules->count() > 0 ? round($schedules->avg('duration_weeks'), 1) : 0;
+
+        return response()->json([
+            'success' => true,
+            'bulan' => $bulan,
+            'bulan_label' => Carbon::createFromFormat('Y-m', $bulan)->translatedFormat('F Y'),
+            'available_months' => $availableMonths,
+            'weeks' => $weeksMeta,
+            'schedules' => $schedules,
+            'footer' => [
+                'total_tasks' => $schedules->count(),
+                'avg_progress' => $avgProgress,
+                'avg_duration' => $avgDuration,
+                'active_per_week' => $activePerWeek,
+            ],
+        ]);
+    }
+
+    /**
+     * POST JSON: Tambah jadwal pekerjaan mingguan Fase 3
+     */
+    public function storeSchedule(Request $request, $id)
+    {
+        $project = EngUtilityProject::findOrFail($id);
+        $this->ensureProjectAccess($project);
+
+        $validated = $request->validate([
+            'nama_pekerjaan' => 'required|string|max:255',
+            'deskripsi' => 'nullable|string|max:1000',
+            'pic' => 'nullable|string|max:100',
+            'bulan' => ['required', 'regex:/^\d{4}-\d{2}$/'],
+            'start_week' => 'required|integer|min:1|max:5',
+            'end_week' => 'required|integer|min:1|max:5|gte:start_week',
+            'status' => 'nullable|in:Not Started,On Progress,Done,Delayed',
+            'progress' => 'nullable|integer|min:0|max:100',
+            'target_output' => 'nullable|string|max:1000',
+            'warna' => 'nullable|string|max:30',
+        ]);
+
+        $weeksCount = count($this->buildWeeksMetaForMonth($validated['bulan']));
+        $startW = min($weeksCount, (int) $validated['start_week']);
+        $endW = max($startW, min($weeksCount, (int) $validated['end_week']));
+        $progress = (int) ($validated['progress'] ?? 0);
+        $status = $validated['status'] ?? ($progress >= 100 ? 'Done' : ($progress > 0 ? 'On Progress' : 'Not Started'));
+        if ($progress >= 100) {
+            $status = 'Done';
+        } elseif ($status === 'Done' && $progress < 100) {
+            $progress = 100;
+        }
+
+        $userId = Auth::id() ?: 1;
+        $nextOrder = ((int) $project->schedules()->where('bulan', $validated['bulan'])->max('urutan')) + 1;
+
+        $schedule = EngUtilityProjectSchedule::create([
+            'project_id' => $project->id,
+            'nama_pekerjaan' => $validated['nama_pekerjaan'],
+            'deskripsi' => $validated['deskripsi'] ?? null,
+            'pic' => $validated['pic'] ?? null,
+            'bulan' => $validated['bulan'],
+            'start_week' => $startW,
+            'end_week' => $endW,
+            'status' => $status,
+            'progress' => $progress,
+            'target_output' => $validated['target_output'] ?? null,
+            'warna' => $validated['warna'] ?? $this->getAreaHexColor($project->area),
+            'urutan' => $nextOrder,
+            'created_by' => $userId,
+            'updated_by' => $userId,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Jadwal mingguan Fase 3 berhasil ditambahkan!',
+            'schedule' => $schedule,
+        ]);
+    }
+
+    /**
+     * PUT JSON: Update jadwal pekerjaan mingguan Fase 3
+     */
+    public function updateSchedule(Request $request, $id, $scheduleId)
+    {
+        $project = EngUtilityProject::findOrFail($id);
+        $this->ensureProjectAccess($project);
+        $schedule = EngUtilityProjectSchedule::where('project_id', $project->id)->findOrFail($scheduleId);
+
+        $validated = $request->validate([
+            'nama_pekerjaan' => 'required|string|max:255',
+            'deskripsi' => 'nullable|string|max:1000',
+            'pic' => 'nullable|string|max:100',
+            'bulan' => ['required', 'regex:/^\d{4}-\d{2}$/'],
+            'start_week' => 'required|integer|min:1|max:5',
+            'end_week' => 'required|integer|min:1|max:5|gte:start_week',
+            'status' => 'nullable|in:Not Started,On Progress,Done,Delayed',
+            'progress' => 'nullable|integer|min:0|max:100',
+            'target_output' => 'nullable|string|max:1000',
+            'warna' => 'nullable|string|max:30',
+        ]);
+
+        $weeksCount = count($this->buildWeeksMetaForMonth($validated['bulan']));
+        $startW = min($weeksCount, (int) $validated['start_week']);
+        $endW = max($startW, min($weeksCount, (int) $validated['end_week']));
+        $progress = (int) ($validated['progress'] ?? $schedule->progress);
+        $status = $validated['status'] ?? $schedule->status;
+        if ($progress >= 100) {
+            $status = 'Done';
+        } elseif ($status === 'Done' && $progress < 100) {
+            $progress = 100;
+        }
+
+        $schedule->update([
+            'nama_pekerjaan' => $validated['nama_pekerjaan'],
+            'deskripsi' => $validated['deskripsi'] ?? null,
+            'pic' => $validated['pic'] ?? null,
+            'bulan' => $validated['bulan'],
+            'start_week' => $startW,
+            'end_week' => $endW,
+            'status' => $status,
+            'progress' => $progress,
+            'target_output' => $validated['target_output'] ?? null,
+            'warna' => $validated['warna'] ?? $schedule->warna,
+            'updated_by' => Auth::id() ?: 1,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Jadwal mingguan berhasil diperbarui!',
+            'schedule' => $schedule,
+        ]);
+    }
+
+    /**
+     * DELETE JSON: Hapus jadwal pekerjaan mingguan Fase 3
+     */
+    public function destroySchedule($id, $scheduleId)
+    {
+        $project = EngUtilityProject::findOrFail($id);
+        $this->ensureProjectAccess($project);
+        $schedule = EngUtilityProjectSchedule::where('project_id', $project->id)->findOrFail($scheduleId);
+        $schedule->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Jadwal mingguan berhasil dihapus.',
+        ]);
+    }
+
+    /**
+     * Halaman Roadmap Gantt Mingguan Gabungan Semua Project (W1-W5 per Bulan)
+     */
+    public function roadmap(Request $request)
+    {
+        $bulan = $request->input('bulan');
+        if (empty($bulan) || !preg_match('/^\d{4}-\d{2}$/', $bulan)) {
+            $latestSchedMonth = EngUtilityProjectSchedule::max('bulan');
+            $bulan = $latestSchedMonth ?: Carbon::now()->format('Y-m');
+        }
+
+        $areasList = EngUtilityProjectArea::where('is_active', true)->orderBy('nama_area')->pluck('nama_area')->toArray();
+        if (empty($areasList)) {
+            $areasList = ['Boiler', 'Utility', 'WWTP', 'MTC'];
+        }
+
+        $categoriesList = EngUtilityProjectCategory::where('is_active', true)->orderBy('nama_kategori')->pluck('nama_kategori')->toArray();
+        if (empty($categoriesList)) {
+            $categoriesList = EngUtilityProject::pluck('kategori')->filter()->unique()->values()->toArray();
+        }
+
+        $faseOptions = EngUtilityProject::FASE_OPTIONS;
+        $canViewAllBagian = EngUtilityProject::canViewAllBagian(Auth::user());
+        $userBagian = EngUtilityProject::resolveUserBagian(Auth::user());
+        $bagianOptions = EngUtilityProject::BAGIAN_OPTIONS;
+
+        return view('dashboard.utility.project.roadmap_project', compact(
+            'bulan',
+            'areasList',
+            'categoriesList',
+            'faseOptions',
+            'canViewAllBagian',
+            'userBagian',
+            'bagianOptions'
+        ));
+    }
+
+    /**
+     * GET JSON: Data Matriks Roadmap Gantt Mingguan Gabungan (W1-W5 dalam 1 bulan)
+     */
+    public function roadmapData(Request $request)
+    {
+        $mode = strtolower(trim((string) $request->input('mode', 'month')));
+        if (!in_array($mode, ['month', 'year'], true)) {
+            $mode = 'month';
+        }
+
+        $bulan = $request->input('bulan');
+        if (empty($bulan) || !preg_match('/^\d{4}-\d{2}$/', $bulan)) {
+            $bulan = Carbon::now()->format('Y-m');
+        }
+        $tahun = (int) $request->input('tahun', substr($bulan, 0, 4));
+        if ($tahun < 2020 || $tahun > 2050) {
+            $tahun = (int) Carbon::now()->year;
+        }
+
+        $canViewAllBagian = EngUtilityProject::canViewAllBagian(Auth::user());
+        $bagian = trim((string) $request->input('bagian', ''));
+        $area = trim((string) $request->input('area', ''));
+        $kategori = trim((string) $request->input('kategori', ''));
+        $priority = trim((string) $request->input('priority', ''));
+        $status = trim((string) $request->input('status', ''));
+        $fase = trim((string) $request->input('fase', ''));
+        $search = trim((string) $request->input('search', ''));
+        $onlyScheduled = $request->boolean('only_scheduled', false);
+
+        if ($mode === 'year') {
+            $monthLabels = [1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr', 5 => 'Mei', 6 => 'Jun', 7 => 'Jul', 8 => 'Agu', 9 => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des'];
+            $slots = [];
+            for ($m = 1; $m <= 12; $m++) {
+                $mStart = Carbon::create($tahun, $m, 1)->startOfMonth();
+                $mEnd = $mStart->copy()->endOfMonth();
+                $qNum = (int) ceil($m / 3);
+                $slots[] = [
+                    'index' => $m,
+                    'key' => "M{$m}",
+                    'label' => $monthLabels[$m],
+                    'sub' => "Q{$qNum}",
+                    'quarter' => "Q{$qNum} {$tahun}",
+                    'start_date' => $mStart->format('Y-m-d'),
+                    'end_date' => $mEnd->format('Y-m-d'),
+                ];
+            }
+            $periodStart = Carbon::create($tahun, 1, 1)->startOfDay();
+            $periodEnd = Carbon::create($tahun, 12, 31)->endOfDay();
+            $periodLabel = "Tahun {$tahun} (Q1 - Q4)";
+            $scheduleFilter = fn($q) => $q->where('bulan', 'like', "{$tahun}-%")->orderBy('bulan')->orderBy('start_week')->orderBy('urutan');
+        } else {
+            $weeksMeta = $this->buildWeeksMetaForMonth($bulan);
+            $slots = array_map(fn($w) => [
+                'index' => $w['week'],
+                'key' => $w['key'],
+                'label' => $w['label'],
+                'sub' => $w['date_range'],
+                'quarter' => null,
+                'start_date' => $w['start_date'],
+                'end_date' => $w['end_date'],
+            ], $weeksMeta);
+            $periodStart = Carbon::createFromFormat('Y-m', $bulan)->startOfMonth();
+            $periodEnd = Carbon::createFromFormat('Y-m', $bulan)->endOfMonth();
+            $periodLabel = $periodStart->translatedFormat('F Y');
+            $scheduleFilter = fn($q) => $q->where('bulan', $bulan)->orderBy('start_week')->orderBy('urutan');
+        }
+
+        $slotCount = count($slots);
+
+        $query = EngUtilityProject::visibleTo(Auth::user())->with([
+            'flows',
+            'latestLog',
+            'schedules' => $scheduleFilter,
+        ]);
+
+        if ($canViewAllBagian && $bagian !== '' && strtolower($bagian) !== 'all') {
+            $query->where('bagian', $bagian);
+        }
+
+        if ($area !== '' && strtolower($area) !== 'all') {
+            $query->where('area', $area);
+        }
+        if ($kategori !== '' && strtolower($kategori) !== 'all') {
+            $query->where('kategori', $kategori);
+        }
+        if ($priority !== '' && strtolower($priority) !== 'all') {
+            $query->where('priority', $priority);
+        }
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('nama_project', 'like', "%{$search}%")
+                    ->orWhere('nomor_project', 'like', "%{$search}%")
+                    ->orWhere('target_result', 'like', "%{$search}%")
+                    ->orWhere('area', 'like', "%{$search}%")
+                    ->orWhere('kategori', 'like', "%{$search}%");
+            });
+        }
+
+        $projects = $query->orderBy('area')->orderBy('id', 'asc')->get();
+
+        if ($status !== '' && strtolower($status) !== 'all') {
+            $projects = $projects->filter(fn($p) => $p->effective_status === $status)->values();
+        }
+        if ($fase !== '' && strtolower($fase) !== 'all') {
+            $projects = $projects->filter(fn($p) => $p->fase === $fase)->values();
+        }
+
+        $rows = [];
+        $activePerSlot = [];
+        foreach ($slots as $sl) {
+            $activePerSlot[$sl['key']] = 0;
+        }
+
+        foreach ($projects as $prj) {
+            $periodSchedules = $prj->schedules;
+            $activeSlots = [];
+            $source = 'none';
+
+            if ($periodSchedules->isNotEmpty()) {
+                $source = 'fase3_schedule';
+                foreach ($periodSchedules as $sc) {
+                    if ($mode === 'year') {
+                        $mNum = (int) substr((string) $sc->bulan, 5, 2);
+                        if ($mNum >= 1 && $mNum <= 12) {
+                            $activeSlots[$mNum] = true;
+                        }
+                    } else {
+                        $sw = max(1, min($slotCount, (int) $sc->start_week));
+                        $ew = max($sw, min($slotCount, (int) $sc->end_week));
+                        for ($w = $sw; $w <= $ew; $w++) {
+                            $activeSlots[$w] = true;
+                        }
+                    }
+                }
+            } else {
+                // Fallback ke rentang start_date - finish_date project yang beririsan dengan periode terpilih
+                $rawStart = $prj->getRawOriginal('start_date');
+                $rawFinish = $prj->getRawOriginal('finish_date');
+                if ($rawStart || $rawFinish) {
+                    $pStart = $rawStart ? Carbon::parse($rawStart)->startOfDay() : Carbon::parse($rawFinish)->startOfDay();
+                    $pEnd = $rawFinish ? Carbon::parse($rawFinish)->endOfDay() : Carbon::parse($rawStart)->endOfDay();
+
+                    if ($pStart->lte($periodEnd) && $pEnd->gte($periodStart)) {
+                        $source = 'project_timeline';
+                        foreach ($slots as $sl) {
+                            $sStart = Carbon::parse($sl['start_date'])->startOfDay();
+                            $sEnd = Carbon::parse($sl['end_date'])->endOfDay();
+                            if ($pStart->lte($sEnd) && $pEnd->gte($sStart)) {
+                                $activeSlots[$sl['index']] = true;
+                            }
+                        }
+                    }
+                }
+            }
+
+            $activeSlotNums = array_keys($activeSlots);
+            sort($activeSlotNums);
+
+            if ($onlyScheduled && empty($activeSlotNums)) {
+                continue;
+            }
+
+            foreach ($activeSlotNums as $sn) {
+                $keyPrefix = $mode === 'year' ? 'M' : 'W';
+                $activePerSlot["{$keyPrefix}{$sn}"]++;
+            }
+
+            $startSlotNum = !empty($activeSlotNums) ? $activeSlotNums[0] : null;
+            $endSlotNum = !empty($activeSlotNums) ? $activeSlotNums[count($activeSlotNums) - 1] : null;
+            $durationSlots = !empty($activeSlotNums) ? (($endSlotNum - $startSlotNum) + 1) : 0;
+
+            $flowSummary = $prj->flows->isNotEmpty() ? $prj->computeFlowProgress() : null;
+            $color = $this->getAreaHexColor($prj->area);
+
+            $rows[] = [
+                'id' => $prj->id,
+                'bagian' => $prj->bagian ?: 'EUT',
+                'nomor_project' => $prj->nomor_project,
+                'nama_project' => $prj->nama_project,
+                'target_result' => $prj->target_result ?: ($prj->latest_note ?: '-'),
+                'area' => $prj->area,
+                'kategori' => $prj->kategori,
+                'priority' => $prj->priority ?: 'Medium',
+                'fase' => $prj->fase ?: 'Fase 1',
+                'fase_short' => EngUtilityProject::FASE_SHORT_LABELS[$prj->fase] ?? $prj->fase,
+                'status' => $prj->effective_status,
+                'progress' => (int) $prj->progress,
+                'flow_done' => $flowSummary ? $flowSummary['overall']['done_count'] : 0,
+                'flow_applicable' => $flowSummary ? $flowSummary['overall']['applicable_count'] : 21,
+                'start_slot' => $startSlotNum,
+                'end_slot' => $endSlotNum,
+                'duration_slots' => $durationSlots,
+                'start_week_num' => $startSlotNum,
+                'end_week_num' => $endSlotNum,
+                'duration_weeks' => $durationSlots,
+                'active_weeks' => $activeSlotNums,
+                'schedule_source' => $source,
+                'color' => $color,
+                'tracking_url' => route('utility.project.tracking', $prj->id),
+                'sub_schedules' => $periodSchedules->map(function ($sc) use ($mode, $slotCount, $color) {
+                    if ($mode === 'year') {
+                        $mNum = max(1, min(12, (int) substr((string) $sc->bulan, 5, 2)));
+                        $sw = $mNum;
+                        $ew = $mNum;
+                        $rangeLabel = $sc->bulan . " (W{$sc->start_week}-W{$sc->end_week})";
+                    } else {
+                        $sw = max(1, min($slotCount, (int) $sc->start_week));
+                        $ew = max($sw, min($slotCount, (int) $sc->end_week));
+                        $rangeLabel = "W{$sw}-W{$ew}";
+                    }
+                    return [
+                        'id' => $sc->id,
+                        'nama_pekerjaan' => $sc->nama_pekerjaan,
+                        'deskripsi' => $sc->deskripsi,
+                        'pic' => $sc->pic,
+                        'start_slot' => $sw,
+                        'end_slot' => $ew,
+                        'range_label' => $rangeLabel,
+                        'start_week' => $sw,
+                        'end_week' => $ew,
+                        'duration_weeks' => ($ew - $sw) + 1,
+                        'status' => $sc->status,
+                        'progress' => (int) $sc->progress,
+                        'target_output' => $sc->target_output,
+                        'warna' => $sc->warna ?: $color,
+                    ];
+                })->values(),
+            ];
+        }
+
+        $rowsCollection = collect($rows);
+        $scheduledOnly = $rowsCollection->filter(fn($r) => $r['duration_slots'] > 0);
+        $legendAreas = $rowsCollection->pluck('area')->unique()->values()->map(fn($a) => [
+            'area' => $a,
+            'color' => $this->getAreaHexColor($a),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'mode' => $mode,
+            'bulan' => $bulan,
+            'tahun' => $tahun,
+            'bulan_label' => $periodLabel,
+            'period_label' => $periodLabel,
+            'slots' => $slots,
+            'weeks' => $slots,
+            'legend' => $legendAreas,
+            'rows' => $rows,
+            'footer' => [
+                'total_projects' => $rowsCollection->count(),
+                'scheduled_projects' => $scheduledOnly->count(),
+                'avg_progress' => $rowsCollection->count() > 0 ? round($rowsCollection->avg('progress'), 0) : 0,
+                'avg_duration' => $scheduledOnly->count() > 0 ? round($scheduledOnly->avg('duration_slots'), 1) : 0,
+                'active_per_slot' => $activePerSlot,
+                'active_per_week' => $activePerSlot,
+            ],
+        ]);
+    }
+
+    // ── Private Helpers for Flow & Weekly Schedule ──
+
+    private function buildFlowPayload(EngUtilityProject $project): array
+    {
+        $flows = $project->flows()->with(['documents.uploader', 'completedBy'])->get();
+        $project->setRelation('flows', $flows);
+        $summary = $project->computeFlowProgress();
+
+        $templateMeta = collect(EngUtilityProject::FLOW_TEMPLATE)->keyBy('item_key');
+        $scheduleCount = $project->schedules()->count();
+
+        $grouped = [];
+        foreach (array_keys(EngUtilityProject::FASE_OPTIONS) as $faseKey) {
+            $items = $flows->where('fase', $faseKey)->values()->map(function ($flow) use ($templateMeta) {
+                $meta = $templateMeta->get($flow->item_key, []);
+                return [
+                    'id' => $flow->id,
+                    'fase' => $flow->fase,
+                    'item_key' => $flow->item_key,
+                    'item_label' => $flow->item_label,
+                    'urutan' => (int) $flow->urutan,
+                    'status' => $flow->status,
+                    'nilai_dokumen' => $flow->nilai_dokumen,
+                    'catatan' => $flow->catatan,
+                    'doc_placeholder' => $meta['doc_placeholder'] ?? 'Nomor / keterangan dokumen...',
+                    'doc_num_label' => $meta['doc_num_label'] ?? 'Nomor Dokumen / Referensi',
+                    'req_detail' => !empty($meta['req_detail']),
+                    'req_doc_num' => !empty($meta['req_doc_num']),
+                    'req_file' => !empty($meta['req_file']),
+                    'is_schedule' => !empty($meta['is_schedule']),
+                    'completed_at' => $flow->completed_at ? $flow->completed_at->format('d M Y H:i') : null,
+                    'completed_by' => $flow->completedBy ? ($flow->completedBy->username ?: $flow->completedBy->fullname) : null,
+                    'documents' => $flow->documents->map(fn($d) => $this->formatDocument($d))->values(),
+                ];
+            });
+
+            $grouped[] = array_merge($summary['phases'][$faseKey], [
+                'items' => $items,
+            ]);
+        }
+
+        return [
+            'overall' => $summary['overall'],
+            'active_fase' => $summary['active_fase'],
+            'phases' => $grouped,
+            'schedule_count' => $scheduleCount,
+        ];
+    }
+
+    private function formatDocument(EngUtilityProjectFlowDocument $doc): array
+    {
+        $sizeKb = $doc->ukuran_file ? round($doc->ukuran_file / 1024, 1) : 0;
+        return [
+            'id' => $doc->id,
+            'nama_file' => $doc->nama_file,
+            'mime_type' => $doc->mime_type,
+            'ukuran_label' => $sizeKb >= 1024 ? round($sizeKb / 1024, 2) . ' MB' : $sizeKb . ' KB',
+            'uploaded_by' => $doc->uploader ? ($doc->uploader->username ?: $doc->uploader->fullname) : 'User',
+            'uploaded_at' => $doc->created_at ? $doc->created_at->format('d M Y H:i') : '-',
+            'preview_url' => route('utility.project.flow.document.download', $doc->id),
+            'download_url' => route('utility.project.flow.document.download', ['docId' => $doc->id, 'download' => 1]),
+        ];
+    }
+
+    private function buildWeeksMetaForMonth(string $bulan): array
+    {
+        $start = Carbon::createFromFormat('Y-m', $bulan)->startOfMonth();
+        $daysInMonth = $start->daysInMonth;
+
+        $ranges = [
+            1 => [1, min(7, $daysInMonth)],
+            2 => [8, min(14, $daysInMonth)],
+            3 => [15, min(21, $daysInMonth)],
+            4 => [22, min(28, $daysInMonth)],
+        ];
+        if ($daysInMonth > 28) {
+            $ranges[5] = [29, $daysInMonth];
+        }
+
+        $meta = [];
+        foreach ($ranges as $w => [$d1, $d2]) {
+            $meta[] = [
+                'week' => $w,
+                'key' => "W{$w}",
+                'label' => "W{$w}",
+                'date_range' => "{$d1}-{$d2}",
+                'start_date' => $start->copy()->day($d1)->format('Y-m-d'),
+                'end_date' => $start->copy()->day($d2)->format('Y-m-d'),
+            ];
+        }
+
+        return $meta;
+    }
+
+    private function getAreaHexColor(?string $area): string
+    {
+        $key = strtolower(trim((string) $area));
+        return match (true) {
+            str_contains($key, 'boiler') => '#d97706',     // Amber/Orange
+            str_contains($key, 'utility') => '#2563eb',    // Cobalt Blue
+            str_contains($key, 'wwtp') => '#0e7452',       // Emerald
+            str_contains($key, 'mtc') => '#6d28d9',        // Violet
+            str_contains($key, 'epr') => '#0284c7',        // Ocean Blue
+            str_contains($key, 'kalibrasi') || str_contains($key, 'project') => '#7c3aed', // Purple
+            str_contains($key, 'ite') => '#284b8c',        // Royal Navy
+            default => '#475569',                          // Slate
+        };
     }
 }

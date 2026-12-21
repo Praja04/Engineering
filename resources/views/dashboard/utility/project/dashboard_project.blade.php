@@ -1,24 +1,18 @@
 @extends('layouts.app')
 
-@section('title', 'Dashboard Project Engineering Utility')
+@section('title', 'Dashboard Project Engineering')
 
 @section('styles')
+    @include('dashboard.utility.project._neu_styles')
     <style>
-        /* Fix Sticky Header in Dark Theme & Light Theme */
+        /* Sticky Table Header aligned to Light/Dark table tokens */
         .table-sticky-header th {
             position: sticky;
             top: 0;
             z-index: 3;
-            background-color: #f3f6f9 !important;
-            color: #495057 !important;
-            box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.08);
-        }
-
-        [data-layout-mode="dark"] .table-sticky-header th,
-        [data-bs-theme="dark"] .table-sticky-header th {
-            background-color: #262a2f !important;
-            color: #ced4da !important;
-            box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.1);
+            background-color: var(--neu-table-head) !important;
+            color: var(--neu-muted) !important;
+            border-bottom: 1px solid var(--neu-divider) !important;
         }
 
         /* Apexcharts data labels high contrast */
@@ -31,7 +25,7 @@
             font-weight: 700 !important;
         }
 
-        /* ApexCharts Axis Labels, Titles & Legend - Solid Black */
+        /* ApexCharts Axis Labels, Titles & Legend - Verified High Contrast Ink */
         .apexcharts-text.apexcharts-yaxis-label,
         .apexcharts-text.apexcharts-xaxis-label,
         .apexcharts-yaxis-label,
@@ -42,13 +36,13 @@
         .apexcharts-xaxis text,
         .apexcharts-yaxis-title text,
         .apexcharts-xaxis-title text {
-            fill: #000000 !important;
-            color: #000000 !important;
+            fill: #162032 !important;
+            color: #162032 !important;
             font-weight: 600 !important;
         }
 
         .apexcharts-legend-text {
-            color: #000000 !important;
+            color: #162032 !important;
             font-weight: 600 !important;
         }
 
@@ -75,18 +69,18 @@
         [data-bs-theme="dark"] .apexcharts-yaxis-title text,
         [data-bs-theme="dark"] .apexcharts-xaxis-title text,
         [data-bs-theme="dark"] .apexcharts-legend-text {
-            fill: #f8fafc !important;
-            color: #f8fafc !important;
+            fill: #F1F5F9 !important;
+            color: #F1F5F9 !important;
         }
 
-        /* ApexCharts Tooltip Dark Styling (Kontras Tinggi & Tidak Nyaru) */
+        /* ApexCharts Tooltip High Contrast */
         .apexcharts-tooltip.apexcharts-theme-dark,
         .apexcharts-tooltip.apexcharts-theme-light,
         .apexcharts-tooltip {
-            background: #1e293b !important;
+            background: #182230 !important;
             border: 1px solid #334155 !important;
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.5) !important;
-            border-radius: 8px !important;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.45) !important;
+            border-radius: 10px !important;
             overflow: hidden !important;
             padding: 0 !important;
         }
@@ -94,7 +88,7 @@
         .apexcharts-tooltip-title {
             background: #0f172a !important;
             border-bottom: 1px solid #334155 !important;
-            color: #38bdf8 !important;
+            color: #60A5FA !important;
             font-size: 12px !important;
             font-weight: 700 !important;
             padding: 6px 12px !important;
@@ -139,182 +133,181 @@
             border-radius: 50% !important;
         }
 
-        /* Multi-select Dropdown Custom Styles */
+        /* Multi-select Dropdown Tactile Styles */
         .custom-filter-dropdown .filter-btn {
             height: 38px;
-            font-size: 13px;
-            border-color: #ced4da;
-            transition: all 0.2s ease;
+            font-size: 12.5px;
+            border-radius: 10px;
+            background: var(--neu-surface) !important;
+            color: var(--neu-ink) !important;
+            border: 1px solid rgba(255, 255, 255, 0.3) !important;
+            box-shadow: var(--neu-shadow-raised-sm) !important;
+            transition: box-shadow 0.14s ease, color 0.14s ease;
         }
-
-        .custom-filter-dropdown .filter-btn:hover,
-        .custom-filter-dropdown .filter-btn:focus {
-            background-color: #f8f9fa;
-            border-color: #b1b8be;
+        [data-layout-mode="dark"] .custom-filter-dropdown .filter-btn,
+        [data-bs-theme="dark"] .custom-filter-dropdown .filter-btn {
+            border-color: rgba(255, 255, 255, 0.05) !important;
         }
-
         .custom-filter-dropdown .filter-btn.is-active {
-            border-color: #0d6efd;
-            background-color: #f0f7ff;
-            color: #0d6efd !important;
+            box-shadow: var(--neu-shadow-inset-sm) !important;
+            border-color: var(--neu-accent) !important;
+            color: var(--neu-accent) !important;
             font-weight: 600;
         }
-
         .custom-filter-dropdown .dropdown-menu {
-            border-radius: 10px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+            border-radius: 14px;
+            background: var(--neu-surface) !important;
+            color: var(--neu-ink) !important;
+            border: 1px solid var(--neu-divider) !important;
+            box-shadow: var(--neu-shadow-raised) !important;
             z-index: 1050;
         }
-
         .custom-filter-dropdown .dropdown-item {
             cursor: pointer;
-            transition: background-color 0.15s ease;
+            color: var(--neu-ink);
+            border-radius: 8px;
+            transition: background-color 0.14s ease;
         }
-
         .custom-filter-dropdown .option-item {
             display: flex !important;
             align-items: center;
         }
-
         .custom-filter-dropdown .option-item.d-none {
             display: none !important;
         }
-
         .custom-filter-dropdown .dropdown-item:hover {
-            background-color: #f1f5f9;
+            background-color: rgba(40, 75, 140, 0.07);
         }
-
-        .custom-filter-dropdown .dropdown-item:active {
-            background-color: #e2e8f0;
-            color: inherit;
-        }
-
-        .cursor-pointer {
-            cursor: pointer !important;
-        }
-
-        .filter-options-list::-webkit-scrollbar {
-            width: 5px;
-        }
-
+        .filter-options-list::-webkit-scrollbar { width: 5px; }
         .filter-options-list::-webkit-scrollbar-thumb {
-            background-color: #cbd5e1;
+            background-color: var(--neu-dark);
             border-radius: 4px;
-        }
-
-        [data-layout-mode="dark"] .custom-filter-dropdown .filter-btn,
-        [data-bs-theme="dark"] .custom-filter-dropdown .filter-btn {
-            background-color: #212529 !important;
-            border-color: #32383e !important;
-            color: #ced4da !important;
-        }
-
-        [data-layout-mode="dark"] .custom-filter-dropdown .filter-btn:hover,
-        [data-bs-theme="dark"] .custom-filter-dropdown .filter-btn:hover {
-            background-color: #2a3036 !important;
-        }
-
-        [data-layout-mode="dark"] .custom-filter-dropdown .filter-btn.is-active,
-        [data-bs-theme="dark"] .custom-filter-dropdown .filter-btn.is-active {
-            border-color: #0d6efd !important;
-            background-color: rgba(13, 110, 253, 0.15) !important;
-            color: #3b82f6 !important;
-        }
-
-        [data-layout-mode="dark"] .custom-filter-dropdown .dropdown-menu,
-        [data-bs-theme="dark"] .custom-filter-dropdown .dropdown-menu {
-            background-color: #212529 !important;
-            border: 1px solid #32383e !important;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5) !important;
-        }
-
-        [data-layout-mode="dark"] .custom-filter-dropdown .dropdown-item:hover,
-        [data-bs-theme="dark"] .custom-filter-dropdown .dropdown-item:hover {
-            background-color: #2a3036 !important;
         }
     </style>
 @endsection
 
 @section('content')
-    <div class="page-content">
-        <div class="container-fluid">
+    <div class="page-content neu-canvas">
+        <div class="container-fluid py-2">
 
-            {{-- ── Header Banner ── --}}
-            <div class="row">
-                <div class="col-12">
-                    <div class="card border-0 shadow-sm"
-                        style="background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); border-radius: 12px;">
-                        <div class="card-body p-3 p-md-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
-                            <div>
-                                <h4 class="text-white fw-bold mb-1">
-                                    <i class="ri-dashboard-2-line text-warning me-2"></i>
-                                    Dashboard Project Engineering Utility
-                                </h4>
-                                <p class="text-white-50 mb-0 fs-13">
-                                    Monitoring visual performa dan status seluruh project utility (Boiler, Utility, WWTP,
-                                    MTC)
-                                </p>
-                            </div>
-                            <div class="d-flex flex-wrap gap-2 align-items-center">
-                                <button type="button" id="btnToggleFilterPanel"
-                                    class="btn btn-outline-light btn-sm fw-semibold shadow-sm"
-                                    title="Tampilkan / Sembunyikan Filter">
-                                    <i class="ri-filter-3-line me-1"></i> <span id="textToggleFilter">Filter Data</span>
-                                </button>
-                                <button type="button" id="btnToggleAlertTerlambat"
-                                    class="btn btn-danger btn-sm fw-semibold shadow-sm"
-                                    title="Tampilkan / Sembunyikan Alert Project Terlambat"
-                                    style="display: {{ ($kpis['terlambat'] ?? 0) > 0 ? 'inline-flex' : 'none' }}; align-items: center;">
-                                    <i class="ri-error-warning-fill me-1"></i> <span
-                                        id="headerTerlambatCount">{{ $kpis['terlambat'] ?? 0 }}</span> Terlambat
-                                </button>
-                                <button type="button" id="btnRefreshDashboard"
-                                    class="btn btn-outline-light btn-sm fw-semibold shadow-sm">
-                                    <i class="ri-refresh-line me-1"></i> Refresh Data
-                                </button>
-                                <a href="{{ route('utility.project.data') }}"
-                                    class="btn btn-light btn-sm fw-semibold shadow-sm">
-                                    <i class="ri-table-line me-1 text-primary"></i> Data Project & Tracking
-                                </a>
-                                <a href="{{ route('utility.project.form') }}"
-                                    class="btn btn-warning btn-sm fw-semibold shadow-sm">
-                                    <i class="ri-add-line me-1"></i> Buat Project Baru
-                                </a>
-                            </div>
-                        </div>
+            {{-- Header --}}
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 pb-3 mb-4 neu-divider-b">
+                <div>
+                    <div class="fs-12 neu-muted mb-1">
+                        Project Engineering / Dashboard
+                        @if (empty($canViewAllBagian) && !empty($userBagian))
+                            &middot; <strong class="neu-accent-text">Bagian {{ $userBagian }}</strong>
+                        @elseif (!empty($canViewAllBagian))
+                            &middot; <strong class="neu-accent-text">Semua Bagian</strong>
+                        @endif
                     </div>
+                    <h4 class="fw-bold mb-0 neu-ink">Dashboard Project Engineering</h4>
+                </div>
+                <div class="d-flex flex-wrap gap-2 align-items-center">
+                    <button type="button" id="btnToggleFilterPanel"
+                        class="neu-btn neu-btn-sm"
+                        title="Tampilkan / Sembunyikan Filter">
+                        <span id="textToggleFilter">Filter Data</span>
+                    </button>
+                    <button type="button" id="btnToggleAlertTerlambat"
+                        class="neu-btn neu-btn-sm neu-btn-danger"
+                        title="Tampilkan / Sembunyikan Alert Project Terlambat"
+                        style="display: {{ ($kpis['terlambat'] ?? 0) > 0 ? 'inline-flex' : 'none' }}; align-items: center;">
+                        <span class="neu-dot neu-dot-late"></span>
+                        <span id="headerTerlambatCount">{{ $kpis['terlambat'] ?? 0 }}</span> Terlambat
+                    </button>
+                    <button type="button" id="btnRefreshDashboard"
+                        class="neu-btn neu-btn-sm">
+                        Refresh
+                    </button>
+                    <a href="{{ route('utility.project.roadmap') }}"
+                        class="neu-btn neu-btn-sm">
+                        Roadmap Mingguan
+                    </a>
+                    @can('permission', 'project_utility_menu')
+                        <a href="{{ route('utility.project.data') }}"
+                            class="neu-btn neu-btn-sm">
+                            Daftar Project
+                        </a>
+                        <a href="{{ route('utility.project.form') }}"
+                            class="neu-btn neu-btn-sm neu-btn-primary">
+                            + Project Baru
+                        </a>
+                    @endcan
                 </div>
             </div>
 
-            {{-- ── Alert Terlambat (Default dihilangkan / disembunyikan dulu) ── --}}
-            <div id="alertTerlambatBanner" class="alert alert-danger border-0 shadow-sm mb-3" role="alert"
-                style="display: none;">
-                <div class="d-flex align-items-center">
-                    <i class="ri-error-warning-fill fs-20 me-2 text-danger"></i>
-                    <div class="flex-grow-1">
-                        <strong>Perhatian:</strong> Terdapat <strong id="alertTerlambatCount">{{ $kpis['terlambat'] ?? 0 }}
+            {{-- Alert Terlambat (Toggleable) --}}
+            <div id="alertTerlambatBanner" class="neu-panel p-3 mb-4" role="alert"
+                style="display: none; border-left: 4px solid var(--neu-danger);">
+                <div class="d-flex flex-wrap align-items-center gap-3">
+                    <span class="neu-dot neu-dot-late" style="width:10px;height:10px;"></span>
+                    <div class="flex-grow-1 fs-13 neu-ink">
+                        <strong class="neu-danger-text">Perhatian:</strong> Terdapat <strong id="alertTerlambatCount" class="neu-danger-text">{{ $kpis['terlambat'] ?? 0 }}
                             project</strong> yang berstatus terlambat (belum selesai melewati batas deadline).
                     </div>
                     <a href="{{ route('utility.project.data', ['status' => 'Terlambat']) }}"
-                        class="btn btn-sm btn-danger ms-2 text-nowrap">
-                        Lihat Project Terlambat <i class="ri-arrow-right-s-line"></i>
+                        class="neu-btn neu-btn-sm neu-btn-danger text-nowrap">
+                        Lihat Project Terlambat
                     </a>
-                    <button type="button" class="btn-close ms-2" id="btnCloseAlertTerlambat" aria-label="Close"
-                        title="Tutup Alert"></button>
+                    <button type="button" class="neu-btn neu-btn-sm" id="btnCloseAlertTerlambat" aria-label="Tutup peringatan terlambat"
+                        title="Tutup Alert">Tutup</button>
                 </div>
             </div>
 
-            {{-- ── Filter Dashboard Panel (Default dihilangkan / disembunyikan dulu) ── --}}
-            <div class="card border-0 shadow-sm mb-3" id="dashFilterCard" style="display: none;">
-                <div class="card-body p-3">
-                    <div class="d-flex justify-content-between align-items-center mb-2 pb-1 border-bottom">
-                        <span class="fs-12 fw-bold text-uppercase text-muted">
-                            <i class="ri-filter-3-line text-primary me-1"></i>Filter Dashboard Project
+            {{-- Filter Dashboard Panel (Toggleable) --}}
+            <div class="neu-panel p-3 mb-4" id="dashFilterCard" style="display: none;">
+                <div>
+                    <div class="d-flex justify-content-between align-items-center mb-3 pb-2 neu-divider-b">
+                        <span class="fs-12 fw-bold text-uppercase neu-muted">
+                            <i class="ri-filter-3-line neu-accent-text me-1"></i>Filter Dashboard Project
                         </span>
-                        <button type="button" class="btn-close fs-11" id="btnHideFilterCard" aria-label="Close"
-                            title="Sembunyikan Panel Filter"></button>
+                        <button type="button" class="neu-btn neu-btn-sm" id="btnHideFilterCard" aria-label="Sembunyikan panel filter"
+                            title="Sembunyikan Panel Filter">Tutup</button>
                     </div>
                     <form id="dashFilterForm" class="row g-2 align-items-center">
+                        @if (!empty($canViewAllBagian))
+                            {{-- Bagian Filter (Khusus Dept Head & FM) --}}
+                            <div class="col-xl-2 col-md-4 col-sm-6">
+                                <div class="dropdown custom-filter-dropdown" data-filter="bagian">
+                                    <button
+                                        class="btn btn-outline-light text-dark bg-white border w-100 d-flex justify-content-between align-items-center text-truncate dropdown-toggle shadow-none py-2 px-2 filter-btn"
+                                        type="button" id="dropdownBagianBtn" data-bs-toggle="dropdown"
+                                        data-bs-auto-close="outside" aria-expanded="false">
+                                        <span class="filter-btn-text text-truncate me-1">
+                                            <i class="ri-building-2-line text-muted me-1"></i><span class="label-text">Semua Bagian</span>
+                                        </span>
+                                        <span class="badge bg-primary rounded-pill filter-count-badge d-none">0</span>
+                                    </button>
+                                    <div class="dropdown-menu p-2 shadow-lg border-0 rounded-3" style="min-width: 220px;"
+                                        aria-labelledby="dropdownBagianBtn">
+                                        <div class="d-flex justify-content-between align-items-center pb-2 mb-2 border-bottom">
+                                            <small class="fw-bold text-muted text-uppercase fs-11">Filter Bagian</small>
+                                            <div class="d-flex gap-2">
+                                                <a href="javascript:void(0)"
+                                                    class="fs-11 text-primary text-decoration-none fw-medium btn-select-all"
+                                                    data-target="bagian">Pilih Semua</a>
+                                                <span class="text-muted fs-11">|</span>
+                                                <a href="javascript:void(0)"
+                                                    class="fs-11 text-danger text-decoration-none fw-medium btn-clear-filter"
+                                                    data-target="bagian">Reset</a>
+                                            </div>
+                                        </div>
+                                        <div class="filter-options-list">
+                                            @foreach ($bagianOptions ?? \App\Models\Utility\EngUtilityProject::BAGIAN_OPTIONS as $bKey => $bLabel)
+                                                <label
+                                                    class="dropdown-item px-2 py-1 rounded-2 d-flex align-items-center gap-2 cursor-pointer mb-0 option-item">
+                                                    <input class="form-check-input mt-0 filter-checkbox filter-checkbox-bagian"
+                                                        type="checkbox" value="{{ $bKey }}"
+                                                        {{ in_array($bKey, $bagianList ?? []) ? 'checked' : '' }}>
+                                                    <span class="fs-12">{{ $bLabel }}</span>
+                                                </label>
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        @endif
 
                         {{-- Tahun Filter (Dropdown Multi-Select) --}}
                         <div class="col-xl-2 col-md-4 col-sm-6">
@@ -389,21 +382,29 @@
                                         @php
                                             $faseListConfig = [
                                                 'Fase 1' => [
-                                                    'label' => 'Fase 1: Konsep Project',
+                                                    'label' => 'Fase 1: Konsep & Persetujuan',
                                                     'badge' => 'bg-info-subtle text-info border border-info-subtle',
                                                     'icon' => 'ri-lightbulb-line',
                                                 ],
                                                 'Fase 2' => [
-                                                    'label' => 'Fase 2: Administrasi (IO/ PR/ PO)',
-                                                    'badge' =>
-                                                        'bg-warning-subtle text-warning border border-warning-subtle',
+                                                    'label' => 'Fase 2: RAB, IO & Procurement',
+                                                    'badge' => 'bg-warning-subtle text-warning border border-warning-subtle',
                                                     'icon' => 'ri-file-list-3-line',
                                                 ],
                                                 'Fase 3' => [
-                                                    'label' => 'Fase 3: Proses Pekerjaan',
-                                                    'badge' =>
-                                                        'bg-primary-subtle text-primary border border-primary-subtle',
+                                                    'label' => 'Fase 3: Eksekusi & Trial',
+                                                    'badge' => 'bg-primary-subtle text-primary border border-primary-subtle',
                                                     'icon' => 'ri-tools-line',
+                                                ],
+                                                'Fase 4' => [
+                                                    'label' => 'Fase 4: Sosialisasi & Dokumentasi',
+                                                    'badge' => 'bg-secondary-subtle text-secondary border border-secondary-subtle',
+                                                    'icon' => 'ri-book-open-line',
+                                                ],
+                                                'Fase 5' => [
+                                                    'label' => 'Fase 5: Serah Terima User',
+                                                    'badge' => 'bg-success-subtle text-success border border-success-subtle',
+                                                    'icon' => 'ri-hand-heart-line',
                                                 ],
                                             ];
                                         @endphp
@@ -666,180 +667,103 @@
                 </div>
             </div>
 
-            {{-- ── 5 KPI Cards (Light Bootstrap) ── --}}
-            <div class="row g-3 mb-3">
-                {{-- Total Project --}}
+            {{-- Asymmetric Tactile KPI Strip (Primary Operational Gauge + 3 Status Tiles) --}}
+            <div class="row g-3 mb-4">
+                <div class="col-xl-5 col-lg-12">
+                    <div class="neu-panel p-3 h-100 d-flex flex-column justify-content-between">
+                        <div class="d-flex justify-content-between align-items-start gap-3">
+                            <div>
+                                <div class="fs-11 neu-muted fw-semibold text-uppercase">Portofolio Aktif</div>
+                                <div class="d-flex align-items-baseline gap-2 mt-1">
+                                    <span class="fw-bold neu-tabular neu-ink" style="font-size: 32px; line-height: 1;" id="kpiTotal">{{ $kpis['total'] }}</span>
+                                    <span class="fs-12 neu-muted">project di <span id="kpiActiveCategories">{{ $kpis['active_categories'] }}</span> kategori</span>
+                                </div>
+                            </div>
+                            <div class="text-end">
+                                <div class="fs-11 neu-muted fw-semibold text-uppercase">Rata-Rata Progress</div>
+                                <div class="fs-22 fw-bold neu-tabular neu-accent-text mt-1" id="kpiAvgProgress">{{ $kpis['avg_progress'] }}%</div>
+                            </div>
+                        </div>
+                        <div class="neu-track mt-3">
+                            <div class="neu-track-fill" id="kpiAvgProgressBar" role="progressbar"
+                                style="width: {{ $kpis['avg_progress'] }}%;"
+                                aria-valuenow="{{ $kpis['avg_progress'] }}" aria-valuemin="0" aria-valuemax="100">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="col-xl col-md-4 col-sm-6">
-                    <div class="card card-animate border-0 shadow-sm mb-0">
-                        <div class="card-body" style="padding: 10px 14px;">
-                            <div class="d-flex align-items-center justify-content-between">
-                                <div>
-                                    <p class="text-uppercase fw-bold text-dark fs-12 mb-1">Total Project</p>
-                                    <h1 class="mb-0 fw-bold" id="kpiTotal">{{ $kpis['total'] }}</h1>
-                                </div>
-                                <div class="avatar-sm flex-shrink-0" style="width: 38px; height: 38px;">
-                                    <span class="avatar-title rounded-circle fs-4" style="width: 38px; height: 38px;">
-                                        <i class="ri-folders-line"></i>
-                                    </span>
-                                </div>
-                            </div>
-                            <div class="d-flex align-items-center text-dark mt-1">
-                                <span class="badge bg-light text-dark border me-1 fw-semibold px-1.5 py-0.5 fs-11"
-                                    id="kpiActiveCategories">{{ $kpis['active_categories'] }}</span>
-                                <span class="text-dark fs-11">Kategori Aktif</span>
-                            </div>
+                    <div class="neu-panel p-3 h-100 d-flex flex-column justify-content-between">
+                        <div class="fs-11 neu-muted fw-semibold text-uppercase d-flex align-items-center gap-2">
+                            <span class="neu-dot neu-dot-done"></span> Selesai
+                        </div>
+                        <div class="d-flex align-items-baseline justify-content-between mt-2">
+                            <h3 class="mb-0 fw-bold neu-tabular neu-success-text" id="kpiSelesai">{{ $kpis['selesai'] }}</h3>
+                            <span class="fs-12 fw-semibold neu-muted neu-tabular" id="kpiSelesaiPct">{{ $kpis['selesai_pct'] }}%</span>
                         </div>
                     </div>
                 </div>
 
-                {{-- Selesai --}}
                 <div class="col-xl col-md-4 col-sm-6">
-                    <div class="card card-animate border-0 shadow-sm mb-0">
-                        <div class="card-body" style="padding: 10px 14px;">
-                            <div class="d-flex align-items-center justify-content-between">
-                                <div>
-                                    <p class="text-uppercase fw-bold text-dark fs-12 mb-1">Selesai</p>
-                                    <h1 class="mb-0 fw-bold text-success" id="kpiSelesai">{{ $kpis['selesai'] }}
-                                    </h1>
-                                </div>
-                                <div class="avatar-sm flex-shrink-0" style="width: 38px; height: 38px;">
-                                    <span class="avatar-title bg-success-subtle text-success rounded-circle fs-4"
-                                        style="width: 38px; height: 38px;">
-                                        <i class="ri-checkbox-circle-line"></i>
-                                    </span>
-                                </div>
-                            </div>
-                            <div class="d-flex align-items-center text-dark mt-1">
-                                <span class="badge bg-success-subtle text-success me-1 fw-semibold px-1.5 py-0.5 fs-11"
-                                    id="kpiSelesaiPct">{{ $kpis['selesai_pct'] }}%</span>
-                                <span class="text-dark fs-11">dari total project</span>
-                            </div>
+                    <div class="neu-panel p-3 h-100 d-flex flex-column justify-content-between">
+                        <div class="fs-11 neu-muted fw-semibold text-uppercase d-flex align-items-center gap-2">
+                            <span class="neu-dot neu-dot-active"></span> On Progress
+                        </div>
+                        <div class="d-flex align-items-baseline justify-content-between mt-2">
+                            <h3 class="mb-0 fw-bold neu-tabular neu-ink" id="kpiOnProgress">{{ $kpis['on_progress'] }}</h3>
+                            <span class="fs-12 fw-semibold neu-muted neu-tabular" id="kpiOnProgressPct">{{ $kpis['on_progress_pct'] }}%</span>
                         </div>
                     </div>
                 </div>
 
-                {{-- On Progress --}}
-                <div class="col-xl col-md-4 col-sm-6">
-                    <div class="card card-animate border-0 shadow-sm mb-0">
-                        <div class="card-body" style="padding: 10px 14px;">
-                            <div class="d-flex align-items-center justify-content-between">
-                                <div>
-                                    <p class="text-uppercase fw-bold text-dark fs-12 mb-1">On Progress</p>
-                                    <h1 class="mb-0 fw-bold text-warning" id="kpiOnProgress">
-                                        {{ $kpis['on_progress'] }}
-                                    </h1>
-                                </div>
-                                <div class="avatar-sm flex-shrink-0" style="width: 38px; height: 38px;">
-                                    <span class="avatar-title bg-warning-subtle text-warning rounded-circle fs-4"
-                                        style="width: 38px; height: 38px;">
-                                        <i class="ri-time-line"></i>
-                                    </span>
-                                </div>
-                            </div>
-                            <div class="d-flex align-items-center text-dark mt-1">
-                                <span class="badge bg-warning-subtle text-warning me-1 fw-semibold px-1.5 py-0.5 fs-11"
-                                    id="kpiOnProgressPct">{{ $kpis['on_progress_pct'] }}%</span>
-                                <span class="text-dark fs-11">sedang berjalan</span>
-                            </div>
+                <div class="col-xl col-md-4 col-sm-12">
+                    <div class="neu-panel p-3 h-100 d-flex flex-column justify-content-between">
+                        <div class="fs-11 neu-muted fw-semibold text-uppercase d-flex align-items-center gap-2">
+                            <span class="neu-dot neu-dot-late"></span> Terlambat
                         </div>
-                    </div>
-                </div>
-
-                {{-- Terlambat --}}
-                <div class="col-xl col-md-6 col-sm-6">
-                    <div class="card card-animate border-0 shadow-sm mb-0">
-                        <div class="card-body" style="padding: 10px 14px;">
-                            <div class="d-flex align-items-center justify-content-between">
-                                <div>
-                                    <p class="text-uppercase fw-bold text-dark fs-12 mb-1">Terlambat</p>
-                                    <h1 class="mb-0 fw-bold text-danger" id="kpiTerlambat">{{ $kpis['terlambat'] }}
-                                    </h1>
-                                </div>
-                                <div class="avatar-sm flex-shrink-0" style="width: 38px; height: 38px;">
-                                    <span class="avatar-title bg-danger-subtle text-danger rounded-circle fs-4"
-                                        style="width: 38px; height: 38px;">
-                                        <i class="ri-error-warning-line"></i>
-                                    </span>
-                                </div>
-                            </div>
-                            <div class="d-flex align-items-center text-dark mt-1">
-                                <span class="badge bg-danger-subtle text-danger me-1 fw-semibold px-1.5 py-0.5 fs-11"
-                                    id="kpiTerlambatPct">{{ $kpis['terlambat_pct'] }}%</span>
-                                <span class="text-dark fs-11">butuh penanganan</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- Rata-Rata Progress --}}
-                <div class="col-xl col-md-6 col-sm-12">
-                    <div class="card card-animate border-0 shadow-sm mb-0">
-                        <div class="card-body" style="padding: 10px 14px;">
-                            <div class="d-flex align-items-center justify-content-between">
-                                <div>
-                                    <p class="text-uppercase fw-bold text-dark fs-12 mb-1">Rata-Rata Progress</p>
-                                    <h1 class="mb-0 fw-bold" id="kpiAvgProgress">
-                                        {{ $kpis['avg_progress'] }}%
-                                    </h1>
-                                </div>
-                                <div class="avatar-sm flex-shrink-0" style="width: 38px; height: 38px;">
-                                    <span class="avatar-title bg-info-subtle text-info rounded-circle fs-4"
-                                        style="width: 38px; height: 38px;">
-                                        <i class="ri-pie-chart-line"></i>
-                                    </span>
-                                </div>
-                            </div>
-                            <div class="d-flex align-items-center text-dark mt-1" style="height: 18px;">
-                                <div class="progress progress-sm flex-grow-1 me-2" style="height: 5px;">
-                                    <div class="progress-bar bg-primary" id="kpiAvgProgressBar" role="progressbar"
-                                        style="width: {{ $kpis['avg_progress'] }}%;"
-                                        aria-valuenow="{{ $kpis['avg_progress'] }}" aria-valuemin="0"
-                                        aria-valuemax="100">
-                                    </div>
-                                </div>
-                                <span class="badge bg-light text-dark border fw-semibold px-1 py-0 fs-11">Progress</span>
-                            </div>
+                        <div class="d-flex align-items-baseline justify-content-between mt-2">
+                            <h3 class="mb-0 fw-bold neu-tabular neu-danger-text" id="kpiTerlambat">{{ $kpis['terlambat'] }}</h3>
+                            <span class="fs-12 fw-semibold neu-muted neu-tabular" id="kpiTerlambatPct">{{ $kpis['terlambat_pct'] }}%</span>
                         </div>
                     </div>
                 </div>
             </div>
 
-            {{-- ── Charts Row 1: Summary Status, Summary Fase & Status per Kategori ── --}}
-            <div class="row g-3 mb-3">
+            {{-- Charts Row: Summary Status, Summary Fase & Status per Kategori --}}
+            <div class="row g-3 mb-4">
                 {{-- Donut Chart: Status Summary --}}
                 <div class="col-xl-3 col-lg-6">
-                    <div class="card border-0 shadow-sm h-100">
-                        <div class="card-header border-bottom py-3">
+                    <div class="neu-panel h-100 d-flex flex-column">
+                        <div class="px-3 py-3 neu-divider-b">
                             <div class="d-flex align-items-center justify-content-between">
-                                <h6 class="card-title mb-0 fw-bold text-dark">
-                                    <i class="ri-pie-chart-2-line text-primary me-2"></i>Status Summary
-                                </h6>
-                                <span class="badge bg-light text-muted border" id="summaryTotalBadge">Total:
+                                <h6 class="mb-0 fw-bold neu-ink fs-14">Status Summary</h6>
+                                <span class="fs-11 fw-semibold neu-muted neu-tabular" id="summaryTotalBadge">Total:
                                     {{ $kpis['total'] }}</span>
                             </div>
                         </div>
-                        <div class="card-body d-flex flex-column justify-content-center">
-                            <div id="chartStatusSummary" style="min-height: 280px;"></div>
-                            <div class="row text-center mt-2 g-1 border-top pt-2">
+                        <div class="p-3 d-flex flex-column justify-content-center flex-grow-1">
+                            <div id="chartStatusSummary" style="min-height: 270px;"></div>
+                            <div class="row text-center mt-2 g-1 neu-divider-t pt-2">
                                 <div class="col-4">
-                                    <span class="d-block text-muted fs-11">Selesai</span>
-                                    <span class="fw-bold text-success fs-13"
+                                    <span class="d-block neu-muted fs-11">Selesai</span>
+                                    <span class="fw-bold neu-success-text fs-13 neu-tabular"
                                         id="summaryPctSelesai">{{ $chartStatusSummary['percentages']['selesai'] }}%</span>
-                                    <small class="text-muted d-block fs-10"
+                                    <small class="neu-muted d-block fs-10 neu-tabular"
                                         id="summaryCountSelesai">({{ $chartStatusSummary['counts']['selesai'] ?? $kpis['selesai'] }})</small>
                                 </div>
-                                <div class="col-4 border-start border-end">
-                                    <span class="d-block text-muted fs-11">On Progress</span>
-                                    <span class="fw-bold text-warning fs-13"
+                                <div class="col-4">
+                                    <span class="d-block neu-muted fs-11">On Progress</span>
+                                    <span class="fw-bold neu-warning-text fs-13 neu-tabular"
                                         id="summaryPctOnProgress">{{ $chartStatusSummary['percentages']['on_progress'] }}%</span>
-                                    <small class="text-muted d-block fs-10"
+                                    <small class="neu-muted d-block fs-10 neu-tabular"
                                         id="summaryCountOnProgress">({{ $chartStatusSummary['counts']['on_progress'] ?? $kpis['on_progress'] }})</small>
                                 </div>
                                 <div class="col-4">
-                                    <span class="d-block text-muted fs-11">Terlambat</span>
-                                    <span class="fw-bold text-danger fs-13"
+                                    <span class="d-block neu-muted fs-11">Terlambat</span>
+                                    <span class="fw-bold neu-danger-text fs-13 neu-tabular"
                                         id="summaryPctTerlambat">{{ $chartStatusSummary['percentages']['terlambat'] }}%</span>
-                                    <small class="text-muted d-block fs-10"
+                                    <small class="neu-muted d-block fs-10 neu-tabular"
                                         id="summaryCountTerlambat">({{ $chartStatusSummary['counts']['terlambat'] ?? $kpis['terlambat'] }})</small>
                                 </div>
                             </div>
@@ -849,40 +773,51 @@
 
                 {{-- Donut Chart: Summary Fase --}}
                 <div class="col-xl-3 col-lg-6">
-                    <div class="card border-0 shadow-sm h-100">
-                        <div class="card-header border-bottom py-3">
+                    <div class="neu-panel h-100 d-flex flex-column">
+                        <div class="px-3 py-3 neu-divider-b">
                             <div class="d-flex align-items-center justify-content-between">
-                                <h6 class="card-title mb-0 fw-bold text-dark">
-                                    <i class="ri-git-commit-line text-info me-2"></i>Summary Fase
-                                </h6>
-                                <span class="badge bg-light text-muted border" id="faseTotalBadge">Total:
+                                <h6 class="mb-0 fw-bold neu-ink fs-14">Summary Fase</h6>
+                                <span class="fs-11 fw-semibold neu-muted neu-tabular" id="faseTotalBadge">Total:
                                     {{ $kpis['total'] }}</span>
                             </div>
                         </div>
-                        <div class="card-body d-flex flex-column justify-content-center">
-                            <div id="chartFaseSummary" style="min-height: 280px;"></div>
-                            <div class="row text-center mt-2 g-1 border-top pt-2">
-                                <div class="col-4">
-                                    <span class="d-block text-muted fs-11" title="Fase 1: Konsep Project">Fase 1</span>
-                                    <span class="fw-bold text-info fs-13"
+                        <div class="p-3 d-flex flex-column justify-content-center flex-grow-1">
+                            <div id="chartFaseSummary" style="min-height: 270px;"></div>
+                            <div class="d-flex justify-content-between text-center mt-2 g-1 neu-divider-t pt-2 flex-wrap">
+                                <div style="flex:1; min-width:50px;">
+                                    <span class="d-block neu-muted fs-10" title="Fase 1: Konsep & Persetujuan">F1</span>
+                                    <span class="fw-bold neu-accent-text fs-12 neu-tabular"
                                         id="fasePct1">{{ $chartFaseSummary['percentages']['fase1'] ?? 0 }}%</span>
-                                    <small class="text-muted d-block fs-10"
+                                    <small class="neu-muted d-block fs-10 neu-tabular"
                                         id="faseCount1">({{ $chartFaseSummary['counts']['fase1'] ?? 0 }})</small>
                                 </div>
-                                <div class="col-4 border-start border-end">
-                                    <span class="d-block text-muted fs-11" title="Fase 2: Administrasi (IO/PR/PO)">Fase
-                                        2</span>
-                                    <span class="fw-bold text-warning fs-13"
+                                <div style="flex:1; min-width:50px;">
+                                    <span class="d-block neu-muted fs-10" title="Fase 2: RAB, IO & Procurement">F2</span>
+                                    <span class="fw-bold neu-warning-text fs-12 neu-tabular"
                                         id="fasePct2">{{ $chartFaseSummary['percentages']['fase2'] ?? 0 }}%</span>
-                                    <small class="text-muted d-block fs-10"
+                                    <small class="neu-muted d-block fs-10 neu-tabular"
                                         id="faseCount2">({{ $chartFaseSummary['counts']['fase2'] ?? 0 }})</small>
                                 </div>
-                                <div class="col-4">
-                                    <span class="d-block text-muted fs-11" title="Fase 3: Pekerjaan Project">Fase 3</span>
-                                    <span class="fw-bold text-primary fs-13"
+                                <div style="flex:1; min-width:50px;">
+                                    <span class="d-block neu-muted fs-10" title="Fase 3: Eksekusi & Trial">F3</span>
+                                    <span class="fw-bold neu-accent-text fs-12 neu-tabular"
                                         id="fasePct3">{{ $chartFaseSummary['percentages']['fase3'] ?? 0 }}%</span>
-                                    <small class="text-muted d-block fs-10"
+                                    <small class="neu-muted d-block fs-10 neu-tabular"
                                         id="faseCount3">({{ $chartFaseSummary['counts']['fase3'] ?? 0 }})</small>
+                                </div>
+                                <div style="flex:1; min-width:50px;">
+                                    <span class="d-block neu-muted fs-10" title="Fase 4: Sosialisasi & Dokumentasi">F4</span>
+                                    <span class="fw-bold neu-ink fs-12 neu-tabular"
+                                        id="fasePct4">{{ $chartFaseSummary['percentages']['fase4'] ?? 0 }}%</span>
+                                    <small class="neu-muted d-block fs-10 neu-tabular"
+                                        id="faseCount4">({{ $chartFaseSummary['counts']['fase4'] ?? 0 }})</small>
+                                </div>
+                                <div style="flex:1; min-width:50px;">
+                                    <span class="d-block neu-muted fs-10" title="Fase 5: Serah Terima User">F5</span>
+                                    <span class="fw-bold neu-success-text fs-12 neu-tabular"
+                                        id="fasePct5">{{ $chartFaseSummary['percentages']['fase5'] ?? 0 }}%</span>
+                                    <small class="neu-muted d-block fs-10 neu-tabular"
+                                        id="faseCount5">({{ $chartFaseSummary['counts']['fase5'] ?? 0 }})</small>
                                 </div>
                             </div>
                         </div>
@@ -891,34 +826,29 @@
 
                 {{-- Horizontal Stacked Bar: Status by Kategori --}}
                 <div class="col-xl-6 col-lg-12">
-                    <div class="card border-0 shadow-sm h-100">
-                        <div class="card-header border-bottom py-3">
+                    <div class="neu-panel h-100 d-flex flex-column">
+                        <div class="px-3 py-3 neu-divider-b">
                             <div class="d-flex align-items-center justify-content-between">
-                                <h6 class="card-title mb-0 fw-bold text-dark">
-                                    <i class="ri-bar-chart-horizontal-line text-primary me-2"></i>Status Project per
-                                    Kategori
-                                </h6>
-                                <small class="text-muted">Akumulasi per kategori pekerjaan</small>
+                                <h6 class="mb-0 fw-bold neu-ink fs-14">Status Project per Kategori</h6>
+                                <small class="neu-muted">Akumulasi per kategori pekerjaan</small>
                             </div>
                         </div>
-                        <div class="card-body">
+                        <div class="p-3 flex-grow-1">
                             <div id="chartStatusByKategori" style="min-height: 330px;"></div>
                         </div>
                     </div>
                 </div>
 
-                {{-- Stacked Bar: Status per Area (Boiler, Utility, WWTP, MTC) --}}
+                {{-- Stacked Bar: Status per Area --}}
                 <div class="col-lg-6">
-                    <div class="card border-0 shadow-sm h-100">
-                        <div class="card-header border-bottom py-3">
+                    <div class="neu-panel h-100 d-flex flex-column">
+                        <div class="px-3 py-3 neu-divider-b">
                             <div class="d-flex align-items-center justify-content-between">
-                                <h6 class="card-title mb-0 fw-bold text-dark">
-                                    <i class="ri-community-line text-primary me-2"></i>Distribusi Status per Area
-                                </h6>
-                                <small class="text-muted">Boiler, Utility, WWTP, MTC</small>
+                                <h6 class="mb-0 fw-bold neu-ink fs-14">Distribusi Status per Area</h6>
+                                <small class="neu-muted">Seluruh Area Aktif</small>
                             </div>
                         </div>
-                        <div class="card-body">
+                        <div class="p-3 flex-grow-1">
                             <div id="chartStatusByArea" style="min-height: 280px;"></div>
                         </div>
                     </div>
@@ -926,22 +856,19 @@
 
                 {{-- Top 5 Attention Projects --}}
                 <div class="col-lg-6">
-                    <div class="card border-0 shadow-sm h-100">
-                        <div class="card-header border-bottom py-3">
+                    <div class="neu-panel h-100 d-flex flex-column overflow-hidden">
+                        <div class="px-3 py-3 neu-divider-b">
                             <div class="d-flex align-items-center justify-content-between">
-                                <h6 class="card-title mb-0 fw-bold text-dark">
-                                    <i class="ri-alarm-warning-line text-warning me-2"></i>Project Prioritas (Perlu
-                                    Perhatian)
-                                </h6>
-                                <a href="{{ route('utility.project.data') }}" class="btn btn-sm btn-soft-primary">
-                                    Lihat Semua <i class="ri-arrow-right-line ms-1"></i>
+                                <h6 class="mb-0 fw-bold neu-ink fs-14">Project Prioritas (Perlu Perhatian)</h6>
+                                <a href="{{ route('utility.project.data') }}" class="neu-btn neu-btn-sm">
+                                    Lihat Semua
                                 </a>
                             </div>
                         </div>
-                        <div class="card-body p-0">
+                        <div class="flex-grow-1">
                             <div class="table-responsive" style="max-height: 312px; overflow-y: auto;">
-                                <table class="table table-hover align-middle mb-0 text-nowrap" style="min-width: 500px;">
-                                    <thead class="fs-12 text-muted table-sticky-header">
+                                <table class="neu-table text-nowrap" style="min-width: 500px;">
+                                    <thead class="table-sticky-header">
                                         <tr>
                                             <th style="min-width: 170px;">Project</th>
                                             <th style="width: 90px;" class="text-center">Prioritas</th>
@@ -953,8 +880,8 @@
                                     </thead>
                                     <tbody id="attentionProjectsBody">
                                         <tr>
-                                            <td colspan="6" class="text-center py-4 text-muted">
-                                                <div class="spinner-border spinner-border-sm text-primary me-2"
+                                            <td colspan="6" class="text-center py-4 neu-muted">
+                                                <div class="spinner-border spinner-border-sm neu-accent-text me-2"
                                                     role="status"></div>
                                                 Memuat data project prioritas...
                                             </td>
@@ -1164,20 +1091,23 @@
                 chartSummary.render();
             }
 
-            // ── 1b. Chart Fase Summary (Donut Chart) ──
+            // ── 1b. Chart Fase Summary (5 Fase Donut Chart) ──
             const faseData = @json($chartFaseSummary ?? null);
             const faseOptions = {
-                series: (faseData && faseData.series) ? faseData.series : [0, 0, 0],
-                labels: (faseData && faseData.labels) ? faseData.labels : ['Fase 1: Konsep',
-                    'Fase 2: Administrasi',
-                    'Fase 3: Pekerjaan'
+                series: (faseData && faseData.series) ? faseData.series : [0, 0, 0, 0, 0],
+                labels: (faseData && faseData.labels) ? faseData.labels : [
+                    'Fase 1: Konsep & MOC',
+                    'Fase 2: RAB, IO & PO/GR',
+                    'Fase 3: Eksekusi & Trial',
+                    'Fase 4: Sosialisasi & SOP',
+                    'Fase 5: Serah Terima'
                 ],
                 chart: {
                     type: 'donut',
                     height: 280,
                     fontFamily: 'Inter, sans-serif'
                 },
-                colors: ['#299cdb', '#f7b84b', '#405189'],
+                colors: ['#299cdb', '#f7b84b', '#405189', '#7c3aed', '#0ab39c'],
                 plotOptions: {
                     pie: {
                         donut: {
@@ -1469,18 +1399,26 @@
                             `<span class="badge bg-secondary-subtle text-secondary px-2 py-1 fs-12">${escapeHtml(prj.area || 'MTC')}</span>`;
                     }
 
+                    const isSelesai = prj.status === 'Selesai';
                     const isTerlambat = prj.status === 'Terlambat';
-                    const barColor = isTerlambat ? 'bg-danger' : 'bg-primary';
-                    const statusBadge = isTerlambat ?
-                        '<span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1 fs-12"><i class="ri-alert-line me-1"></i>Terlambat</span>' :
-                        '<span class="badge bg-warning-subtle text-warning border border-warning-subtle px-2 py-1 fs-12"><i class="ri-time-line me-1"></i>On Progress</span>';
+                    const barColor = isSelesai ? 'bg-success' : (isTerlambat ? 'bg-danger' : 'bg-primary');
+                    const statusBadge = isSelesai ?
+                        '<span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 fs-12"><i class="ri-checkbox-circle-line me-1"></i>Selesai</span>' :
+                        (isTerlambat ?
+                            '<span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1 fs-12"><i class="ri-alert-line me-1"></i>Terlambat</span>' :
+                            '<span class="badge bg-warning-subtle text-warning border border-warning-subtle px-2 py-1 fs-12"><i class="ri-time-line me-1"></i>On Progress</span>');
+
+                    const trackingUrl = prj.tracking_url || `{{ url('utility/project') }}/${prj.id}/tracking`;
+                    const flowChip = (prj.flow_applicable !== undefined) ?
+                        `<span class="badge bg-primary-subtle text-primary fs-10">${prj.flow_done}/${prj.flow_applicable} flow</span>` : '';
 
                     const row = `
                 <tr>
                     <td>
-                        <div class="fw-semibold text-dark fs-13 text-truncate" style="max-width: 200px;" title="${escapeHtml(prj.nama_project)}">${escapeHtml(prj.nama_project)}</div>
-                        <div class="d-flex align-items-center gap-1 mt-1">
+                        <a href="${trackingUrl}" class="fw-semibold text-dark fs-13 text-truncate d-block text-decoration-none" style="max-width: 210px;" title="${escapeHtml(prj.nama_project)}">${escapeHtml(prj.nama_project)}</a>
+                        <div class="d-flex align-items-center flex-wrap gap-1 mt-1">
                             <span class="badge bg-light text-muted border fs-11">${escapeHtml(prj.nomor_project)}</span>
+                            ${flowChip}
                             <span class="text-muted fs-11">&bull; Target: ${escapeHtml(prj.finish_date || '-')}</span>
                         </div>
                     </td>
@@ -1495,14 +1433,19 @@
                         </div>
                     </td>
                     <td>${statusBadge}</td>
-                    <td class="text-end">
+                    <td class="text-end text-nowrap">
+                        <a href="${trackingUrl}" class="btn btn-sm btn-outline-success me-1" title="Buka Tracking 5 Fase & Schedule">
+                            <i class="ri-list-check-2"></i>
+                        </a>
+                        @can('permission', 'project_utility_menu')
                         <button type="button" class="btn btn-sm btn-outline-primary btn-update-progress"
                             data-id="${prj.id}"
                             data-nama="${escapeHtml(prj.nama_project)}"
                             data-progress="${prj.progress}"
-                            data-fase="${escapeHtml(prj.fase || '')}">
-                            <i class="ri-edit-line"></i> Update
+                            data-fase="${escapeHtml(prj.fase || '')}" title="Quick Update Progress">
+                            <i class="ri-edit-line"></i>
                         </button>
+                        @endcan
                     </td>
                 </tr>
             `;
@@ -1515,6 +1458,7 @@
 
             // ── Multi-Select Helpers ──
             const defaultFilterLabels = {
+                bagian: 'Semua Bagian',
                 year: 'Semua Tahun',
                 fase: 'Semua Fase',
                 area: 'Semua Area',
@@ -1532,7 +1476,7 @@
             }
 
             function updateDropdownLabels() {
-                const filters = ['year', 'fase', 'area', 'kategori', 'priority', 'status'];
+                const filters = ['bagian', 'year', 'fase', 'area', 'kategori', 'priority', 'status'];
                 filters.forEach(function(f) {
                     const $container = $(`.custom-filter-dropdown[data-filter="${f}"]`);
                     const $btn = $container.find('.filter-btn');
@@ -1550,6 +1494,7 @@
                         $btn.addClass('is-active');
                     } else {
                         const titleNames = {
+                            bagian: 'Bagian',
                             year: 'Tahun',
                             fase: 'Fase',
                             area: 'Area',
@@ -1569,8 +1514,9 @@
                 $badgesContainer.empty();
                 let totalActive = 0;
 
-                const filters = ['year', 'fase', 'area', 'kategori', 'priority', 'status'];
+                const filters = ['bagian', 'year', 'fase', 'area', 'kategori', 'priority', 'status'];
                 const titleNames = {
+                    bagian: 'Bagian',
                     year: 'Tahun',
                     fase: 'Fase',
                     area: 'Area',
@@ -1607,8 +1553,12 @@
                                 'bg-info-subtle text-info border-info-subtle';
                             else if (val === 'Fase 2') colorClass =
                                 'bg-warning-subtle text-warning border-warning-subtle';
-                            else colorClass =
+                            else if (val === 'Fase 3') colorClass =
                                 'bg-primary-subtle text-primary border-primary-subtle';
+                            else if (val === 'Fase 4') colorClass =
+                                'bg-secondary-subtle text-secondary border-secondary-subtle';
+                            else colorClass =
+                                'bg-success-subtle text-success border-success-subtle';
                         } else if (f === 'year') {
                             colorClass = 'bg-dark-subtle text-dark border-dark-subtle';
                         }
@@ -1638,6 +1588,7 @@
 
                 const filterParams = {
                     format: 'json',
+                    bagian: getSelectedFilterValues('bagian'),
                     year: getSelectedFilterValues('year'),
                     fase: getSelectedFilterValues('fase'),
                     area: getSelectedFilterValues('area'),
@@ -1708,23 +1659,21 @@
                             }
                         }
 
-                        // 3b. Summary Fase Percentages, Counts & Chart
+                        // 3b. Summary Fase Percentages, Counts & Chart (5 Fase)
                         if (res.chartFaseSummary) {
                             if (res.chartFaseSummary.percentages) {
-                                $('#fasePct1').text((res.chartFaseSummary.percentages.fase1 || 0) +
-                                    '%');
-                                $('#fasePct2').text((res.chartFaseSummary.percentages.fase2 || 0) +
-                                    '%');
-                                $('#fasePct3').text((res.chartFaseSummary.percentages.fase3 || 0) +
-                                    '%');
+                                $('#fasePct1').text((res.chartFaseSummary.percentages.fase1 || 0) + '%');
+                                $('#fasePct2').text((res.chartFaseSummary.percentages.fase2 || 0) + '%');
+                                $('#fasePct3').text((res.chartFaseSummary.percentages.fase3 || 0) + '%');
+                                $('#fasePct4').text((res.chartFaseSummary.percentages.fase4 || 0) + '%');
+                                $('#fasePct5').text((res.chartFaseSummary.percentages.fase5 || 0) + '%');
                             }
                             if (res.chartFaseSummary.counts) {
-                                $('#faseCount1').text('(' + (res.chartFaseSummary.counts.fase1 ||
-                                    0) + ')');
-                                $('#faseCount2').text('(' + (res.chartFaseSummary.counts.fase2 ||
-                                    0) + ')');
-                                $('#faseCount3').text('(' + (res.chartFaseSummary.counts.fase3 ||
-                                    0) + ')');
+                                $('#faseCount1').text('(' + (res.chartFaseSummary.counts.fase1 || 0) + ')');
+                                $('#faseCount2').text('(' + (res.chartFaseSummary.counts.fase2 || 0) + ')');
+                                $('#faseCount3').text('(' + (res.chartFaseSummary.counts.fase3 || 0) + ')');
+                                $('#faseCount4').text('(' + (res.chartFaseSummary.counts.fase4 || 0) + ')');
+                                $('#faseCount5').text('(' + (res.chartFaseSummary.counts.fase5 || 0) + ')');
                             }
                             $('#faseTotalBadge').text('Total: ' + (res.kpis ? res.kpis.total : 0));
                             if (chartFase && res.chartFaseSummary.series) {
@@ -1915,23 +1864,30 @@
             });
 
             // ── 6. Quick Progress Update Modal Interaction ──
+            let quickMinProgress = 0;
+
             $('#quick_progress_range').on('input', function() {
-                const val = parseInt($(this).val()) || 0;
+                let val = parseInt($(this).val()) || 0;
+                if (val < quickMinProgress) {
+                    val = quickMinProgress;
+                    $(this).val(val);
+                }
                 $('#quick_progress_input').val(val);
                 $('#quick_slider_val').text(val + '%');
                 if (val >= 100) {
-                    $('#quick_fase').val('Fase 3');
+                    $('#quick_fase').val('Fase 5');
                 }
             });
 
             $('#quick_progress_input').on('input change', function() {
                 let val = parseInt($(this).val()) || 0;
-                if (val < 0) val = 0;
+                if (val < quickMinProgress) val = quickMinProgress;
                 if (val > 100) val = 100;
+                $(this).val(val);
                 $('#quick_progress_range').val(val);
                 $('#quick_slider_val').text(val + '%');
                 if (val >= 100) {
-                    $('#quick_fase').val('Fase 3');
+                    $('#quick_fase').val('Fase 5');
                 }
             });
 
@@ -1941,14 +1897,15 @@
                 const prog = parseInt($(this).data('progress')) || 0;
                 const fase = $(this).data('fase') || '';
 
+                quickMinProgress = prog;
                 $('#quick_project_id').val(id);
                 $('#quick_project_nama').text(nama);
-                $('#quick_progress_range').val(prog);
-                $('#quick_progress_input').val(prog);
+                $('#quick_progress_range').attr('min', prog).val(prog);
+                $('#quick_progress_input').attr('min', prog).val(prog);
                 $('#quick_slider_val').text(prog + '%');
                 $('#quick_fase').val(fase);
                 if (prog >= 100) {
-                    $('#quick_fase').val('Fase 3');
+                    $('#quick_fase').val('Fase 5');
                 }
 
                 $('#modalQuickProgress').modal('show');
@@ -1958,7 +1915,7 @@
                 e.preventDefault();
                 const progVal = parseInt($('#quick_progress_input').val()) || 0;
                 if (progVal >= 100) {
-                    $('#quick_fase').val('Fase 3');
+                    $('#quick_fase').val('Fase 5');
                 }
                 const id = $('#quick_project_id').val();
                 const $btn = $('#btnSubmitQuickProgress');
