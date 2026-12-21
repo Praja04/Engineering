@@ -70,7 +70,10 @@
                 </h4>
                 <p class="text-muted mb-0 fs-13">Kelola, tinjau, dan perbarui log corrective maintenance & downtime mesin</p>
             </div>
-            <div class="d-flex gap-2">
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" onclick="openDeleteByDateModal()" class="btn btn-outline-danger d-flex align-items-center gap-1 shadow-sm">
+                    <i class="ri-delete-bin-6-line"></i> Hapus per Tanggal
+                </button>
                 <button onclick="triggerImport()" class="btn btn-info d-flex align-items-center gap-1 shadow-sm">
                     <i class="ri-upload-2-line"></i> Import Excel
                 </button>
@@ -85,6 +88,74 @@
             </div>
         </div>
         <input type="file" id="importExcelInput" accept=".xlsx, .xls" style="display:none;" onchange="handleExcelUpload(event)">
+
+        {{-- Modal Hapus Data per Tanggal --}}
+        <div class="modal fade" id="modalDeleteByDate" tabindex="-1" aria-labelledby="modalDeleteByDateLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-0 shadow">
+                    <div class="modal-header border-bottom">
+                        <h5 class="modal-title fw-bold text-danger" id="modalDeleteByDateLabel">
+                            <i class="ri-delete-bin-6-line me-1"></i> Hapus Data CM per Tanggal
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <p class="text-muted fs-13 mb-3">
+                            Hapus seluruh data Corrective Maintenance pada tanggal tertentu agar dapat di-import ulang tanpa duplikasi.
+                        </p>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold fs-13">Mode Hapus</label>
+                            <div class="btn-group w-100" role="group" aria-label="Mode hapus tanggal">
+                                <input type="radio" class="btn-check" name="deleteDateMode" id="delModeSingle" value="single" checked>
+                                <label class="btn btn-outline-secondary btn-sm" for="delModeSingle">1 Tanggal</label>
+                                <input type="radio" class="btn-check" name="deleteDateMode" id="delModeRange" value="range">
+                                <label class="btn btn-outline-secondary btn-sm" for="delModeRange">Rentang Tanggal</label>
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col" id="delDateFromWrap">
+                                <label for="del_date_from" class="form-label fw-semibold fs-13" id="delDateFromLabel">Tanggal</label>
+                                <input type="date" id="del_date_from" class="form-control" value="{{ $defaultDate ?? date('Y-m-d') }}">
+                            </div>
+                            <div class="col d-none" id="delDateToWrap">
+                                <label for="del_date_to" class="form-label fw-semibold fs-13">Sampai Tanggal</label>
+                                <input type="date" id="del_date_to" class="form-control" value="{{ $defaultDate ?? date('Y-m-d') }}">
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="del_shift" class="form-label fw-semibold fs-13">Filter Shift CM <span class="text-muted fw-normal">(Opsional)</span></label>
+                            <select id="del_shift" class="form-select">
+                                <option value="">Semua Shift</option>
+                                <option value="1">Shift 1</option>
+                                <option value="2">Shift 2</option>
+                                <option value="3">Shift 3</option>
+                            </select>
+                        </div>
+
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="del_include_lt" checked>
+                            <label class="form-check-label fs-13 fw-medium" for="del_include_lt">
+                                Ikut hapus data <strong>Loading Time</strong> pada tanggal tersebut <span class="text-muted">(disarankan agar bisa import ulang penuh)</span>
+                            </label>
+                        </div>
+
+                        <div id="delDatePreviewBox" class="alert alert-light border d-flex align-items-center justify-content-between mb-0 py-2 px-3">
+                            <span class="fs-13 text-muted" id="delDatePreviewText">Memeriksa jumlah data...</span>
+                            <span class="badge bg-secondary fs-12" id="delDatePreviewCount">0 data</span>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+                        <button type="button" class="btn btn-danger fw-semibold" id="btnConfirmDeleteByDate" disabled>
+                            <i class="ri-delete-bin-line me-1"></i> Hapus Data
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
 
         {{-- Stats Widget --}}
         <div class="row mb-4">
@@ -1158,6 +1229,131 @@ $(document).ready(function() {
             }
         });
     };
+
+    window.openDeleteByDateModal = function() {
+        const activeDate = $('#filter-date').val() || '{{ $defaultDate ?? date('Y-m-d') }}';
+        $('#del_date_from').val(activeDate);
+        $('#del_date_to').val(activeDate);
+        $('#del_shift').val('');
+        $('#del_include_lt').prop('checked', true);
+        $('#delModeSingle').prop('checked', true).trigger('change');
+        $('#modalDeleteByDate').modal('show');
+        checkDeleteByDateCount();
+    };
+
+    function checkDeleteByDateCount() {
+        const mode = $('input[name="deleteDateMode"]:checked').val();
+        const dateFrom = $('#del_date_from').val();
+        const dateTo = mode === 'range' ? ($('#del_date_to').val() || dateFrom) : dateFrom;
+        const shift = $('#del_shift').val();
+        const includeLt = $('#del_include_lt').is(':checked') ? 1 : 0;
+
+        if (!dateFrom) {
+            $('#delDatePreviewText').text('Pilih tanggal terlebih dahulu.');
+            $('#delDatePreviewCount').attr('class', 'badge bg-secondary fs-12').text('0 data');
+            $('#btnConfirmDeleteByDate').prop('disabled', true);
+            return;
+        }
+        if (mode === 'range' && dateTo < dateFrom) {
+            $('#delDatePreviewText').text('Tanggal akhir harus >= tanggal mulai.');
+            $('#delDatePreviewCount').attr('class', 'badge bg-warning text-dark fs-12').text('Invalid');
+            $('#btnConfirmDeleteByDate').prop('disabled', true);
+            return;
+        }
+
+        $('#delDatePreviewText').text('Memeriksa jumlah data...');
+        $('#btnConfirmDeleteByDate').prop('disabled', true);
+
+        $.getJSON('{{ route('epr.cm.count-by-date') }}', {
+            date_from: dateFrom,
+            date_to: dateTo,
+            shift: shift,
+            include_loading_time: includeLt
+        }).done(function(res) {
+            const cmCnt = res.cm_count || 0;
+            const ltCnt = res.lt_count || 0;
+            const total = cmCnt + ltCnt;
+            const label = dateFrom === dateTo ? formatDate(dateFrom) : `${formatDate(dateFrom)} s/d ${formatDate(dateTo)}`;
+            if (total > 0) {
+                $('#delDatePreviewText').html(`<strong>${label}</strong>${shift ? ` (Shift ${shift})` : ''}: <strong>${cmCnt}</strong> CM + <strong>${ltCnt}</strong> Loading Time`);
+                $('#delDatePreviewCount').attr('class', 'badge bg-danger fs-12').text(`${total} baris`);
+                $('#btnConfirmDeleteByDate').prop('disabled', false).data('cm', cmCnt).data('lt', ltCnt).data('count', total);
+            } else {
+                $('#delDatePreviewText').html(`Tidak ada data CM / Loading Time pada <strong>${label}</strong>${shift ? ` (Shift ${shift})` : ''}.`);
+                $('#delDatePreviewCount').attr('class', 'badge bg-secondary fs-12').text('0 baris');
+                $('#btnConfirmDeleteByDate').prop('disabled', true).data('cm', 0).data('lt', 0).data('count', 0);
+            }
+        }).fail(function() {
+            $('#delDatePreviewText').text('Gagal memeriksa jumlah data.');
+            $('#btnConfirmDeleteByDate').prop('disabled', true);
+        });
+    }
+
+    $('input[name="deleteDateMode"]').on('change', function() {
+        const isRange = $(this).val() === 'range';
+        $('#delDateToWrap').toggleClass('d-none', !isRange);
+        $('#delDateFromLabel').text(isRange ? 'Dari Tanggal' : 'Tanggal');
+        if (!isRange) {
+            $('#del_date_to').val($('#del_date_from').val());
+        }
+        checkDeleteByDateCount();
+    });
+
+    $('#del_date_from, #del_date_to, #del_shift, #del_include_lt').on('change', checkDeleteByDateCount);
+
+    $('#btnConfirmDeleteByDate').on('click', function() {
+        const mode = $('input[name="deleteDateMode"]:checked').val();
+        const dateFrom = $('#del_date_from').val();
+        const dateTo = mode === 'range' ? ($('#del_date_to').val() || dateFrom) : dateFrom;
+        const shift = $('#del_shift').val();
+        const includeLt = $('#del_include_lt').is(':checked') ? 1 : 0;
+        const cmCnt = $(this).data('cm') || 0;
+        const ltCnt = $(this).data('lt') || 0;
+        const label = dateFrom === dateTo ? formatDate(dateFrom) : `${formatDate(dateFrom)} s/d ${formatDate(dateTo)}`;
+
+        Swal.fire({
+            title: `Hapus Data ${label}?`,
+            html: `Akan dihapus permanen: <strong>${cmCnt} data CM</strong>${includeLt ? ` dan <strong>${ltCnt} data Loading Time</strong>` : ''} pada <strong>${label}</strong>${shift ? ` (Shift ${shift})` : ''}.`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#ef4444',
+            confirmButtonText: 'Ya, Hapus Permanen',
+            cancelButtonText: 'Batal',
+        }).then((result) => {
+            if (!result.isConfirmed) return;
+
+            $.ajax({
+                url: '{{ route('epr.cm.delete-by-date') }}',
+                method: 'POST',
+                headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
+                data: {
+                    date_from: dateFrom,
+                    date_to: dateTo,
+                    shift: shift,
+                    include_loading_time: includeLt
+                },
+                success: function(res) {
+                    $('#modalDeleteByDate').modal('hide');
+                    loadReports();
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Berhasil Dihapus!',
+                        text: res.message,
+                        showCancelButton: true,
+                        confirmButtonText: 'Import Excel Sekarang',
+                        cancelButtonText: 'Tutup',
+                    }).then((next) => {
+                        if (next.isConfirmed) {
+                            triggerImport();
+                        }
+                    });
+                },
+                error: function(xhr) {
+                    Swal.fire('Error', xhr.responseJSON?.message || 'Gagal menghapus data per tanggal.', 'error');
+                }
+            });
+        });
+    });
 
     window.deleteReport = function(id) {
         $('#modalDetail').modal('hide');
