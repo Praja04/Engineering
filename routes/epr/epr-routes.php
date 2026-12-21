@@ -31,6 +31,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/form', [CorrectiveMaintenanceController::class, 'form'])->name('form');
         Route::get('/data', [CorrectiveMaintenanceController::class, 'data'])->name('data');
         Route::get('/get-reports', [CorrectiveMaintenanceController::class, 'getReports'])->name('get-reports');
+        Route::get('/count-by-date', [CorrectiveMaintenanceController::class, 'countByDate'])->name('count-by-date');
+        Route::post('/delete-by-date', [CorrectiveMaintenanceController::class, 'destroyByDate'])->name('delete-by-date');
         Route::post('/store', [CorrectiveMaintenanceController::class, 'store'])->name('store');
         Route::delete('/{id}', [CorrectiveMaintenanceController::class, 'destroy'])->name('destroy');
         Route::get('/export', [CorrectiveMaintenanceController::class, 'export'])->name('export');

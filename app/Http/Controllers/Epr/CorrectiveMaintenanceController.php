@@ -159,6 +159,77 @@ class CorrectiveMaintenanceController extends Controller
         return response()->json(['success' => true]);
     }
 
+    public function countByDate(Request $request)
+    {
+        $request->validate([
+            'date_from'            => 'required|date',
+            'date_to'              => 'nullable|date|after_or_equal:date_from',
+            'shift'                => 'nullable|string|max:20',
+            'include_loading_time' => 'nullable|boolean',
+        ]);
+
+        $dateFrom = $request->input('date_from');
+        $dateTo   = $request->input('date_to') ?: $dateFrom;
+        $includeLt = $request->boolean('include_loading_time', true);
+
+        $cmQuery = CorrectiveMaintenance::whereBetween('tanggal', [$dateFrom, $dateTo]);
+        if ($request->filled('shift')) {
+            $cmQuery->where('shift', $request->input('shift'));
+        }
+        $cmCount = $cmQuery->count();
+
+        $ltCount = $includeLt
+            ? CmLoadingTime::whereBetween('tanggal', [$dateFrom, $dateTo])->count()
+            : 0;
+
+        return response()->json([
+            'success'      => true,
+            'count'        => $cmCount + $ltCount,
+            'cm_count'     => $cmCount,
+            'lt_count'     => $ltCount,
+            'date_from'    => $dateFrom,
+            'date_to'      => $dateTo,
+        ]);
+    }
+
+    public function destroyByDate(Request $request)
+    {
+        $request->validate([
+            'date_from'            => 'required|date',
+            'date_to'              => 'nullable|date|after_or_equal:date_from',
+            'shift'                => 'nullable|string|max:20',
+            'include_loading_time' => 'nullable|boolean',
+        ]);
+
+        $dateFrom  = $request->input('date_from');
+        $dateTo    = $request->input('date_to') ?: $dateFrom;
+        $includeLt = $request->boolean('include_loading_time', true);
+
+        $cmQuery = CorrectiveMaintenance::whereBetween('tanggal', [$dateFrom, $dateTo]);
+        if ($request->filled('shift')) {
+            $cmQuery->where('shift', $request->input('shift'));
+        }
+        $deletedCm = $cmQuery->delete();
+
+        $deletedLt = $includeLt
+            ? CmLoadingTime::whereBetween('tanggal', [$dateFrom, $dateTo])->delete()
+            : 0;
+
+        $totalDeleted = $deletedCm + $deletedLt;
+        $periodText = $dateFrom === $dateTo ? $dateFrom : "{$dateFrom} s/d {$dateTo}";
+        $shiftText  = $request->filled('shift') ? " (Shift {$request->input('shift')})" : '';
+
+        return response()->json([
+            'success'       => true,
+            'deleted_count' => $totalDeleted,
+            'deleted_cm'    => $deletedCm,
+            'deleted_lt'    => $deletedLt,
+            'message'       => $totalDeleted > 0
+                ? "Berhasil menghapus {$deletedCm} data CM dan {$deletedLt} data Loading Time pada {$periodText}{$shiftText}. Silakan import ulang Excel."
+                : "Tidak ada data CM maupun Loading Time pada {$periodText}{$shiftText}.",
+        ]);
+    }
+
     public function export(Request $request)
     {
         $query = CorrectiveMaintenance::with(['jenisDt', 'creator'])
