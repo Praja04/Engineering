@@ -150,7 +150,7 @@ class MtcSipilController extends Controller
 
             if (!empty($mainRequest->staff_2_id)) {
                 $approvalFlows[] = [
-                    'level' => 3,
+                    'level' => 2,
                     'role' => 'staff',
                     'approver_id' => $mainRequest->staff_2_id,
                     'auto' => false,
@@ -163,7 +163,7 @@ class MtcSipilController extends Controller
             $isExternalUser = !empty($extSource) && !empty($extUserId);
 
             $approvalFlows[] = [
-                'level' => !empty($mainRequest->staff_2_id) ? 4 : 3,
+                'level' => 3,
                 'role' => 'user',
                 'source_app' => $isExternalUser ? $extSource : null,
                 'approver_id' => $isExternalUser ? null : $mainRequest->user_id,
@@ -172,7 +172,13 @@ class MtcSipilController extends Controller
                 'auto' => false,
             ];
 
-            $notificationSent = false;
+            $pendingLevels = array_column(
+                array_filter($approvalFlows, fn($f) => empty($f['auto'])),
+                'level'
+            );
+            $firstPendingLevel = !empty($pendingLevels) ? min($pendingLevels) : null;
+            $notifiedUserIds = [];
+
             foreach ($approvalFlows as $flow) {
 
                 $isAutoApproved = $flow['auto'];
@@ -192,7 +198,13 @@ class MtcSipilController extends Controller
                     'action_by' => $isAutoApproved ? $userId : null,
                 ]);
 
-                if (! $isAutoApproved && ! $notificationSent && !empty($flow['approver_id'])) {
+                if (
+                    !$isAutoApproved
+                    && $firstPendingLevel !== null
+                    && $flow['level'] === $firstPendingLevel
+                    && !empty($flow['approver_id'])
+                    && !in_array($flow['approver_id'], $notifiedUserIds, true)
+                ) {
                     NotificationsModel::create([
                         'user_id' => $flow['approver_id'],
                         'notifiable_type' => MtcMainModel::class,
@@ -203,7 +215,7 @@ class MtcSipilController extends Controller
                         'is_read' => false,
                     ]);
 
-                    $notificationSent = true;
+                    $notifiedUserIds[] = $flow['approver_id'];
                 }
             }
         });

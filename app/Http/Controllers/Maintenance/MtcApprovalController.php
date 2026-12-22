@@ -224,37 +224,55 @@ class MtcApprovalController extends Controller
                 ->where('notifiable_id', $approval->mtc_main_id)
                 ->delete();
 
-            // 🔍 cek apakah masih ada approval yang pending
-            $nextApproval = MtcApprovalModel::where('mtc_main_id', $approval->mtc_main_id)
-                ->where('level', '>', $approval->level)
+            // 🔍 cek apakah masih ada approval pending di level yang sama (misal dual staff level 2)
+            $hasSameLevelPending = MtcApprovalModel::where('mtc_main_id', $approval->mtc_main_id)
+                ->where('level', $approval->level)
                 ->where('status', 'pending')
-                ->orderBy('level', 'asc')
-                ->first();
+                ->exists();
 
-            if ($nextApproval) {
-                // status masih waiting
+            if ($hasSameLevelPending) {
                 MtcMainModel::where('id', $approval->mtc_main_id)
                     ->update(['status' => 'waiting']);
+            } else {
+                $nextLevel = MtcApprovalModel::where('mtc_main_id', $approval->mtc_main_id)
+                    ->where('level', '>', $approval->level)
+                    ->where('status', 'pending')
+                    ->min('level');
 
-                // Kirim notifikasi ke level selanjutnya (hanya jika approver internal Engineering)
-                if (!empty($nextApproval->approver_id)) {
+                if ($nextLevel !== null) {
+                    // status masih waiting
+                    MtcMainModel::where('id', $approval->mtc_main_id)
+                        ->update(['status' => 'waiting']);
+
+                    $nextApprovals = MtcApprovalModel::where('mtc_main_id', $approval->mtc_main_id)
+                        ->where('level', $nextLevel)
+                        ->where('status', 'pending')
+                        ->get();
+
                     $mainRecord = MtcMainModel::find($approval->mtc_main_id);
                     $jenisMtc = $mainRecord ? $mainRecord->jenis_mtc : 'Maintenance';
+                    $notifiedUserIds = [];
 
-                    NotificationsModel::create([
-                        'user_id' => $nextApproval->approver_id,
-                        'notifiable_type' => MtcMainModel::class,
-                        'notifiable_id' => $approval->mtc_main_id,
-                        'title' => 'Approval Maintenance',
-                        'message' => 'Maintenance '.$jenisMtc.' tanggal '.date('d F Y', strtotime($mainRecord->tanggal)).' menunggu persetujuan Anda',
-                        'url' => route('mtc.approval.index'),
-                        'is_read' => false,
-                    ]);
+                    // Kirim notifikasi ke semua approver internal pada level selanjutnya
+                    foreach ($nextApprovals as $nextApproval) {
+                        if (!empty($nextApproval->approver_id) && !in_array($nextApproval->approver_id, $notifiedUserIds, true)) {
+                            NotificationsModel::create([
+                                'user_id' => $nextApproval->approver_id,
+                                'notifiable_type' => MtcMainModel::class,
+                                'notifiable_id' => $approval->mtc_main_id,
+                                'title' => 'Approval Maintenance',
+                                'message' => 'Maintenance ' . $jenisMtc . ' tanggal ' . date('d F Y', strtotime($mainRecord->tanggal)) . ' menunggu persetujuan Anda',
+                                'url' => route('mtc.approval.index'),
+                                'is_read' => false,
+                            ]);
+                            $notifiedUserIds[] = $nextApproval->approver_id;
+                        }
+                    }
+                } else {
+                    // semua approval sudah selesai
+                    MtcMainModel::where('id', $approval->mtc_main_id)
+                        ->update(['status' => 'approved']);
                 }
-            } else {
-                // semua approval sudah selesai
-                MtcMainModel::where('id', $approval->mtc_main_id)
-                    ->update(['status' => 'approved']);
             }
         });
 
@@ -366,32 +384,49 @@ class MtcApprovalController extends Controller
                     ->where('notifiable_id', $approval->mtc_main_id)
                     ->delete();
 
-                // cek level selanjutnya
-                $nextApproval = MtcApprovalModel::where('mtc_main_id', $approval->mtc_main_id)
-                    ->where('level', '>', $approval->level)
+                // cek apakah masih ada approval pending di level yang sama (misal dual staff level 2)
+                $hasSameLevelPending = MtcApprovalModel::where('mtc_main_id', $approval->mtc_main_id)
+                    ->where('level', $approval->level)
                     ->where('status', 'pending')
-                    ->orderBy('level', 'asc')
-                    ->first();
+                    ->exists();
 
-                if ($nextApproval) {
+                if ($hasSameLevelPending) {
                     MtcMainModel::where('id', $approval->mtc_main_id)->update(['status' => 'waiting']);
+                } else {
+                    $nextLevel = MtcApprovalModel::where('mtc_main_id', $approval->mtc_main_id)
+                        ->where('level', '>', $approval->level)
+                        ->where('status', 'pending')
+                        ->min('level');
 
-                    if (!empty($nextApproval->approver_id)) {
+                    if ($nextLevel !== null) {
+                        MtcMainModel::where('id', $approval->mtc_main_id)->update(['status' => 'waiting']);
+
+                        $nextApprovals = MtcApprovalModel::where('mtc_main_id', $approval->mtc_main_id)
+                            ->where('level', $nextLevel)
+                            ->where('status', 'pending')
+                            ->get();
+
                         $mainRecord = MtcMainModel::find($approval->mtc_main_id);
                         $jenisMtc = $mainRecord ? $mainRecord->jenis_mtc : 'Maintenance';
+                        $notifiedUserIds = [];
 
-                        NotificationsModel::create([
-                            'user_id' => $nextApproval->approver_id,
-                            'notifiable_type' => MtcMainModel::class,
-                            'notifiable_id' => $approval->mtc_main_id,
-                            'title' => 'Approval Maintenance',
-                            'message' => 'Maintenance '.$jenisMtc.' tanggal '.date('d F Y', strtotime($mainRecord->tanggal)).' menunggu persetujuan Anda',
-                            'url' => route('mtc.approval.index'),
-                            'is_read' => false,
-                        ]);
+                        foreach ($nextApprovals as $nextApproval) {
+                            if (!empty($nextApproval->approver_id) && !in_array($nextApproval->approver_id, $notifiedUserIds, true)) {
+                                NotificationsModel::create([
+                                    'user_id' => $nextApproval->approver_id,
+                                    'notifiable_type' => MtcMainModel::class,
+                                    'notifiable_id' => $approval->mtc_main_id,
+                                    'title' => 'Approval Maintenance',
+                                    'message' => 'Maintenance ' . $jenisMtc . ' tanggal ' . date('d F Y', strtotime($mainRecord->tanggal)) . ' menunggu persetujuan Anda',
+                                    'url' => route('mtc.approval.index'),
+                                    'is_read' => false,
+                                ]);
+                                $notifiedUserIds[] = $nextApproval->approver_id;
+                            }
+                        }
+                    } else {
+                        MtcMainModel::where('id', $approval->mtc_main_id)->update(['status' => 'approved']);
                     }
-                } else {
-                    MtcMainModel::where('id', $approval->mtc_main_id)->update(['status' => 'approved']);
                 }
 
                 $approvedCount++;
