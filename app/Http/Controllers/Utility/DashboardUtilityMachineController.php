@@ -15,6 +15,7 @@ use App\Models\Utility\PemakaianAirModel;
 use App\Models\Utility\AirArea;
 use App\Models\Utility\KpiModel;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -48,7 +49,7 @@ class DashboardUtilityMachineController extends Controller
             WarmingUpGenset::max('tanggal_laporan'),
             CapacitorBankMachineData::max('tanggal'),
             PemakaianAirModel::max('tanggal'),
-            PltsData::max('tanggal'),
+            Schema::hasTable('plts_data') ? PltsData::max('tanggal') : null,
         ]);
         $defaultDate = !empty($latestDates) ? max($latestDates) : Carbon::today()->toDateString();
 
@@ -639,12 +640,19 @@ class DashboardUtilityMachineController extends Controller
         }
 
         // ── PLTS (Data Real dari plts_data, ditotal berdasarkan filter tanggal) ──
-        $pltsQuery = PltsData::whereBetween('tanggal', [$startDate, $endDate]);
-        $pltsKwh = round((float) $pltsQuery->sum('pv_kwh'), 2);
-        $pltsPurchaseKwh = round((float) (clone $pltsQuery)->sum('energy_purchase_kwh'), 2);
-        $pltsFeedInKwh = round((float) (clone $pltsQuery)->sum('feed_in_kwh'), 2);
-        $pltsLoadKwh = round((float) (clone $pltsQuery)->sum('load_kwh'), 2);
-        $pltsDaysCount = (clone $pltsQuery)->count();
+        $pltsKwh = 0.0;
+        $pltsPurchaseKwh = 0.0;
+        $pltsFeedInKwh = 0.0;
+        $pltsLoadKwh = 0.0;
+        $pltsDaysCount = 0;
+        if (Schema::hasTable('plts_data')) {
+            $pltsQuery = PltsData::whereBetween('tanggal', [$startDate, $endDate]);
+            $pltsKwh = round((float) $pltsQuery->sum('pv_kwh'), 2);
+            $pltsPurchaseKwh = round((float) (clone $pltsQuery)->sum('energy_purchase_kwh'), 2);
+            $pltsFeedInKwh = round((float) (clone $pltsQuery)->sum('feed_in_kwh'), 2);
+            $pltsLoadKwh = round((float) (clone $pltsQuery)->sum('load_kwh'), 2);
+            $pltsDaysCount = (clone $pltsQuery)->count();
+        }
 
         // ── Invoice (Tarif Listrik kWh / Rp) ──
         $tarifPerKwh = 1303;
@@ -1217,7 +1225,7 @@ class DashboardUtilityMachineController extends Controller
             WarmingUpGenset::max('tanggal_laporan'),
             CapacitorBankMachineData::max('tanggal'),
             PemakaianAirModel::max('tanggal'),
-            PltsData::max('tanggal'),
+            Schema::hasTable('plts_data') ? PltsData::max('tanggal') : null,
         ]);
         $defaultDate = !empty($latestDates) ? max($latestDates) : Carbon::today()->toDateString();
 

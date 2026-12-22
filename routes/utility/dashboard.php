@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Utility\DashboardUtilityController;
 use App\Http\Controllers\Utility\DashboardUtilityMachineController;
 use App\Http\Controllers\Utility\WWTPController;
+use App\Http\Controllers\EngineeringPresentationController;
 
 // Utility Dashboard
 Route::get('utility/dashboard', [DashboardUtilityController::class, 'utility'])->name('utility.dashboard');
@@ -40,3 +41,16 @@ Route::get('utility/dashboard/machine-data', [DashboardUtilityMachineController:
 Route::match(['get', 'post'], 'dashboard/engineering-utility/export-pptx', [DashboardUtilityMachineController::class, 'export_pptx'])->name('utility.dashboard_machine_export_pptx');
 Route::get('dashboard/utility/pptx-weekly', [DashboardUtilityMachineController::class, 'export_pptx'])->name('utility.pptx_weekly');
 Route::match(['get', 'post'], 'dashboard/wwtp/wco-export-pptx', [WWTPController::class, 'export_pptx'])->name('wwtp.dashboard_wco_export_pptx');
+
+// Presentasi Weekly Engineering (Drag & Drop Slide Studio)
+Route::prefix('dashboard/presentasi-weekly')
+    ->middleware('permission:ppt_weekly_view')
+    ->name('engineering.presentation.')
+    ->group(function () {
+    Route::get('/', [EngineeringPresentationController::class, 'index'])->name('index');
+    Route::get('/list', [EngineeringPresentationController::class, 'list'])->name('list');
+    Route::get('/load/{id}', [EngineeringPresentationController::class, 'show'])->name('show');
+    Route::post('/save', [EngineeringPresentationController::class, 'save'])->name('save');
+    Route::delete('/delete/{id}', [EngineeringPresentationController::class, 'destroy'])->name('destroy');
+    Route::post('/upload-image', [EngineeringPresentationController::class, 'uploadImage'])->name('upload_image');
+});

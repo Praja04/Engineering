@@ -65,6 +65,9 @@ class RoleAndPermissionSeeder extends Seeder
             // User & Access Management
             ['name' => 'user_manage',   'description' => 'Kelola Data User',        'group' => 'User Management'],
             ['name' => 'access_manage', 'description' => 'Kelola Role & Permission', 'group' => 'User Management'],
+
+            // PPT Weekly
+            ['name' => 'ppt_weekly_view', 'description' => 'Akses Menu & Studio Presentasi PPT Weekly Engineering', 'group' => 'PPT Weekly'],
         ];
 
         foreach ($permissions as $p) {
