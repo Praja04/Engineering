@@ -69,21 +69,6 @@
                             <i class="mdi mdi-chart-bar me-2"></i> Engineering Utility Dashboard </a>
                     </li>
                 @endcan
-                @if ($jabatan === 'admin')
-                    <li class="nav-item">
-                        <a href="javascript:void(0);" class="nav-link text-warning fw-semibold" data-bs-toggle="modal"
-                            data-bs-target="#modalFilterPptxWeekly" data-key="t-pptx-weekly">
-                            <i class="mdi mdi-file-powerpoint-box text-warning me-2 fs-15"></i> PPTX Weekly Utility
-                        </a>
-                    </li>
-                    {{-- <li class="nav-item">
-                        <a href="{{ route('utility.slide_editor') }}"
-                            class="nav-link text-info fw-semibold {{ request()->routeIs('utility.slide_editor') ? 'active' : '' }}"
-                            data-key="t-slide-editor">
-                            <i class="mdi mdi-presentation text-info me-2 fs-15"></i> Slide Studio (Canva)
-                        </a>
-                    </li> --}}
-                @endif
             </ul>
         </div>
     </li>

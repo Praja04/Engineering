@@ -34,6 +34,20 @@
             <div id="two-column-menu"></div>
 
             <ul class="navbar-nav" id="navbar-nav">
+                <!-- /////////////////////PPT Weekly/////////////// -->
+                @can('permission', 'ppt_weekly_view')
+                 <li class="menu-title"><span data-key="t-ppt">Power Point</span></li>
+
+                    <li class="nav-item">
+                        <a href="{{ route('engineering.presentation.index') }}"
+                            class="nav-link menu-link text-warning fw-semibold {{ request()->routeIs('engineering.presentation.*') ? 'active' : '' }}"
+                            data-key="t-ppt-weekly">
+                            <i class="mdi mdi-presentation-play text-warning"></i>
+                            <span data-key="t-ppt-weekly">PPT Weekly</span>
+                        </a>
+                    </li>
+                @endcan
+
                 <!-- /////////////////////Dashboard/////////////// -->
                 @if ($departement === 'engineering' || $departement === 'it')
                     <li class="menu-title"><span data-key="t-dashboard">Dashboard</span></li>
