@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Maintenance;
 
 use App\Http\Controllers\Controller;
+use App\Models\Maintenance\MtcAgendaModel;
 use App\Models\Maintenance\MtcApprovalModel;
 use App\Models\Maintenance\MtcChecklistResult;
 use App\Models\Maintenance\MtcMainModel;
@@ -14,6 +15,7 @@ use App\Models\NotificationsModel;
 use App\Models\User;
 use App\Services\Maintenance\MaintenancePdfService;
 use App\Services\Maintenance\MtcApproverService;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -418,12 +420,20 @@ class MtcSipilUserController extends Controller
         }
 
         $query = MtcMainModel::query()
-            ->where('jenis_mtc', 'Sipil User')
             ->with([
                 'createdBy:id,username',
+                'sipil',
+                'kebutuhanMaterial',
+                'penggantianMaterial',
                 'checklistResults.checklist.group',
                 'approvals.approver:id,username',
             ]);
+
+        if ($request->filled('jenis_mtc') && in_array($request->jenis_mtc, ['Sipil', 'Sipil User'], true)) {
+            $query->where('jenis_mtc', $request->jenis_mtc);
+        } else {
+            $query->whereIn('jenis_mtc', ['Sipil', 'Sipil User']);
+        }
 
         if ($request->filled('start_date') && $request->filled('end_date')) {
             $query->whereDate('tanggal', '>=', $request->start_date)
@@ -442,7 +452,24 @@ class MtcSipilUserController extends Controller
             $query->where('departemen', 'like', '%' . $request->departemen . '%');
         }
 
-        if ($request->filled('source_app')) {
+        if ($request->filled('dept')) {
+            $deptAliases = app(MtcApproverService::class)->resolveDeptAliases($request->query('dept'));
+            $sourceApp = $request->query('source_app');
+
+            $query->where(function ($q) use ($deptAliases, $sourceApp) {
+                if (!empty($deptAliases)) {
+                    $q->whereIn(DB::raw('LOWER(TRIM(COALESCE(departemen, "")))'), $deptAliases);
+                }
+
+                if (!empty($sourceApp)) {
+                    $method = !empty($deptAliases) ? 'orWhere' : 'where';
+                    $q->{$method}('source_app', $sourceApp)
+                        ->orWhereHas('approvals', function ($a) use ($sourceApp) {
+                            $a->where('source_app', $sourceApp);
+                        });
+                }
+            });
+        } elseif ($request->filled('source_app')) {
             $query->where('source_app', $request->source_app);
         }
 
@@ -1170,5 +1197,268 @@ class MtcSipilUserController extends Controller
                 'message' => 'Terjadi kesalahan: ' . $e->getMessage(),
             ], 500);
         }
+    }
+
+    public function getAgenda(Request $request)
+    {
+        if ($unauth = $this->authorizeApiRequest($request)) {
+            return $unauth;
+        }
+
+        $tahun = (int) $request->query('tahun', Carbon::today()->year);
+        $bulanParam = $request->query('bulan', 'all');
+        $deptFilter = $request->query('dept') ?: $request->query('departemen');
+        $search = trim((string) $request->query('search', ''));
+
+        $approverService = app(MtcApproverService::class);
+        $deptAliases = $approverService->resolveDeptAliases($deptFilter);
+
+        $areaQuery = MtcMasterMesinModel::where('jenis_mtc', 'Sipil')
+            ->where('aktif', true)
+            ->orderBy('nama_mesin');
+
+        if (!empty($deptAliases)) {
+            $areaQuery->whereIn(DB::raw('LOWER(TRIM(COALESCE(dept, "")))'), $deptAliases);
+        }
+
+        if ($search !== '') {
+            $areaQuery->where(function ($q) use ($search) {
+                $q->where('nama_mesin', 'like', '%' . $search . '%')
+                    ->orWhere('lokasi', 'like', '%' . $search . '%');
+            });
+        }
+
+        $areas = $areaQuery->get(['id', 'nama_mesin', 'kode_mesin', 'lokasi', 'dept']);
+        $areaIds = $areas->pluck('id')->all();
+
+        $bulanList = ($bulanParam !== 'all' && is_numeric($bulanParam) && (int) $bulanParam >= 1 && (int) $bulanParam <= 12)
+            ? [(int) $bulanParam]
+            : range(1, 12);
+
+        $plansQuery = MtcAgendaModel::whereIn('mesin_id', !empty($areaIds) ? $areaIds : [0])
+            ->where('tahun', $tahun);
+
+        if (count($bulanList) === 1) {
+            $plansQuery->where('bulan', $bulanList[0]);
+        }
+
+        $plans = $plansQuery->orderBy('bulan')
+            ->orderBy('minggu_ke')
+            ->orderBy('tanggal')
+            ->get();
+
+        $plansByAreaMonth = [];
+        foreach ($plans as $plan) {
+            $wk = (int) ($plan->minggu_ke ?: 1);
+            $plansByAreaMonth[$plan->mesin_id][$plan->bulan][$wk][] = [
+                'id'        => $plan->id,
+                'paket'     => $plan->paket,
+                'minggu_ke' => $wk,
+                'tanggal'   => $plan->tanggal ? $plan->tanggal->format('Y-m-d') : null,
+            ];
+        }
+
+        $areaNames = $areas->pluck('nama_mesin')->filter()->values()->all();
+        $areaCodes = $areas->pluck('kode_mesin')->filter()->values()->all();
+        $matchNames = array_values(array_unique(array_merge($areaNames, $areaCodes)));
+
+        $actualRows = !empty($matchNames)
+            ? MtcMainModel::whereIn('jenis_mtc', ['Sipil', 'Sipil User'])
+                ->whereYear('tanggal', $tahun)
+                ->whereIn('area', $matchNames)
+                ->orderBy('tanggal')
+                ->get(['id', 'jenis_mtc', 'area', 'tanggal', 'paket', 'status'])
+            : collect();
+
+        $actualsByKey = [];
+        foreach ($actualRows as $row) {
+            $k = strtolower(trim((string) $row->area));
+            $actualsByKey[$k][] = [
+                'id'        => $row->id,
+                'jenis_mtc' => $row->jenis_mtc,
+                'tanggal'   => Carbon::parse($row->tanggal),
+                'paket'     => $row->paket,
+                'status'    => $row->status,
+            ];
+        }
+
+        $weekRanges = [];
+        foreach (range(1, 12) as $m) {
+            $daysInMonth = Carbon::createFromDate($tahun, $m, 1)->daysInMonth;
+            $weekRanges[$m] = [
+                1 => ['start' => 1, 'end' => min(7, $daysInMonth)],
+                2 => ['start' => 8, 'end' => min(14, $daysInMonth)],
+                3 => ['start' => 15, 'end' => min(21, $daysInMonth)],
+                4 => ['start' => 22, 'end' => min(28, $daysInMonth)],
+                5 => ['start' => 29, 'end' => $daysInMonth],
+            ];
+        }
+
+        $today = Carbon::today();
+        $summaryTotal = 0;
+        $summaryDone = 0;
+        $summaryToday = 0;
+        $summaryOverdue = 0;
+        $summaryPending = 0;
+
+        $areaMatrix = [];
+        $flatItems = [];
+
+        foreach ($areas as $area) {
+            $nameKey = strtolower(trim((string) $area->nama_mesin));
+            $codeKey = strtolower(trim((string) $area->kode_mesin));
+
+            $areaActuals = $actualsByKey[$nameKey] ?? [];
+            if ($codeKey !== '' && $codeKey !== $nameKey && !empty($actualsByKey[$codeKey])) {
+                $areaActuals = array_merge($areaActuals, $actualsByKey[$codeKey]);
+            }
+
+            $monthsOutput = [];
+            $areaPlanned = 0;
+            $areaDone = 0;
+
+            foreach ($bulanList as $bln) {
+                $monthPlans = $plansByAreaMonth[$area->id][$bln] ?? [];
+                $monthActuals = array_filter($areaActuals, fn($act) => $act['tanggal']->month === $bln);
+
+                $usedActualKeys = [];
+                $planPairing = [];
+
+                // Pass 1: exact paket match
+                for ($wk = 1; $wk <= 5; $wk++) {
+                    foreach (($monthPlans[$wk] ?? []) as $pIdx => $planData) {
+                        $paket = trim((string) ($planData['paket'] ?? ''));
+                        if ($paket === '') continue;
+
+                        foreach ($monthActuals as $key => $act) {
+                            if (in_array($key, $usedActualKeys, true)) continue;
+                            if (stripos(trim((string) ($act['paket'] ?? '')), 'korektif') !== false) continue;
+
+                            if (strcasecmp(trim((string) ($act['paket'] ?? '')), $paket) === 0) {
+                                $planPairing["{$wk}_{$pIdx}"] = $act;
+                                $usedActualKeys[] = $key;
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                // Pass 2: fallback to any unused non-korektif actual in the same month
+                for ($wk = 1; $wk <= 5; $wk++) {
+                    foreach (($monthPlans[$wk] ?? []) as $pIdx => $planData) {
+                        if (isset($planPairing["{$wk}_{$pIdx}"])) continue;
+
+                        foreach ($monthActuals as $key => $act) {
+                            if (in_array($key, $usedActualKeys, true)) continue;
+                            if (stripos(trim((string) ($act['paket'] ?? '')), 'korektif') !== false) continue;
+
+                            $planPairing["{$wk}_{$pIdx}"] = $act;
+                            $usedActualKeys[] = $key;
+                            break;
+                        }
+                    }
+                }
+
+                $monthItems = [];
+                for ($wk = 1; $wk <= 5; $wk++) {
+                    $wRange = $weekRanges[$bln][$wk];
+                    $wkStart = Carbon::createFromDate($tahun, $bln, min($wRange['start'], Carbon::createFromDate($tahun, $bln, 1)->daysInMonth))->startOfDay();
+                    $wkEnd = Carbon::createFromDate($tahun, $bln, min($wRange['end'], Carbon::createFromDate($tahun, $bln, 1)->daysInMonth))->endOfDay();
+
+                    foreach (($monthPlans[$wk] ?? []) as $pIdx => $planData) {
+                        $summaryTotal++;
+                        $areaPlanned++;
+
+                        $pairedActual = $planPairing["{$wk}_{$pIdx}"] ?? null;
+                        $planTanggal = $planData['tanggal'];
+
+                        if ($pairedActual) {
+                            $status = 'done';
+                            $summaryDone++;
+                            $areaDone++;
+                            $doneDate = $pairedActual['tanggal']->format('Y-m-d');
+                            $doneJenis = $pairedActual['jenis_mtc'];
+                        } else {
+                            $doneDate = null;
+                            $doneJenis = null;
+                            if ($planTanggal) {
+                                $planDateObj = Carbon::parse($planTanggal);
+                                if ($today->format('Y-m-d') === $planDateObj->format('Y-m-d')) {
+                                    $status = 'today';
+                                    $summaryToday++;
+                                } elseif ($today->gt($planDateObj)) {
+                                    $status = 'overdue';
+                                    $summaryOverdue++;
+                                } else {
+                                    $status = 'pending';
+                                    $summaryPending++;
+                                }
+                            } else {
+                                if ($today->between($wkStart, $wkEnd)) {
+                                    $status = 'today';
+                                    $summaryToday++;
+                                } elseif ($today->gt($wkEnd)) {
+                                    $status = 'overdue';
+                                    $summaryOverdue++;
+                                } else {
+                                    $status = 'pending';
+                                    $summaryPending++;
+                                }
+                            }
+                        }
+
+                        $itemEntry = [
+                            'area_id'         => $area->id,
+                            'nama_area'       => $area->nama_mesin,
+                            'lokasi'          => $area->lokasi,
+                            'dept'            => $area->dept,
+                            'bulan'           => $bln,
+                            'minggu_ke'       => $wk,
+                            'plan_tanggal'    => $planTanggal,
+                            'paket'           => $planData['paket'],
+                            'status'          => $status,
+                            'done_date'       => $doneDate,
+                            'done_jenis_mtc'  => $doneJenis,
+                        ];
+
+                        $monthItems[] = $itemEntry;
+                        $flatItems[] = $itemEntry;
+                    }
+                }
+
+                $monthsOutput[$bln] = $monthItems;
+            }
+
+            $areaMatrix[] = [
+                'id'            => $area->id,
+                'nama_mesin'    => $area->nama_mesin,
+                'kode_mesin'    => $area->kode_mesin,
+                'lokasi'        => $area->lokasi,
+                'dept'          => $area->dept,
+                'total_planned' => $areaPlanned,
+                'total_done'    => $areaDone,
+                'months'        => $monthsOutput,
+            ];
+        }
+
+        $compliancePct = $summaryTotal > 0 ? round(($summaryDone / $summaryTotal) * 100, 1) : 0.0;
+
+        return response()->json([
+            'status' => true,
+            'data'   => [
+                'tahun'   => $tahun,
+                'bulan'   => $bulanParam,
+                'summary' => [
+                    'total_planned'  => $summaryTotal,
+                    'total_done'     => $summaryDone,
+                    'total_today'    => $summaryToday,
+                    'total_overdue'  => $summaryOverdue,
+                    'total_pending'  => $summaryPending,
+                    'compliance_pct' => $compliancePct,
+                ],
+                'areas' => $areaMatrix,
+                'items' => $flatItems,
+            ],
+        ]);
     }
 }
