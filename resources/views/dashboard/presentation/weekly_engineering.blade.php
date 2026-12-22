@@ -2340,11 +2340,7 @@
                         <div class="slide-cover">
                             <div class="cover-left">
                                 <div class="cover-brand">
-                                    <img src="${LOGO_URL}" alt="Logo BAS" width="44" height="44">
-                                    <div class="cover-brand-text">
-                                        <strong>BAS</strong>
-                                        <span>PT. Bumi Alam Segar</span>
-                                    </div>
+                                    <img src="${LOGO_URL}" alt="Logo PT Bumi Alam Segar" width="132" height="38">
                                 </div>
                                 <div>
                                     <div class="cover-main-title" ${isPresenting ? '' : 'contenteditable="true" data-slide-field="title"'}>${slide.title || ''}</div>
@@ -2397,11 +2393,7 @@
                             <p class="slide-subtitle" ${isPresenting ? '' : 'contenteditable="true" data-slide-field="subtitle"'}>${slide.subtitle || ('Periode: ' + periodLabel)}</p>
                         </div>
                         <div class="slide-header-logo">
-                            <img src="${LOGO_URL}" alt="Logo BAS" width="28" height="28">
-                            <div class="slide-header-logo-text">
-                                <strong>BAS</strong>
-                                <span>PT. Bumi Alam Segar</span>
-                            </div>
+                            <img src="${LOGO_URL}" alt="Logo PT Bumi Alam Segar" width="96" height="28">
                         </div>
                     </div>
                     <div class="slide-body">
