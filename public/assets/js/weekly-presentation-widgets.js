@@ -48,6 +48,17 @@
             kind: 'chart'
         },
         {
+            type: 'util_chart_utility_cost',
+            source: 'utility',
+            section: 'cost_smkp',
+            title: 'Tren Utility Cost Bulanan (Rp Juta)',
+            subtitle: 'Realisasi biaya operasional utilitas bulanan',
+            icon: 'mdi-cash-fast',
+            defaultCols: 6,
+            defaultHeight: 'normal',
+            kind: 'chart'
+        },
+        {
             type: 'util_chart_water_raw',
             source: 'utility',
             section: 'water_usage',
@@ -81,6 +92,17 @@
             kind: 'chart'
         },
         {
+            type: 'util_chart_ahu',
+            source: 'utility',
+            section: 'ahu',
+            title: 'Ringkasan & Tren AHU (Temp & Ampere)',
+            subtitle: 'Suhu outlet dan arus motor AHU 1-4',
+            icon: 'mdi-air-conditioner',
+            defaultCols: 6,
+            defaultHeight: 'normal',
+            kind: 'kpi'
+        },
+        {
             type: 'util_chart_cooling_tower',
             source: 'utility',
             section: 'cooling_tower',
@@ -101,6 +123,17 @@
             defaultCols: 6,
             defaultHeight: 'compact',
             kind: 'kpi'
+        },
+        {
+            type: 'util_table_genset',
+            source: 'utility',
+            section: 'genset',
+            title: 'Log Warming Up Genset',
+            subtitle: 'Riwayat speed, suhu, tekanan oli, dan running hour genset',
+            icon: 'mdi-engine-outline',
+            defaultCols: 6,
+            defaultHeight: 'normal',
+            kind: 'table'
         },
         {
             type: 'util_table_water_quality',
@@ -185,9 +218,31 @@
             type: 'mtc_table_top_machines',
             source: 'maintenance',
             section: 'top_machines',
-            title: 'Top Mesin: MTTR Terlama & Cost Tertinggi',
-            subtitle: 'Daftar mesin prioritas perbaikan pada periode aktif',
+            title: 'Top Mesin: MTTR Terlama',
+            subtitle: 'Daftar mesin dengan waktu perbaikan terlama',
             icon: 'mdi-format-list-numbered',
+            defaultCols: 6,
+            defaultHeight: 'normal',
+            kind: 'table'
+        },
+        {
+            type: 'mtc_table_top_mtbf',
+            source: 'maintenance',
+            section: 'top_machines',
+            title: 'Top Mesin: MTBF Terendah (Prioritas)',
+            subtitle: 'Mesin dengan frekuensi breakdown tertinggi dan MTBF terendah',
+            icon: 'mdi-alert-octagram-outline',
+            defaultCols: 6,
+            defaultHeight: 'normal',
+            kind: 'table'
+        },
+        {
+            type: 'mtc_table_top_cost',
+            source: 'maintenance',
+            section: 'top_machines',
+            title: 'Top Mesin: Maintenance Cost Tertinggi',
+            subtitle: 'Mesin dengan pemakaian biaya sparepart tertinggi',
+            icon: 'mdi-currency-usd',
             defaultCols: 6,
             defaultHeight: 'normal',
             kind: 'table'
@@ -196,12 +251,23 @@
             type: 'mtc_chart_unit_off',
             source: 'maintenance',
             section: 'unit_off',
-            title: 'Status Unit Off per Area',
-            subtitle: 'Distribusi unit offline aktif beserta daftar mesin',
+            title: 'Donut Status Unit Off per Area',
+            subtitle: 'Distribusi unit offline aktif berdasarkan kategori area',
             icon: 'mdi-power-plug-off-outline',
             defaultCols: 6,
             defaultHeight: 'normal',
             kind: 'chart'
+        },
+        {
+            type: 'mtc_table_unit_off',
+            source: 'maintenance',
+            section: 'unit_off',
+            title: 'Daftar Live Unit Off',
+            subtitle: 'Tabel detail mesin yang sedang berstatus Off',
+            icon: 'mdi-format-list-bulleted',
+            defaultCols: 6,
+            defaultHeight: 'normal',
+            kind: 'table'
         },
 
         // 3. WWTP / WCO (/dashboard/wwtp/wco)
@@ -270,6 +336,50 @@
             defaultCols: 6,
             defaultHeight: 'normal',
             kind: 'table'
+        },
+        {
+            type: 'wwtp_table_status_operasi',
+            source: 'wwtp',
+            section: 'status_operasi',
+            title: 'Status Operasi Pit WWTP',
+            subtitle: 'Pit Sparta, Garam, Domestic, Produksi Step, dan Outlet vs Std',
+            icon: 'mdi-water-check-outline',
+            defaultCols: 6,
+            defaultHeight: 'normal',
+            kind: 'table'
+        },
+        {
+            type: 'wwtp_table_sludge_mgmt',
+            source: 'wwtp',
+            section: 'sludge_mgmt',
+            title: 'Parameter Sludge Management',
+            subtitle: 'Drain Lumpur, Running Hour SCP, Hasil Lumpur, dan Sludge Content',
+            icon: 'mdi-dump-truck',
+            defaultCols: 6,
+            defaultHeight: 'normal',
+            kind: 'table'
+        },
+        {
+            type: 'wwtp_table_perf_sample',
+            source: 'wwtp',
+            section: 'performance_sampel',
+            title: 'Performance Sampel WWTP',
+            subtitle: 'Analisa SV30, MLSS, SVI, DO, dan pH per titik sampel',
+            icon: 'mdi-test-tube',
+            defaultCols: 6,
+            defaultHeight: 'normal',
+            kind: 'table'
+        },
+        {
+            type: 'wwtp_chart_cost_chemical_yearly',
+            source: 'wwtp',
+            section: 'detail_cost_chemical',
+            title: 'Tren Cost Chemical & Biaya/m3 Tahunan',
+            subtitle: 'Perbandingan bulanan total cost chemical dan biaya olah per m3',
+            icon: 'mdi-chart-areaspline',
+            defaultCols: 6,
+            defaultHeight: 'normal',
+            kind: 'chart'
         },
 
         // 4. Elemen Presentasi Manual
@@ -945,6 +1055,26 @@
                 return;
             }
 
+            if (widget.type === 'util_chart_utility_cost') {
+                const res = await DataStore.fetchSection('utility', 'cost_smkp', filter);
+                const months = (res && res.cost_smkp && res.cost_smkp.months) || [];
+                const active = months.filter((m) => m.has_data);
+                if (!active.length) return renderEmpty(container, 'Belum ada data bulanan Utility Cost pada tahun ini.');
+
+                const chartOpts = Object.assign(baseChartOptions(chartH), {
+                    chart: Object.assign(baseChartOptions(chartH).chart, { type: 'bar' }),
+                    series: [{ name: 'Utility Cost (Rp Jt)', data: months.map((m) => m.utility_cost_jt) }],
+                    colors: [WCO_COLORS.crimson],
+                    plotOptions: { bar: { columnWidth: '55%', borderRadius: 3, dataLabels: { position: 'top' } } },
+                    dataLabels: { enabled: true, formatter: (v) => v ? fmtNum(v, 0) : '', offsetY: -16, style: { fontSize: '9.5px', colors: [WCO_COLORS.slateDark] } },
+                    xaxis: { categories: months.map((m) => m.month_name), labels: { style: { colors: '#475569', fontSize: '11px' } } },
+                    yaxis: { labels: { formatter: (v) => fmtNum(v, 0) + ' Jt', style: { colors: '#475569', fontSize: '11px' } } }
+                });
+                renderedPayloads[instanceId] = { kind: 'chart', chartId: instanceId };
+                mountApexChart(container, instanceId, chartOpts);
+                return;
+            }
+
             if (widget.type === 'util_chart_water_raw') {
                 const res = await DataStore.fetchSection('utility', 'water_usage', filter);
                 const raw = res && res.water_usage && res.water_usage.raw;
@@ -1013,6 +1143,21 @@
                 return;
             }
 
+            if (widget.type === 'util_chart_ahu') {
+                const res = await DataStore.fetchSection('utility', 'ahu', filter);
+                const s = res && res.ahu && res.ahu.summary;
+                if (!s || !s.count) return renderEmpty(container, 'Belum ada log AHU pada periode ini.');
+
+                const items = [
+                    { label: 'AVG TEMP OUT AHU', value: fmtNum(s.temp_out_avg, 1) + ' C', sub: `Min: ${fmtNum(s.temp_out_min, 1)} C | Max: ${fmtNum(s.temp_out_max, 1)} C`, tone: 'crimson' },
+                    { label: 'AMPERE AHU 1 / 2', value: `${fmtNum(s.ampere_1_avg, 1)} / ${fmtNum(s.ampere_2_avg, 1)} A`, sub: 'Rata-rata arus periode', tone: 'neutral' },
+                    { label: 'AMPERE AHU 3 / 4', value: `${fmtNum(s.ampere_3_avg, 1)} / ${fmtNum(s.ampere_4_avg, 1)} A`, sub: `Total log: ${s.count} catatan`, tone: 'neutral' }
+                ];
+                renderedPayloads[instanceId] = { kind: 'kpi', items };
+                renderKpiStrip(container, items);
+                return;
+            }
+
             if (widget.type === 'util_chart_cooling_tower') {
                 const res = await DataStore.fetchSection('utility', 'cooling_tower', filter);
                 const trends = (res && res.cooling_tower && res.cooling_tower.daily_trends) || [];
@@ -1053,24 +1198,50 @@
                 return;
             }
 
+            if (widget.type === 'util_table_genset') {
+                const res = await DataStore.fetchSection('utility', 'genset', filter);
+                const g = res && res.genset;
+                const runs = (g && g.runs) || [];
+                if (!runs.length) return renderEmpty(container, 'Belum ada catatan warming up genset pada tahun ini.');
+
+                const headers = [
+                    { label: 'Tanggal' },
+                    { label: 'Speed', align: 'right' },
+                    { label: 'Temp (C)', align: 'right' },
+                    { label: 'Oil Press', align: 'right' },
+                    { label: 'RH', align: 'right' }
+                ];
+                const rows = runs.slice(-6).reverse().map((r) => [
+                    fmtShortDate(r.tanggal) + ' ' + (r.jam || ''),
+                    fmtNum(r.engine_speed, 0),
+                    fmtNum(r.engine_temperature, 1),
+                    fmtNum(r.engine_oil_pressure, 1),
+                    fmtNum(r.running_hour, 1)
+                ]);
+                renderedPayloads[instanceId] = { kind: 'table', headers, rows };
+                renderTable(container, headers, rows);
+                return;
+            }
+
             if (widget.type === 'util_table_water_quality') {
                 const res = await DataStore.fetchSection('utility', 'analisis_utility', filter);
-                const trends = (res && res.analisis_utility && res.analisis_utility.daily_trends) || [];
-                if (!trends.length) return renderEmpty(container, 'Belum ada data analisa kualitas air pada periode ini.');
-                const last = trends[trends.length - 1];
+                const ws = res && res.analisis_utility && res.analisis_utility.water_systems;
+                if (!ws) return renderEmpty(container, 'Belum ada data analisa kualitas air pada periode ini.');
+                const systems = [ws.cooling_tower, ws.reverse_osmosis, ws.water_softener, ws.boiler, ws.fresh_water].filter(Boolean);
+                if (!systems.length) return renderEmpty(container, 'Belum ada data analisa kualitas air pada periode ini.');
+
                 const headers = [
                     { label: 'Sistem Air' },
                     { label: 'pH', align: 'right' },
                     { label: 'TDS (ppm)', align: 'right' },
                     { label: 'Hardness', align: 'right' }
                 ];
-                const rows = [
-                    ['Cooling Tower', fmtNum(last.ct_ph, 2), fmtNum(last.ct_tds, 1), fmtNum(last.ct_hardness, 1)],
-                    ['RO Storage', fmtNum(last.ro_ph, 2), fmtNum(last.ro_tds, 1), fmtNum(last.ro_hardness, 1)],
-                    ['Water Softener', fmtNum(last.ws_ph, 2), fmtNum(last.ws_tds, 1), fmtNum(last.ws_hardness, 1)],
-                    ['Boiler', fmtNum(last.boiler_ph, 2), fmtNum(last.boiler_tds, 1), fmtNum(last.boiler_hardness, 1)],
-                    ['Feed Water', fmtNum(last.fw_ph, 2), fmtNum(last.fw_tds, 1), fmtNum(last.fw_hardness, 1)]
-                ];
+                const rows = systems.map((s) => [
+                    s.name || '-',
+                    fmtNum(s.ph, 2),
+                    fmtNum(s.tds, 1),
+                    fmtNum(s.hardness, 1)
+                ]);
                 renderedPayloads[instanceId] = { kind: 'table', headers, rows };
                 renderTable(container, headers, rows);
                 return;
@@ -1180,7 +1351,13 @@
                     series: ch.series.map((s) => ({ name: s.name, data: s.data })),
                     colors: [WCO_COLORS.crimson],
                     stroke: { width: 3, curve: 'smooth' },
-                    markers: { size: 4, strokeColors: '#fff', strokeWidth: 2 },
+                    markers: { size: 5, strokeColors: '#fff', strokeWidth: 2 },
+                    dataLabels: {
+                        enabled: true,
+                        formatter: (v) => fmtNum(v, 2) + '%',
+                        offsetY: -8,
+                        style: { fontSize: '10px', colors: [WCO_COLORS.crimson] }
+                    },
                     annotations: {
                         yaxis: [{ y: ch.target || 2, borderColor: WCO_COLORS.green, strokeDashArray: 4, label: { text: 'Target <= ' + (ch.target || 2) + '%', style: { background: WCO_COLORS.green, color: '#fff', fontSize: '10px' } } }]
                     },
@@ -1235,20 +1412,87 @@
             if (widget.type === 'mtc_table_top_machines') {
                 const res = await DataStore.fetchSection('maintenance', 'top_machines', filter);
                 const tables = (res && res.tables) || {};
-                const list = (tables.top_mttr && tables.top_mttr.length ? tables.top_mttr : tables.top_cost) || [];
+                const hasMttr = Array.isArray(tables.top_mttr) && tables.top_mttr.length > 0;
+                const list = hasMttr ? tables.top_mttr : (tables.top_cost || []);
                 if (!list.length) return renderEmpty(container, 'Tidak ada data mesin korektif pada periode ini.');
+
+                if (hasMttr) {
+                    const headers = [
+                        { label: 'Mesin' },
+                        { label: 'Area' },
+                        { label: 'Rata MTTR', align: 'right' },
+                        { label: 'Status', align: 'center' }
+                    ];
+                    const rows = list.slice(0, 6).map((m) => {
+                        const tone = m.status_color === 'danger' ? 'danger' : m.status_color === 'warning' ? 'warn' : 'ok';
+                        return [
+                            m.nama_mesin || m.name || '-',
+                            m.area || '-',
+                            fmtNum(m.rata_mttr, 2) + ' Jam',
+                            { text: m.status || '-', tone }
+                        ];
+                    });
+                    renderedPayloads[instanceId] = { kind: 'table', headers, rows };
+                    renderTable(container, headers, rows);
+                } else {
+                    const headers = [
+                        { label: 'Mesin' },
+                        { label: 'Area' },
+                        { label: 'Share', align: 'right' },
+                        { label: 'Total Cost', align: 'right' }
+                    ];
+                    const rows = list.slice(0, 6).map((m) => [
+                        m.nama_mesin || m.name || '-',
+                        m.area || '-',
+                        fmtNum(m.persentase || 0, 1) + '%',
+                        m.total_cost_formatted || fmtRp(m.total_cost || 0)
+                    ]);
+                    renderedPayloads[instanceId] = { kind: 'table', headers, rows };
+                    renderTable(container, headers, rows);
+                }
+                return;
+            }
+
+            if (widget.type === 'mtc_table_top_mtbf') {
+                const res = await DataStore.fetchSection('maintenance', 'top_machines', filter);
+                const list = (res && res.tables && res.tables.top_mtbf) || [];
+                if (!list.length) return renderEmpty(container, 'Tidak ada data Top MTBF pada periode ini.');
 
                 const headers = [
                     { label: 'Mesin' },
                     { label: 'Area' },
-                    { label: 'Frekuensi', align: 'center' },
-                    { label: 'MTTR / Cost', align: 'right' }
+                    { label: 'Breakdown', align: 'center' },
+                    { label: 'MTBF (Jam)', align: 'right' },
+                    { label: 'Status', align: 'center' }
                 ];
                 const rows = list.slice(0, 6).map((m) => [
-                    m.nama_mesin || m.name || '-',
-                    m.area || m.jenis || '-',
-                    String(m.frequency || m.count || m.korektif_count || '-'),
-                    m.mttr_formatted || (m.mttr !== undefined ? fmtNum(m.mttr, 1) + ' Jam' : (m.cost_formatted || fmtRp(m.total_cost || 0)))
+                    m.nama_mesin || '-',
+                    m.area || '-',
+                    String(m.breakdown_freq || 0) + 'x',
+                    fmtNum(m.nilai_mtbf, 0) + ' Jam',
+                    { text: m.status || '-', tone: m.status_color === 'danger' ? 'danger' : 'ok' }
+                ]);
+                renderedPayloads[instanceId] = { kind: 'table', headers, rows };
+                renderTable(container, headers, rows);
+                return;
+            }
+
+            if (widget.type === 'mtc_table_top_cost') {
+                const res = await DataStore.fetchSection('maintenance', 'top_machines', filter);
+                const list = (res && res.tables && res.tables.top_cost) || [];
+                if (!list.length) return renderEmpty(container, 'Tidak ada data pemakaian biaya sparepart mesin pada periode ini.');
+
+                const headers = [
+                    { label: 'Mesin' },
+                    { label: 'Area' },
+                    { label: 'Share', align: 'right' },
+                    { label: 'Total Cost', align: 'right' }
+                ];
+                const rows = list.slice(0, 6).map((m) => [
+                    m.nama_mesin || '-',
+                    m.area || '-',
+                    fmtNum(m.persentase || 0, 1) + '%',
+                    m.total_cost_formatted || fmtRp(m.total_cost || 0)
                 ]);
                 renderedPayloads[instanceId] = { kind: 'table', headers, rows };
                 renderTable(container, headers, rows);
@@ -1271,6 +1515,28 @@
                 });
                 renderedPayloads[instanceId] = { kind: 'chart', chartId: instanceId };
                 mountApexChart(container, instanceId, chartOpts);
+                return;
+            }
+
+            if (widget.type === 'mtc_table_unit_off') {
+                const res = await DataStore.fetchSection('maintenance', 'unit_off', filter);
+                const list = (res && res.tables && res.tables.unit_off_list) || [];
+                if (!list.length) return renderEmpty(container, 'Tidak ada unit berstatus Off pada periode ini.');
+
+                const headers = [
+                    { label: 'Mesin / Unit' },
+                    { label: 'Area' },
+                    { label: 'Tanggal' },
+                    { label: 'Status', align: 'center' }
+                ];
+                const rows = list.slice(0, 6).map((u) => [
+                    u.nama_mesin || u.mesin || '-',
+                    u.area || u.jenis_mtc || '-',
+                    fmtShortDate(u.tanggal) || '-',
+                    { text: u.status || 'Off', tone: 'danger' }
+                ]);
+                renderedPayloads[instanceId] = { kind: 'table', headers, rows };
+                renderTable(container, headers, rows);
                 return;
             }
 
@@ -1424,6 +1690,104 @@
                 ]);
                 renderedPayloads[instanceId] = { kind: 'table', headers, rows };
                 renderTable(container, headers, rows);
+                return;
+            }
+
+            if (widget.type === 'wwtp_table_status_operasi') {
+                const res = await DataStore.fetchSection('wwtp', 'status_operasi', filter);
+                const list = (res && res.card10_status_operasi) || [];
+                if (!list.length) return renderEmpty(container, 'Belum ada data status operasi pit WWTP.');
+
+                const headers = [
+                    { label: 'Pit / Area' },
+                    { label: 'Rata-rata / Hari', align: 'right' },
+                    { label: 'Standar', align: 'right' },
+                    { label: 'Status', align: 'center' }
+                ];
+                const rows = list.map((p) => [
+                    p.name || '-',
+                    p.volume || (fmtNum(p.daily_val, 1) + ' m3/day'),
+                    '<= ' + fmtNum(p.standard, 0) + ' m3/day',
+                    { text: p.status || 'NORMAL', tone: p.is_over ? 'danger' : 'ok' }
+                ]);
+                renderedPayloads[instanceId] = { kind: 'table', headers, rows };
+                renderTable(container, headers, rows);
+                return;
+            }
+
+            if (widget.type === 'wwtp_table_sludge_mgmt') {
+                const res = await DataStore.fetchSection('wwtp', 'sludge_mgmt', filter);
+                const s = res && res.card15_sludge_mgmt;
+                if (!s) return renderEmpty(container, 'Belum ada data sludge management pada periode ini.');
+
+                const headers = [
+                    { label: 'Parameter Sludge' },
+                    { label: 'Aktual', align: 'right' },
+                    { label: 'Standar', align: 'right' },
+                    { label: 'Status', align: 'center' }
+                ];
+                const rows = [
+                    ['Drain Lumpur', fmtNum(s.drain_lumpur, 1) + ' m3/hr', s.drain_lumpur_std || '<= 19 m3/hr', { text: s.drain_lumpur_ok ? 'OK' : 'NOK', tone: s.drain_lumpur_ok ? 'ok' : 'danger' }],
+                    ['Running Hour SCP', fmtNum(s.running_hour_scp, 1) + ' jam/hr', s.running_hour_std || '<= 6 jam/hr', { text: s.running_hour_ok ? 'OK' : 'NOK', tone: s.running_hour_ok ? 'ok' : 'danger' }],
+                    ['Hasil Lumpur', fmtNum(s.hasil_lumpur, 2) + ' Ton/hr', s.hasil_lumpur_std || '<= 1.2 ton/hr', { text: s.hasil_lumpur_ok ? 'OK' : 'NOK', tone: s.hasil_lumpur_ok ? 'ok' : 'danger' }],
+                    ['Sludge Content', fmtNum(s.sludge_content, 1) + '%', s.sludge_content_std || '>= 20%', { text: s.sludge_content_ok ? 'OK' : 'NOK', tone: s.sludge_content_ok ? 'ok' : 'danger' }]
+                ];
+                renderedPayloads[instanceId] = { kind: 'table', headers, rows };
+                renderTable(container, headers, rows);
+                return;
+            }
+
+            if (widget.type === 'wwtp_table_perf_sample') {
+                const res = await DataStore.fetchSection('wwtp', 'performance_sampel', filter);
+                const list = (res && res.card13_chem_storage_performance && res.card13_chem_storage_performance.samples) || [];
+                if (!list.length) return renderEmpty(container, 'Belum ada data performance sampel WWTP.');
+
+                const headers = [
+                    { label: 'Titik Sampel' },
+                    { label: 'SV30', align: 'right' },
+                    { label: 'MLSS', align: 'right' },
+                    { label: 'SVI', align: 'right' },
+                    { label: 'DO', align: 'right' },
+                    { label: 'pH', align: 'right' },
+                    { label: 'Status', align: 'center' }
+                ];
+                const rows = list.slice(0, 6).map((x) => [
+                    x.nama_sampel || '-',
+                    fmtNum(x.sv30, 0),
+                    fmtNum(x.mlss, 0),
+                    fmtNum(x.svi, 0),
+                    fmtNum(x.do, 1),
+                    fmtNum(x.ph, 2),
+                    { text: x.status || '-', tone: x.status === 'OK' ? 'ok' : 'danger' }
+                ]);
+                renderedPayloads[instanceId] = { kind: 'table', headers, rows };
+                renderTable(container, headers, rows);
+                return;
+            }
+
+            if (widget.type === 'wwtp_chart_cost_chemical_yearly') {
+                const res = await DataStore.fetchSection('wwtp', 'detail_cost_chemical', filter);
+                const d = res && res.card_detail_cost_chemical;
+                if (!d || !d.months || !d.months.length) return renderEmpty(container, 'Belum ada data tahunan cost chemical WWTP.');
+
+                const costJt = (d.cost_chemical || []).map((v) => v === null ? null : Math.round((Number(v) / 1000000) * 10) / 10);
+                const chartOpts = Object.assign(baseChartOptions(chartH), {
+                    chart: Object.assign(baseChartOptions(chartH).chart, { type: 'line' }),
+                    series: [
+                        { name: 'Total Chemical (Rp Jt)', type: 'column', data: costJt },
+                        { name: 'Biaya / m3 (Rp)', type: 'line', data: d.biaya_per_m3 || [] }
+                    ],
+                    colors: [WCO_COLORS.crimson, WCO_COLORS.slateDark],
+                    stroke: { width: [0, 3], curve: 'smooth' },
+                    plotOptions: { bar: { columnWidth: '52%', borderRadius: 3 } },
+                    xaxis: { categories: d.months, labels: { style: { colors: '#475569', fontSize: '11px' } } },
+                    yaxis: [
+                        { title: { text: 'Rp Jt', style: { fontSize: '10px', color: '#64748B' } }, labels: { style: { colors: '#475569', fontSize: '11px' } } },
+                        { opposite: true, title: { text: 'Rp/m3', style: { fontSize: '10px', color: '#64748B' } }, labels: { style: { colors: '#475569', fontSize: '11px' } } }
+                    ]
+                });
+                renderedPayloads[instanceId] = { kind: 'chart', chartId: instanceId };
+                mountApexChart(container, instanceId, chartOpts);
                 return;
             }
 
