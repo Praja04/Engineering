@@ -1940,7 +1940,7 @@
         (function () {
             'use strict';
 
-            const STORAGE_KEY = 'bas_weekly_engineering_presentation_v1';
+            const STORAGE_PREFIX = 'bas_weekly_eng_draft_v2_';
             const LOGO_URL = @json(asset('assets/images/logo/bas.png'));
             const USER_NAME = @json(Auth::user()->nama ?? Auth::user()->name ?? 'Engineering Team');
 
@@ -1950,6 +1950,7 @@
                 wwtp: @json(route('wwtp.dashboard_wco_data')),
                 uploadImage: @json(route('engineering.presentation.upload_image')),
                 listArchive: @json(route('engineering.presentation.list')),
+                findByPeriod: @json(route('engineering.presentation.find_by_period')),
                 loadArchive: @json(url('dashboard/presentasi-weekly/load')),
                 saveArchive: @json(route('engineering.presentation.save')),
                 deleteArchive: @json(url('dashboard/presentasi-weekly/delete'))
@@ -2130,9 +2131,14 @@
                 };
             }
 
-            function loadDeck() {
+            function getPeriodStorageKey(filter) {
+                const f = filter || getFilter();
+                return STORAGE_PREFIX + (f.startDate || 'na') + '_' + (f.endDate || 'na');
+            }
+
+            function loadLocalDraftForPeriod(filter) {
                 try {
-                    const raw = localStorage.getItem(STORAGE_KEY);
+                    const raw = localStorage.getItem(getPeriodStorageKey(filter));
                     if (raw) {
                         const parsed = JSON.parse(raw);
                         if (parsed && Array.isArray(parsed.slides) && parsed.slides.length) {
@@ -2140,16 +2146,60 @@
                         }
                     }
                 } catch (e) {
-                    // fallback to default
+                    // ignore corrupt draft
                 }
-                return buildDefaultWeeklyDeck();
+                return null;
             }
 
             function saveDeck() {
                 try {
-                    localStorage.setItem(STORAGE_KEY, JSON.stringify(deck));
+                    localStorage.setItem(getPeriodStorageKey(), JSON.stringify(deck));
                 } catch (e) {
                     // ignore quota errors
+                }
+            }
+
+            async function switchPeriodDeck(showNotice) {
+                const filter = getFilter();
+                activeSlideIndex = 0;
+                window.WPWidgets.DataStore.invalidate();
+
+                try {
+                    const url = ENDPOINTS.findByPeriod + '?start_date=' + encodeURIComponent(filter.startDate || '') + '&end_date=' + encodeURIComponent(filter.endDate || '');
+                    const res = await fetch(url, {
+                        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+                    });
+                    if (res.ok) {
+                        const json = await res.json();
+                        if (json && json.data && json.data.deck_json && Array.isArray(json.data.deck_json.slides)) {
+                            activeSavedId = json.data.id;
+                            deck = json.data.deck_json;
+                            deck.savedTitle = json.data.title;
+                            saveDeck();
+                            renderSlideList();
+                            renderActiveSlide();
+                            if (showNotice) {
+                                showToast('Memuat arsip tersimpan: "' + json.data.title + '".');
+                            }
+                            return;
+                        }
+                    }
+                } catch (e) {
+                    // fallback to local draft or fresh template
+                }
+
+                activeSavedId = null;
+                const localDraft = loadLocalDraftForPeriod(filter);
+                if (localDraft) {
+                    deck = localDraft;
+                    delete deck.savedTitle;
+                } else {
+                    deck = buildDefaultWeeklyDeck();
+                }
+                renderSlideList();
+                renderActiveSlide();
+                if (showNotice) {
+                    showToast('Periode baru (' + formatPeriodLabel(filter.startDate, filter.endDate) + ') siap disusun.');
                 }
             }
 
@@ -2932,10 +2982,11 @@
 
             // ================= WIRE EVENTS =================
             function init() {
-                deck = loadDeck();
+                // Remove legacy global key so old period photos never leak across weeks
+                try { localStorage.removeItem('bas_weekly_engineering_presentation_v1'); } catch (e) {}
+
                 renderWidgetLibrary('');
-                renderSlideList();
-                renderActiveSlide();
+                switchPeriodDeck(false);
 
                 // Left rail tabs
                 document.querySelectorAll('.rail-tab').forEach((tab) => {
@@ -2992,16 +3043,14 @@
                 document.getElementById('wpPreset').addEventListener('change', (e) => {
                     if (e.target.value !== 'custom') {
                         applyPreset(e.target.value);
-                        window.WPWidgets.DataStore.invalidate();
-                        renderActiveSlide();
+                        switchPeriodDeck(true);
                     }
                 });
 
                 ['wpStartDate', 'wpEndDate'].forEach((id) => {
                     document.getElementById(id).addEventListener('change', () => {
                         document.getElementById('wpPreset').value = 'custom';
-                        window.WPWidgets.DataStore.invalidate();
-                        renderActiveSlide();
+                        switchPeriodDeck(true);
                     });
                 });
 

@@ -49,6 +49,7 @@ Route::prefix('dashboard/presentasi-weekly')
     ->group(function () {
     Route::get('/', [EngineeringPresentationController::class, 'index'])->name('index');
     Route::get('/list', [EngineeringPresentationController::class, 'list'])->name('list');
+    Route::get('/find-by-period', [EngineeringPresentationController::class, 'findByPeriod'])->name('find_by_period');
     Route::get('/load/{id}', [EngineeringPresentationController::class, 'show'])->name('show');
     Route::post('/save', [EngineeringPresentationController::class, 'save'])->name('save');
     Route::delete('/delete/{id}', [EngineeringPresentationController::class, 'destroy'])->name('destroy');
