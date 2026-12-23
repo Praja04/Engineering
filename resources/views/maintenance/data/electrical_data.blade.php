@@ -253,14 +253,14 @@
                                 </select>
                             </div>
                             <div class="col-md-2">
-                                <label class="form-label">Waktu Mulai</label>
-                                <input type="time" class="form-control" name="waktu_mulai" id="editWaktuMulai"
-                                    readonly>
+                                <label class="form-label">Waktu Mulai (WIB)</label>
+                                <input type="text" class="form-control" name="waktu_mulai" id="editWaktuMulai"
+                                    placeholder="HH:mm (WIB)" autocomplete="off" required>
                             </div>
                             <div class="col-md-2">
-                                <label class="form-label">Waktu Selesai</label>
-                                <input type="time" class="form-control" name="waktu_selesai" id="editWaktuSelesai"
-                                    readonly>
+                                <label class="form-label">Waktu Selesai (WIB)</label>
+                                <input type="text" class="form-control" name="waktu_selesai" id="editWaktuSelesai"
+                                    placeholder="HH:mm (WIB)" autocomplete="off">
                             </div>
                         </div>
 
@@ -368,6 +368,22 @@
             const API_URL = "{{ url('api/mtc/electrical/get-data') }}";
             const DELETE_URL = "{{ url('mtc/main/delete') }}";
             const UPDATE_URL = "{{ url('mtc/data/electrical/update') }}";
+            const CAN_EDIT_DELETE = @json(auth()->user()?->hasPermission('mtc-data-plus') ?? false);
+
+            const fpEditWaktuMulai = typeof flatpickr !== 'undefined' ? flatpickr('#editWaktuMulai', {
+                enableTime: true,
+                noCalendar: true,
+                dateFormat: 'H:i',
+                time_24hr: true,
+                allowInput: true,
+            }) : null;
+            const fpEditWaktuSelesai = typeof flatpickr !== 'undefined' ? flatpickr('#editWaktuSelesai', {
+                enableTime: true,
+                noCalendar: true,
+                dateFormat: 'H:i',
+                time_24hr: true,
+                allowInput: true,
+            }) : null;
 
             let currentRows = [];
             const mesinList = @json($mesin);
@@ -748,10 +764,10 @@
                             const showBtn =
                                 `<button class="btn btn-sm btn-primary btn-detail me-1" data-id="${row.id}" title="Detail"><i class="mdi mdi-eye"></i></button>`;
                             const editDisabled = row.status === 'rejected';
-                            const editBtn =
-                                `<button class="btn btn-sm btn-info btn-edit me-1" data-id="${row.id}" title="${editDisabled ? 'Silakan isi form kembali' : 'Edit'}" ${editDisabled ? 'disabled style="pointer-events: auto;"' : ''}><i class="mdi mdi-pencil"></i></button>`;
-                            const delBtn =
-                                `<button class="btn btn-sm btn-danger btn-delete me-1" data-id="${row.id}" title="Hapus"><i class="mdi mdi-delete"></i></button>`;
+                            const editBtn = CAN_EDIT_DELETE ?
+                                `<button class="btn btn-sm btn-info btn-edit me-1" data-id="${row.id}" title="${editDisabled ? 'Silakan isi form kembali' : 'Edit'}" ${editDisabled ? 'disabled style="pointer-events: auto;"' : ''}><i class="mdi mdi-pencil"></i></button>` : '';
+                            const delBtn = CAN_EDIT_DELETE ?
+                                `<button class="btn btn-sm btn-danger btn-delete me-1" data-id="${row.id}" title="Hapus"><i class="mdi mdi-delete"></i></button>` : '';
                             const printBtn =
                                 `<button class="btn btn-sm btn-warning btn-print" data-id="${row.id}" title="Download"><i class="mdi mdi-download"></i></button>`;
 
@@ -1054,8 +1070,12 @@
 
                 $('#editId').val(row.id);
                 $('#editTanggal').val(toDateInputValue(row.tanggal));
-                $('#editWaktuMulai').val((row.waktu_mulai ?? '').toString().slice(0, 5));
-                $('#editWaktuSelesai').val((row.waktu_selesai ?? '').toString().slice(0, 5));
+                const wmVal = (row.waktu_mulai ?? '').toString().slice(0, 5);
+                const wsVal = (row.waktu_selesai ?? '').toString().slice(0, 5);
+                if (fpEditWaktuMulai) fpEditWaktuMulai.setDate(wmVal || null, false, 'H:i');
+                else $('#editWaktuMulai').val(wmVal);
+                if (fpEditWaktuSelesai) fpEditWaktuSelesai.setDate(wsVal || null, false, 'H:i');
+                else $('#editWaktuSelesai').val(wsVal);
                 $('#editPaket').val(row.paket ?? '');
                 $('#editTanggalSelesai').val(row.tanggal_selesai ? row.tanggal_selesai.substring(0, 10) :
                     '');

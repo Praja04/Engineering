@@ -206,14 +206,14 @@
                                 <input type="date" name="tanggal" id="editTanggal" class="form-control" required>
                             </div>
                             <div class="col-md-3">
-                                <label>Waktu Mulai</label>
-                                <input type="time" name="waktu_mulai" id="editWaktuMulai" class="form-control"
-                                    step="60" required>
+                                <label>Waktu Mulai (WIB)</label>
+                                <input type="text" name="waktu_mulai" id="editWaktuMulai" class="form-control"
+                                    placeholder="HH:mm (WIB)" autocomplete="off" required>
                             </div>
                             <div class="col-md-3">
-                                <label>Waktu Selesai</label>
-                                <input type="time" name="waktu_selesai" id="editWaktuSelesai" class="form-control"
-                                    step="60" required>
+                                <label>Waktu Selesai (WIB)</label>
+                                <input type="text" name="waktu_selesai" id="editWaktuSelesai" class="form-control"
+                                    placeholder="HH:mm (WIB)" autocomplete="off">
                             </div>
                             <div class="col-md-3">
                                 <label>Battery Type</label>
@@ -349,6 +349,22 @@
             const API_URL = "{{ url('api/mtc/battery/get-data') }}";
             const DELETE_URL = "{{ url('mtc/main/delete') }}";
             const UPDATE_URL = "{{ url('mtc/data/battery/update') }}";
+            const CAN_EDIT_DELETE = @json(auth()->user()?->hasPermission('mtc-data-plus') ?? false);
+
+            const fpEditWaktuMulai = typeof flatpickr !== 'undefined' ? flatpickr('#editWaktuMulai', {
+                enableTime: true,
+                noCalendar: true,
+                dateFormat: 'H:i',
+                time_24hr: true,
+                allowInput: true,
+            }) : null;
+            const fpEditWaktuSelesai = typeof flatpickr !== 'undefined' ? flatpickr('#editWaktuSelesai', {
+                enableTime: true,
+                noCalendar: true,
+                dateFormat: 'H:i',
+                time_24hr: true,
+                allowInput: true,
+            }) : null;
 
             let currentPage = 1;
             const pageSize = 10;
@@ -407,10 +423,10 @@
                             const showBtn =
                                 `<button class="btn btn-sm btn-primary btnDetail me-1" data-id="${row.id}" title="Detail"><i class="mdi mdi-eye"></i></button>`;
                             const editDisabled = row.status === 'rejected';
-                            const editBtn =
-                                `<button class="btn btn-sm btn-info btnEdit me-1" data-id="${row.id}" title="${editDisabled ? 'Silakan isi form kembali' : 'Edit'}" ${editDisabled ? 'disabled style="pointer-events: auto;"' : ''}><i class="mdi mdi-pencil"></i></button>`;
-                            const delBtn =
-                                `<button class="btn btn-sm btn-danger btnDelete me-1" data-id="${row.id}" title="Hapus"><i class="mdi mdi-delete"></i></button>`;
+                            const editBtn = CAN_EDIT_DELETE ?
+                                `<button class="btn btn-sm btn-info btnEdit me-1" data-id="${row.id}" title="${editDisabled ? 'Silakan isi form kembali' : 'Edit'}" ${editDisabled ? 'disabled style="pointer-events: auto;"' : ''}><i class="mdi mdi-pencil"></i></button>` : '';
+                            const delBtn = CAN_EDIT_DELETE ?
+                                `<button class="btn btn-sm btn-danger btnDelete me-1" data-id="${row.id}" title="Hapus"><i class="mdi mdi-delete"></i></button>` : '';
                             const printBtn =
                                 `<button class="btn btn-sm btn-warning btn-print" data-id="${row.id}" title="Download"><i class="mdi mdi-download"></i></button>`;
 
@@ -769,8 +785,12 @@
                 $('#editId').val(rowData.id);
                 $('#editBatteryId').text(rowData.id);
                 $('#editTanggal').val(rowData.tanggal ? rowData.tanggal.split('T')[0] : '');
-                $('#editWaktuMulai').val(rowData.waktu_mulai);
-                $('#editWaktuSelesai').val(rowData.waktu_selesai);
+                const wmVal = (rowData.waktu_mulai ?? '').toString().slice(0, 5);
+                const wsVal = (rowData.waktu_selesai ?? '').toString().slice(0, 5);
+                if (fpEditWaktuMulai) fpEditWaktuMulai.setDate(wmVal || null, false, 'H:i');
+                else $('#editWaktuMulai').val(wmVal);
+                if (fpEditWaktuSelesai) fpEditWaktuSelesai.setDate(wsVal || null, false, 'H:i');
+                else $('#editWaktuSelesai').val(wsVal);
 
                 $('#editBatteryType').val(battery.battery_type || '');
                 $('#editNoUnit').val(battery.no_unit || '');

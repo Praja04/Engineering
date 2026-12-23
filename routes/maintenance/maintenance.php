@@ -75,49 +75,49 @@ Route::middleware(['auth'])->group(function () {
 
             Route::prefix('main')->group(function () {
                 Route::get('/tracking/{id}', [MtcMainController::class, 'tracking'])->name('mtc.tracking.data.tracking');
-                Route::delete('/delete/{id}', [MtcMainController::class, 'destroy'])->name('mtc.main.data.delete');
+                Route::delete('/delete/{id}', [MtcMainController::class, 'destroy'])->name('mtc.main.data.delete')->middleware('permission:mtc-data-plus');
             });
 
             Route::prefix('data')->group(function () {
                 Route::prefix('motor-pump')->middleware('permission:mtc_data_motor_pompa')->group(function () {
                     Route::get('/index', [MtcMotorPumpController::class, 'viewData'])->name('mtc.motor-pump.data.index');
-                    Route::post('/update/{id}', [MtcMotorPumpController::class, 'update'])->name('mtc.motor-pump.data.update');
+                    Route::post('/update/{id}', [MtcMotorPumpController::class, 'update'])->name('mtc.motor-pump.data.update')->middleware('permission:mtc-data-plus');
                 });
                 Route::prefix('utility')->middleware('permission:mtc_data_utility')->group(function () {
                     Route::get('/index', [MtcUtilityController::class, 'viewData'])->name('mtc.utility.data.index');
-                    Route::post('/update/{id}', [MtcUtilityController::class, 'update'])->name('mtc.utility.data.update');
+                    Route::post('/update/{id}', [MtcUtilityController::class, 'update'])->name('mtc.utility.data.update')->middleware('permission:mtc-data-plus');
                 });
                 Route::prefix('electrical')->middleware('permission:mtc_data_electrical')->group(function () {
                     Route::get('/index', [MtcElectricalController::class, 'viewData'])->name('mtc.electrical.data.index');
-                    Route::post('/update/{id}', [MtcElectricalController::class, 'update'])->name('mtc.electrical.data.update');
+                    Route::post('/update/{id}', [MtcElectricalController::class, 'update'])->name('mtc.electrical.data.update')->middleware('permission:mtc-data-plus');
                 });
                 Route::prefix('refrigerasi')->middleware('permission:mtc_data_refrigerasi')->group(function () {
                     Route::get('/index', [MtcRefrigerasiController::class, 'viewData'])->name('mtc.refrigerasi.data.index');
-                    Route::post('/update/{id}', [MtcRefrigerasiController::class, 'update'])->name('mtc.refrigerasi.data.update');
+                    Route::post('/update/{id}', [MtcRefrigerasiController::class, 'update'])->name('mtc.refrigerasi.data.update')->middleware('permission:mtc-data-plus');
                 });
                 Route::prefix('electric-engine')->middleware('permission:mtc_data_electric_engine')->group(function () {
                     Route::get('/index', [MtcElectricEngineController::class, 'viewData'])->name('mtc.electric-engine.data.index');
-                    Route::post('/update/{id}', [MtcElectricEngineController::class, 'update'])->name('mtc.electric-engine.data.update');
+                    Route::post('/update/{id}', [MtcElectricEngineController::class, 'update'])->name('mtc.electric-engine.data.update')->middleware('permission:mtc-data-plus');
                 });
                 Route::prefix('diesel-engine')->middleware('permission:mtc_data_diesel_engine')->group(function () {
                     Route::get('/index', [MtcDieselEngineController::class, 'viewData'])->name('mtc.diesel-engine.data.index');
-                    Route::post('/update/{id}', [MtcDieselEngineController::class, 'update'])->name('mtc.diesel-engine.data.update');
+                    Route::post('/update/{id}', [MtcDieselEngineController::class, 'update'])->name('mtc.diesel-engine.data.update')->middleware('permission:mtc-data-plus');
                 });
                 Route::prefix('sipil')->middleware('permission:mtc_data_sipil')->group(function () {
                     Route::get('/index', [MtcSipilController::class, 'viewData'])->name('mtc.sipil.data.index');
-                    Route::post('/update/{id}', [MtcSipilController::class, 'update'])->name('mtc.sipil.data.update');
+                    Route::post('/update/{id}', [MtcSipilController::class, 'update'])->name('mtc.sipil.data.update')->middleware('permission:mtc-data-plus');
                 });
                 Route::prefix('battery')->middleware('permission:mtc_data_battery')->group(function () {
                     Route::get('/index', [MtcBatteryController::class, 'viewData'])->name('mtc.battery.data.index');
-                    Route::post('/update/{id}', [MtcBatteryController::class, 'update'])->name('mtc.battery.data.update');
+                    Route::post('/update/{id}', [MtcBatteryController::class, 'update'])->name('mtc.battery.data.update')->middleware('permission:mtc-data-plus');
                 });
                 Route::prefix('electric-p2h')->middleware('permission:mtc_data_electric_p2h')->group(function () {
                     Route::get('/index', [MtcElectricP2hController::class, 'viewData'])->name('mtc.electric-p2h.data.index');
-                    Route::post('/update/{id}', [MtcElectricP2hController::class, 'update'])->name('mtc.electric-p2h.data.update');
+                    Route::post('/update/{id}', [MtcElectricP2hController::class, 'update'])->name('mtc.electric-p2h.data.update')->middleware('permission:mtc-data-plus');
                 });
                 Route::prefix('diesel-p2h')->middleware('permission:mtc_data_diesel_p2h')->group(function () {
                     Route::get('/index', [MtcDieselP2hController::class, 'viewData'])->name('mtc.diesel-p2h.data.index');
-                    Route::post('/update/{id}', [MtcDieselP2hController::class, 'update'])->name('mtc.diesel-p2h.data.update');
+                    Route::post('/update/{id}', [MtcDieselP2hController::class, 'update'])->name('mtc.diesel-p2h.data.update')->middleware('permission:mtc-data-plus');
                 });
             });
 
@@ -177,8 +177,8 @@ Route::middleware(['auth'])->group(function () {
                 Route::get('/form/index', [MtcP2hController::class, 'form'])->name('p2h.form.index');
                 Route::post('/form/store', [MtcP2hController::class, 'store'])->name('p2h.form.store');
                 Route::get('/data/index', [MtcP2hController::class, 'data'])->name('p2h.data.index');
-                Route::post('/data/update/{id}', [MtcP2hController::class, 'update'])->name('p2h.data.update');
-                Route::delete('/data/delete/{id}', [MtcP2hController::class, 'destroy'])->name('p2h.data.delete');
+                Route::post('/data/update/{id}', [MtcP2hController::class, 'update'])->name('p2h.data.update')->middleware('permission:mtc-data-plus');
+                Route::delete('/data/delete/{id}', [MtcP2hController::class, 'destroy'])->name('p2h.data.delete')->middleware('permission:mtc-data-plus');
                 Route::post('/sync-warehouse', [MtcP2hController::class, 'syncWarehouse'])->name('p2h.sync.warehouse');
                 Route::post('/sync-production', [MtcP2hController::class, 'syncProduction'])->name('p2h.sync.production');
                 Route::post('/sync-all', [MtcP2hController::class, 'syncAll'])->name('p2h.sync.all');

@@ -272,6 +272,7 @@
     <script>
         $(document).ready(function() {
             const API_URL = "{{ url('api/mtc/p2h/get-data') }}";
+            const CAN_EDIT_DELETE = @json(auth()->user()?->hasPermission('mtc-data-plus') ?? false);
             const SYNC_URL = "{{ route('p2h.sync.warehouse') }}";
             const SYNC_PRODUCTION_URL = "{{ route('p2h.sync.production') }}";
             const SYNC_ALL_URL = "{{ route('p2h.sync.all') }}";
@@ -595,10 +596,10 @@
 
                             const showBtn =
                                 `<button class="btn btn-sm btn-info btn-detail me-1" data-id="${row.id}" title="Lihat Detail"><i class="mdi mdi-eye"></i></button>`;
-                            const editBtn =
-                                `<button class="btn btn-sm btn-primary btn-edit me-1" data-id="${row.id}" title="Edit"><i class="mdi mdi-pencil"></i></button>`;
-                            const delBtn =
-                                `<button class="btn btn-sm btn-danger btn-delete" data-id="${row.id}" title="Hapus"><i class="mdi mdi-trash-can"></i></button>`;
+                            const editBtn = CAN_EDIT_DELETE ?
+                                `<button class="btn btn-sm btn-primary btn-edit me-1" data-id="${row.id}" title="Edit"><i class="mdi mdi-pencil"></i></button>` : '';
+                            const delBtn = CAN_EDIT_DELETE ?
+                                `<button class="btn btn-sm btn-danger btn-delete" data-id="${row.id}" title="Hapus"><i class="mdi mdi-trash-can"></i></button>` : '';
 
                             html += `
                                 <tr>
