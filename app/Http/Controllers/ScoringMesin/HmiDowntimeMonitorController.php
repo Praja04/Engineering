@@ -34,7 +34,9 @@ class HmiDowntimeMonitorController extends Controller
             $code = 'D' . $i;
             $machines[$code] = [
                 'machine_id' => $code,
+                'is_connected' => false,
                 'is_downtime' => false,
+                'is_minor' => false,
                 'active_event' => null,
                 'last_event' => null,
                 'today_count' => 0,
@@ -71,16 +73,20 @@ class HmiDowntimeMonitorController extends Controller
                 }
                 if ($machines[$code]['active_event'] === null) {
                     $startCarbon = Carbon::parse($row->start_time, 'Asia/Jakarta');
-                    $elapsedSeconds = max(0, $startCarbon->diffInSeconds($nowWib, false));
+                    $elapsedSeconds = max(0, (int) $startCarbon->diffInSeconds($nowWib, false));
+                    $rowCat = $row->category ?? null;
+                    $liveCategory = ($elapsedSeconds >= 120 || $rowCat === 'DOWNTIME' || !empty($row->reason)) ? 'DOWNTIME' : 'MINOR';
 
-                    $machines[$code]['is_downtime'] = true;
+                    $machines[$code]['is_downtime'] = ($liveCategory === 'DOWNTIME');
+                    $machines[$code]['is_minor'] = ($liveCategory === 'MINOR');
                     $machines[$code]['active_event'] = [
                         'id' => (int) $row->id,
-                        'reason' => $row->reason ?: 'Menunggu Pilihan Operator',
+                        'category' => $liveCategory,
+                        'reason' => $row->reason ?: ($liveCategory === 'MINOR' ? 'Minor Stop (< 2 menit)' : 'Menunggu Pilihan Operator'),
                         'off_engine' => (bool) $row->off_engine,
                         'start_time' => $row->start_time,
                         'plc_duration_minutes' => (int) $row->plc_duration_minutes,
-                        'elapsed_seconds' => (int) $elapsedSeconds,
+                        'elapsed_seconds' => $elapsedSeconds,
                     ];
                 }
             }
@@ -110,7 +116,7 @@ class HmiDowntimeMonitorController extends Controller
                     '=',
                     'latest.max_id'
                 )
-                ->select('dh.id', 'dh.machine_id', 'dh.reason', 'dh.off_engine', 'dh.start_time', 'dh.end_time', 'dh.plc_duration_minutes', 'dh.actual_duration_seconds', 'dh.status')
+                ->select('dh.id', 'dh.machine_id', 'dh.category', 'dh.reason', 'dh.off_engine', 'dh.start_time', 'dh.end_time', 'dh.plc_duration_minutes', 'dh.actual_duration_seconds', 'dh.status')
                 ->get();
 
             foreach ($latestEvents as $ev) {
@@ -118,14 +124,17 @@ class HmiDowntimeMonitorController extends Controller
                 if (!isset($machines[$code])) {
                     continue;
                 }
+                $evSec = (int) $ev->actual_duration_seconds;
+                $evCat = $ev->category ?? ($evSec >= 120 ? 'DOWNTIME' : 'MINOR');
                 $machines[$code]['last_event'] = [
                     'id' => (int) $ev->id,
-                    'reason' => $ev->reason ?: '-',
+                    'category' => $evCat,
+                    'reason' => $ev->reason ?: ($evCat === 'MINOR' ? 'MINOR STOP' : 'Menunggu Operator'),
                     'off_engine' => (bool) $ev->off_engine,
                     'start_time' => $ev->start_time,
                     'end_time' => $ev->end_time,
                     'plc_duration_minutes' => (int) $ev->plc_duration_minutes,
-                    'actual_duration_seconds' => (int) $ev->actual_duration_seconds,
+                    'actual_duration_seconds' => $evSec,
                     'status' => $ev->status,
                 ];
             }
@@ -226,26 +235,44 @@ class HmiDowntimeMonitorController extends Controller
 
         // Compute global summary KPIs
         $activeDowntimeCount = 0;
+        $activeMinorCount = 0;
+        $connectedCount = 0;
         $totalEventsToday = 0;
         $totalSecondsToday = 0;
 
-        foreach ($machines as $m) {
+        foreach ($machines as $code => &$m) {
+            $m['is_connected'] = (
+                (!empty($m['oee']['has_data'])) ||
+                $m['running_hours'] !== null ||
+                $m['active_event'] !== null ||
+                $m['last_event'] !== null
+            );
+            if ($m['is_connected']) {
+                $connectedCount++;
+            }
+
             if ($m['is_downtime']) {
                 $activeDowntimeCount++;
-                // Add live ongoing seconds to today's running total
+                $totalSecondsToday += ($m['active_event']['elapsed_seconds'] ?? 0);
+            } elseif ($m['is_minor']) {
+                $activeMinorCount++;
                 $totalSecondsToday += ($m['active_event']['elapsed_seconds'] ?? 0);
             }
             $totalEventsToday += $m['today_count'];
             $totalSecondsToday += $m['today_actual_seconds'];
         }
+        unset($m);
 
         return response()->json([
             'server_time' => $nowWib->format('Y-m-d H:i:s'),
             'server_time_wib' => $nowWib->format('H:i:s') . ' WIB',
             'summary' => [
                 'total_machines' => self::TOTAL_MACHINES,
+                'connected_machines' => $connectedCount,
+                'offline_now' => self::TOTAL_MACHINES - $connectedCount,
                 'downtime_now' => $activeDowntimeCount,
-                'normal_now' => self::TOTAL_MACHINES - $activeDowntimeCount,
+                'minor_now' => $activeMinorCount,
+                'normal_now' => max(0, $connectedCount - $activeDowntimeCount - $activeMinorCount),
                 'events_today' => $totalEventsToday,
                 'total_minutes_today' => round($totalSecondsToday / 60, 1),
             ],
@@ -299,10 +326,16 @@ class HmiDowntimeMonitorController extends Controller
                     $actualSec = max(0, (int) $startCarbon->diffInSeconds($nowWib, false));
                 }
 
+                $rowCat = $row->category ?? null;
+                $category = ($actualSec >= 120 || $rowCat === 'DOWNTIME' || (!empty($row->reason) && $row->reason !== 'MINOR STOP'))
+                    ? 'DOWNTIME'
+                    : 'MINOR';
+
                 $item = [
                     'id' => (int) $row->id,
                     'machine_id' => $code,
-                    'reason' => $row->reason ?: 'Menunggu Pilihan Operator',
+                    'category' => $category,
+                    'reason' => $row->reason ?: ($category === 'MINOR' ? 'MINOR STOP' : 'Menunggu Pilihan Operator'),
                     'off_engine' => (bool) $row->off_engine,
                     'start_time' => $row->start_time,
                     'end_time' => $row->end_time,

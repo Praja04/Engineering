@@ -83,6 +83,39 @@ class EngineeringPresentationController extends Controller
         ]);
     }
 
+    public function findByPeriod(Request $request)
+    {
+        $start = $request->query('start_date');
+        $end = $request->query('end_date');
+
+        if (!$start || !$end) {
+            return response()->json(['status' => 'success', 'data' => null]);
+        }
+
+        $item = WeeklyPresentation::whereDate('period_start', $start)
+            ->whereDate('period_end', $end)
+            ->orderByDesc('updated_at')
+            ->first();
+
+        if (!$item) {
+            return response()->json(['status' => 'success', 'data' => null]);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'data' => [
+                'id' => $item->id,
+                'title' => $item->title,
+                'period_start' => $item->period_start ? $item->period_start->format('Y-m-d') : null,
+                'period_end' => $item->period_end ? $item->period_end->format('Y-m-d') : null,
+                'week_label' => $item->week_label,
+                'deck_json' => $item->deck_json,
+                'created_by_name' => $item->created_by_name,
+                'updated_at_formatted' => $item->updated_at ? $item->updated_at->format('d M Y H:i') : '-',
+            ],
+        ]);
+    }
+
     public function save(Request $request)
     {
         $validated = $request->validate([

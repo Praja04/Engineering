@@ -6,87 +6,80 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
     /* ══════════════════════════════════════════════════════
-       STYLE V14 × GLASSMORPHISM — HMI REALTIME DOWNTIME MONITOR
-       Supports Dual Theme (Light / Dark) & TV / Laptop / Tablet
+       RETAIL MACHINE MONITOR — CLEAN INDUSTRIAL UI (D1 - D20)
+       Crisp, flat-structured enterprise layout for TV / Laptop / Tablet
     ══════════════════════════════════════════════════════ */
     :root {
-        --v14-bg-canvas: radial-gradient(circle at 12% 18%, rgba(251, 207, 232, 0.58) 0%, transparent 45%),
-                         radial-gradient(circle at 86% 14%, rgba(191, 219, 254, 0.58) 0%, transparent 48%),
-                         radial-gradient(circle at 74% 86%, rgba(254, 215, 170, 0.52) 0%, transparent 50%),
-                         radial-gradient(circle at 20% 84%, rgba(221, 214, 254, 0.50) 0%, transparent 48%),
-                         linear-gradient(135deg, #efe7e4 0%, #ebe8f0 50%, #f3ece7 100%);
-        --v14-glass: rgba(255, 255, 255, 0.58);
-        --v14-glass-strong: rgba(255, 255, 255, 0.76);
-        --v14-glass-subtle: rgba(255, 255, 255, 0.38);
-        --v14-border: rgba(255, 255, 255, 0.72);
-        --v14-border-subtle: rgba(15, 23, 42, 0.08);
-        --v14-text: #1c1917;
-        --v14-muted: #57534e;
-        --v14-ink-pill: #1f1b24;
-        --v14-ink-pill-text: #ffffff;
-        --v14-primary: #2563eb;
-        --v14-primary-soft: rgba(37, 99, 235, 0.12);
-        --v14-success: #059669;
-        --v14-success-soft: rgba(16, 185, 129, 0.15);
-        --v14-warning: #d97706;
-        --v14-warning-soft: rgba(245, 158, 11, 0.16);
-        --v14-danger: #dc2626;
-        --v14-danger-soft: rgba(220, 38, 38, 0.14);
-        --v14-ruby-grad: linear-gradient(135deg, rgba(159, 18, 57, 0.90) 0%, rgba(190, 24, 93, 0.82) 55%, rgba(220, 38, 38, 0.88) 100%);
-        --v14-shadow-glass: 0 10px 30px rgba(31, 24, 36, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.85);
-        --v14-shadow-hover: 0 16px 38px rgba(31, 24, 36, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.95);
-        --v14-radius: 18px;
-        --v14-radius-sm: 12px;
+        --rm-bg: #f3f4f6;
+        --rm-surface: #ffffff;
+        --rm-surface-alt: #f9fafb;
+        --rm-border: #e5e7eb;
+        --rm-border-strong: #d1d5db;
+        --rm-text: #111827;
+        --rm-muted: #6b7280;
+        --rm-accent: #1e293b;
+        --rm-accent-text: #ffffff;
+        --rm-blue: #1d4ed8;
+        --rm-green: #15803d;
+        --rm-green-bg: #f0fdf4;
+        --rm-green-border: #bbf7d0;
+        --rm-amber: #b45309;
+        --rm-amber-bg: #fffbeb;
+        --rm-amber-border: #f59e0b;
+        --rm-red: #b91c1c;
+        --rm-red-bg: #fef2f2;
+        --rm-red-border: #dc2626;
+        --rm-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+        /* Variable aliases for drawer inline styles */
+        --v14-text: var(--rm-text);
+        --v14-muted: var(--rm-muted);
+        --v14-primary: var(--rm-blue);
+        --v14-success: var(--rm-green);
+        --v14-warning: var(--rm-amber);
+        --v14-danger: var(--rm-red);
     }
 
     [data-layout-mode="dark"] {
-        --v14-bg-canvas: radial-gradient(circle at 12% 18%, rgba(159, 18, 57, 0.28) 0%, transparent 45%),
-                         radial-gradient(circle at 86% 16%, rgba(37, 99, 235, 0.24) 0%, transparent 46%),
-                         radial-gradient(circle at 75% 88%, rgba(124, 58, 237, 0.22) 0%, transparent 50%),
-                         linear-gradient(135deg, #0c0f1a 0%, #141222 50%, #0e1320 100%);
-        --v14-glass: rgba(24, 27, 42, 0.58);
-        --v14-glass-strong: rgba(28, 32, 50, 0.78);
-        --v14-glass-subtle: rgba(255, 255, 255, 0.06);
-        --v14-border: rgba(255, 255, 255, 0.14);
-        --v14-border-subtle: rgba(255, 255, 255, 0.10);
-        --v14-text: #f8fafc;
-        --v14-muted: #a1a1aa;
-        --v14-ink-pill: #f8fafc;
-        --v14-ink-pill-text: #111827;
-        --v14-primary: #60a5fa;
-        --v14-primary-soft: rgba(96, 165, 250, 0.16);
-        --v14-success: #34d399;
-        --v14-success-soft: rgba(52, 211, 153, 0.16);
-        --v14-warning: #fbbf24;
-        --v14-warning-soft: rgba(251, 191, 36, 0.16);
-        --v14-danger: #f87171;
-        --v14-danger-soft: rgba(239, 68, 68, 0.20);
-        --v14-ruby-grad: linear-gradient(135deg, rgba(159, 18, 57, 0.88) 0%, rgba(185, 28, 28, 0.84) 100%);
-        --v14-shadow-glass: 0 12px 32px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-        --v14-shadow-hover: 0 18px 42px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+        --rm-bg: #0f1419;
+        --rm-surface: #161d26;
+        --rm-surface-alt: #1c2530;
+        --rm-border: #27313f;
+        --rm-border-strong: #374151;
+        --rm-text: #f3f4f6;
+        --rm-muted: #9ca3af;
+        --rm-accent: #e5e7eb;
+        --rm-accent-text: #111827;
+        --rm-blue: #60a5fa;
+        --rm-green: #4ade80;
+        --rm-green-bg: rgba(21, 128, 61, 0.16);
+        --rm-green-border: rgba(74, 222, 128, 0.35);
+        --rm-amber: #fbbf24;
+        --rm-amber-bg: rgba(180, 83, 9, 0.22);
+        --rm-amber-border: #f59e0b;
+        --rm-red: #f87171;
+        --rm-red-bg: rgba(185, 28, 28, 0.24);
+        --rm-red-border: #ef4444;
+        --rm-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
     }
 
     .hmi-v14-wrap {
-        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-        color: var(--v14-text);
-        background: var(--v14-bg-canvas);
-        background-attachment: fixed;
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        color: var(--rm-text);
+        background: var(--rm-bg);
         min-height: calc(100vh - 70px);
-        padding: 18px 22px 88px;
+        padding: 14px 18px 84px;
         display: flex;
         flex-direction: column;
-        gap: 14px;
+        gap: 12px;
     }
 
-    /* ── Header Bar (Frosted Glass) ── */
+    /* ── Header Bar ── */
     .v14-header {
-        background: var(--v14-glass);
-        backdrop-filter: blur(22px) saturate(160%);
-        -webkit-backdrop-filter: blur(22px) saturate(160%);
-        border: 1px solid var(--v14-border);
-        border-radius: var(--v14-radius);
-        padding: 14px 20px;
-        box-shadow: var(--v14-shadow-glass);
+        background: var(--rm-surface);
+        border: 1px solid var(--rm-border);
+        border-radius: 8px;
+        padding: 11px 16px;
+        box-shadow: var(--rm-shadow);
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -98,50 +91,21 @@
     .v14-title-group {
         display: flex;
         align-items: center;
-        gap: 13px;
-    }
-
-    .v14-logo-badge {
-        width: 42px;
-        height: 42px;
-        border-radius: 13px;
-        background: var(--v14-ruby-grad);
-        color: #fff;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 20px;
-        flex-shrink: 0;
-        box-shadow: 0 6px 18px rgba(159, 18, 57, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+        gap: 10px;
     }
 
     .v14-title {
-        font-size: 1.2rem;
-        font-weight: 800;
-        letter-spacing: -0.025em;
-        margin: 0;
-        color: var(--v14-text);
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        flex-wrap: wrap;
-    }
-
-    .v14-version-chip {
-        font-family: 'JetBrains Mono', monospace;
-        font-size: 10.5px;
+        font-size: 1.08rem;
         font-weight: 700;
-        padding: 3px 9px;
-        border-radius: 999px;
-        background: var(--v14-glass-subtle);
-        border: 1px solid var(--v14-border);
-        color: var(--v14-text);
+        letter-spacing: -0.015em;
+        margin: 0;
+        color: var(--rm-text);
     }
 
     .v14-subtitle {
-        font-size: 12px;
-        color: var(--v14-muted);
-        margin: 2px 0 0;
+        font-size: 11.5px;
+        color: var(--rm-muted);
+        margin: 1px 0 0;
         font-weight: 500;
     }
 
@@ -152,182 +116,144 @@
         flex-wrap: wrap;
     }
 
-    /* ── Mode Switcher (Glass Pill Segment) ── */
+    /* ── Mode Switcher ── */
     .v14-mode-switcher {
         display: inline-flex;
-        background: var(--v14-glass-subtle);
-        backdrop-filter: blur(12px);
-        border: 1px solid var(--v14-border);
-        border-radius: 999px;
-        padding: 3px;
+        background: var(--rm-surface-alt);
+        border: 1px solid var(--rm-border);
+        border-radius: 6px;
+        padding: 2px;
         gap: 2px;
     }
 
     .v14-mode-btn {
         border: none;
         background: transparent;
-        color: var(--v14-muted);
-        font-size: 12px;
-        font-weight: 700;
-        padding: 5px 12px;
-        border-radius: 999px;
+        color: var(--rm-muted);
+        font-size: 11.5px;
+        font-weight: 600;
+        padding: 4px 10px;
+        border-radius: 4px;
         display: inline-flex;
         align-items: center;
         gap: 5px;
         cursor: pointer;
-        transition: all .18s ease;
+        transition: background .15s, color .15s;
     }
 
     .v14-mode-btn:hover {
-        color: var(--v14-text);
+        color: var(--rm-text);
     }
 
     .v14-mode-btn.active {
-        background: var(--v14-ink-pill);
-        color: var(--v14-ink-pill-text);
-        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
+        background: var(--rm-accent);
+        color: var(--rm-accent-text);
     }
 
     .v14-clock-pill {
         font-family: 'JetBrains Mono', monospace;
         font-size: 12px;
-        font-weight: 700;
-        padding: 6px 13px;
-        border-radius: 999px;
-        background: var(--v14-glass-strong);
-        border: 1px solid var(--v14-border);
-        color: var(--v14-text);
+        font-weight: 600;
+        padding: 5px 10px;
+        border-radius: 6px;
+        background: var(--rm-surface-alt);
+        border: 1px solid var(--rm-border);
+        color: var(--rm-text);
         display: inline-flex;
         align-items: center;
         gap: 7px;
-        box-shadow: var(--v14-shadow-glass);
     }
 
     .v14-live-dot {
-        width: 8px;
-        height: 8px;
+        width: 7px;
+        height: 7px;
         border-radius: 50%;
-        background: var(--v14-success);
-        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
-        animation: livePulse 2s infinite;
+        background: #16a34a;
     }
 
     .v14-live-dot.offline {
-        background: var(--v14-danger);
-        animation: none;
-    }
-
-    @keyframes livePulse {
-        0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65); }
-        70% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
-        100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        background: #dc2626;
     }
 
     .v14-icon-btn {
-        width: 36px;
-        height: 36px;
-        border-radius: 999px;
-        border: 1px solid var(--v14-border);
-        background: var(--v14-glass-strong);
-        color: var(--v14-text);
+        width: 32px;
+        height: 32px;
+        border-radius: 6px;
+        border: 1px solid var(--rm-border);
+        background: var(--rm-surface-alt);
+        color: var(--rm-text);
         display: inline-flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
-        transition: all .18s ease;
-        box-shadow: var(--v14-shadow-glass);
     }
 
     .v14-icon-btn:hover {
-        transform: translateY(-1px);
-        background: var(--v14-ink-pill);
-        color: var(--v14-ink-pill-text);
+        background: var(--rm-border);
     }
 
-    /* ── KPI Summary Row (Glass Cards) ── */
+    /* ── KPI Summary Strip (Flat Enterprise Metric Cards) ── */
     .v14-kpi-grid {
         display: grid;
         grid-template-columns: repeat(4, 1fr);
-        gap: 12px;
+        gap: 10px;
         flex-shrink: 0;
     }
 
     .v14-kpi-card {
-        background: var(--v14-glass);
-        backdrop-filter: blur(22px) saturate(160%);
-        -webkit-backdrop-filter: blur(22px) saturate(160%);
-        border: 1px solid var(--v14-border);
-        border-radius: var(--v14-radius);
-        padding: 14px 18px;
-        box-shadow: var(--v14-shadow-glass);
+        background: var(--rm-surface);
+        border: 1px solid var(--rm-border);
+        border-top: 3px solid var(--rm-border-strong);
+        border-radius: 8px;
+        padding: 11px 14px;
+        box-shadow: var(--rm-shadow);
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 10px;
-        transition: all .22s ease;
     }
 
-    /* Rich Ruby Glass Hero KPI when any machine is in Downtime */
+    .v14-kpi-card.kpi-dt { border-top-color: #dc2626; }
+    .v14-kpi-card.kpi-ok { border-top-color: #16a34a; }
+    .v14-kpi-card.kpi-ev { border-top-color: #1d4ed8; }
+    .v14-kpi-card.kpi-dur { border-top-color: #d97706; }
+
     .v14-kpi-card.alert-active {
-        background: var(--v14-ruby-grad);
-        border-color: rgba(255, 255, 255, 0.35);
-        box-shadow: 0 14px 32px rgba(190, 24, 93, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-    }
-
-    .v14-kpi-card.alert-active .v14-kpi-label,
-    .v14-kpi-card.alert-active .v14-kpi-val,
-    .v14-kpi-card.alert-active .v14-kpi-sub {
-        color: #ffffff !important;
-    }
-
-    .v14-kpi-card.alert-active .v14-kpi-icon {
-        background: rgba(255, 255, 255, 0.2) !important;
-        color: #ffffff !important;
+        background: var(--rm-red-bg);
+        border-color: var(--rm-red-border);
     }
 
     .v14-kpi-label {
-        font-size: 11px;
+        font-size: 10.5px;
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.05em;
-        color: var(--v14-muted);
+        color: var(--rm-muted);
     }
 
     .v14-kpi-val {
         font-family: 'JetBrains Mono', monospace;
-        font-size: 1.55rem;
-        font-weight: 800;
+        font-size: 1.4rem;
+        font-weight: 700;
         line-height: 1.15;
         margin-top: 3px;
-        color: var(--v14-text);
+        color: var(--rm-text);
     }
 
     .v14-kpi-sub {
-        font-size: 11.5px;
-        color: var(--v14-muted);
-        font-weight: 600;
+        font-size: 11px;
+        color: var(--rm-muted);
+        font-weight: 500;
         margin-top: 2px;
     }
 
-    .v14-kpi-icon {
-        width: 44px;
-        height: 44px;
-        border-radius: 13px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 20px;
-        flex-shrink: 0;
-        backdrop-filter: blur(8px);
-    }
-
-    /* ── Filter Bar ── */
+    /* ── Filter & Search Bar ── */
     .v14-toolbar {
         display: flex;
         align-items: center;
         justify-content: space-between;
         flex-wrap: wrap;
-        gap: 10px;
+        gap: 8px;
         flex-shrink: 0;
     }
 
@@ -339,135 +265,151 @@
     }
 
     .v14-pill-btn {
-        border: 1px solid var(--v14-border);
-        background: var(--v14-glass);
-        backdrop-filter: blur(14px);
-        color: var(--v14-muted);
-        font-size: 12px;
-        font-weight: 700;
-        padding: 6px 14px;
-        border-radius: 999px;
+        border: 1px solid var(--rm-border);
+        background: var(--rm-surface);
+        color: var(--rm-muted);
+        font-size: 11.5px;
+        font-weight: 600;
+        padding: 5px 11px;
+        border-radius: 6px;
         cursor: pointer;
-        transition: all .18s ease;
+        transition: all .15s;
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        box-shadow: var(--v14-shadow-glass);
+        gap: 5px;
     }
 
     .v14-pill-btn:hover {
-        color: var(--v14-text);
-        background: var(--v14-glass-strong);
+        border-color: var(--rm-border-strong);
+        color: var(--rm-text);
     }
 
     .v14-pill-btn.active {
-        background: var(--v14-ink-pill);
-        border-color: transparent;
-        color: var(--v14-ink-pill-text);
+        background: var(--rm-accent);
+        border-color: var(--rm-accent);
+        color: var(--rm-accent-text);
     }
 
     .v14-pill-btn.danger-pill.active {
-        background: var(--v14-ruby-grad);
+        background: #dc2626;
+        border-color: #dc2626;
         color: #ffffff;
     }
 
     .v14-search-box {
         position: relative;
-        width: 225px;
+        width: 210px;
     }
 
     .v14-search-box i {
         position: absolute;
-        left: 13px;
+        left: 10px;
         top: 50%;
         transform: translateY(-50%);
-        color: var(--v14-muted);
-        font-size: 14px;
+        color: var(--rm-muted);
+        font-size: 13px;
     }
 
     .v14-search-box input {
         width: 100%;
-        padding: 7px 14px 7px 34px;
-        border-radius: 999px;
-        border: 1px solid var(--v14-border);
-        background: var(--v14-glass);
-        backdrop-filter: blur(14px);
-        color: var(--v14-text);
-        font-size: 12.5px;
+        padding: 5px 10px 5px 30px;
+        border-radius: 6px;
+        border: 1px solid var(--rm-border);
+        background: var(--rm-surface);
+        color: var(--rm-text);
+        font-size: 12px;
         font-weight: 500;
         outline: none;
-        box-shadow: var(--v14-shadow-glass);
     }
 
     .v14-search-box input:focus {
-        background: var(--v14-glass-strong);
-        border-color: var(--v14-ink-pill);
+        border-color: var(--rm-accent);
     }
 
-    /* ── 20 Machine Cards Grid (Glassmorphism) ── */
+    /* ── 20 Machine Cards Grid ── */
     .v14-machine-grid {
         display: grid;
         grid-template-columns: repeat(5, 1fr);
-        gap: 12px;
+        gap: 10px;
     }
 
     .v14-machine-card {
-        background: var(--v14-glass);
-        backdrop-filter: blur(22px) saturate(165%);
-        -webkit-backdrop-filter: blur(22px) saturate(165%);
-        border: 1px solid var(--v14-border);
-        border-radius: 16px;
-        padding: 13px 15px;
-        box-shadow: var(--v14-shadow-glass);
+        background: var(--rm-surface);
+        border: 1px solid var(--rm-border);
+        border-left: 3px solid #16a34a;
+        border-radius: 8px;
+        padding: 11px 12px;
+        box-shadow: var(--rm-shadow);
         cursor: pointer;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        gap: 9px;
-        transition: transform .2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow .2s ease, background .2s ease;
+        gap: 8px;
+        transition: border-color .15s ease, box-shadow .15s ease;
         position: relative;
         overflow: hidden;
         user-select: none;
     }
 
     .v14-machine-card:hover {
-        transform: translateY(-3px);
-        background: var(--v14-glass-strong);
-        box-shadow: var(--v14-shadow-hover);
+        border-color: var(--rm-border-strong);
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
     }
 
-    /* ── KEDIP-KEDIP MERAH RUBY GLASS SAAT DOWNTIME (ONGOING) ── */
+    /* ── OFFLINE (Belum Ada Data) ── */
+    .v14-machine-card.is-offline {
+        border-left-color: #cbd5e1;
+        background: var(--rm-surface-alt);
+        opacity: 0.72;
+    }
+
+    .v14-machine-card.is-offline:hover {
+        opacity: 0.92;
+    }
+
+    /* ── MINOR STOP (< 2 Menit) — Kuning/Amber ── */
+    .v14-machine-card.is-minor {
+        background: var(--rm-amber-bg);
+        border: 1px solid var(--rm-amber-border);
+        border-left: 4px solid #d97706;
+    }
+
+    .v14-machine-card.is-minor .v14-live-timer {
+        color: var(--rm-amber);
+    }
+
+    /* ── DOWNTIME (>= 2 Menit) — Kedip Merah Tegas (Industrial Alarm) ── */
     .v14-machine-card.is-downtime {
-        border: 2px solid rgba(255, 120, 120, 0.9);
-        animation: downtimeBlink 1.15s ease-in-out infinite;
+        border: 1.5px solid #dc2626;
+        border-left: 4px solid #dc2626;
+        animation: downtimeAlarm 1.1s ease-in-out infinite;
     }
 
-    .v14-machine-card.is-downtime .v14-reason-tag,
-    .v14-machine-card.is-downtime .v14-card-footer,
-    .v14-machine-card.is-downtime .v14-oee-cell-label,
-    .v14-machine-card.is-downtime .v14-oee-cell-val {
-        color: #ffffff !important;
-    }
-
-    .v14-machine-card.is-downtime .v14-oee-strip {
-        background: rgba(255, 255, 255, 0.14);
-        border-color: rgba(255, 255, 255, 0.25);
-    }
-
-    .v14-machine-card.is-downtime .v14-card-footer {
-        border-top-color: rgba(255, 255, 255, 0.22);
-    }
-
-    @keyframes downtimeBlink {
+    @keyframes downtimeAlarm {
         0%, 100% {
-            background: linear-gradient(135deg, rgba(185, 28, 28, 0.86) 0%, rgba(159, 18, 57, 0.82) 100%);
-            border-color: rgba(254, 202, 202, 0.9);
-            box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6), 0 12px 28px rgba(185, 28, 28, 0.45);
+            background: #fef2f2;
+            border-color: #dc2626;
+            box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.35);
         }
         50% {
-            background: linear-gradient(135deg, rgba(220, 38, 38, 0.96) 0%, rgba(190, 24, 93, 0.92) 100%);
-            border-color: #ffffff;
-            box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.22), 0 16px 38px rgba(220, 38, 38, 0.72);
+            background: #fee2e2;
+            border-color: #991b1b;
+            box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.25);
+        }
+    }
+
+    [data-layout-mode="dark"] .v14-machine-card.is-downtime {
+        animation: downtimeAlarmDark 1.1s ease-in-out infinite;
+    }
+
+    @keyframes downtimeAlarmDark {
+        0%, 100% {
+            background: rgba(185, 28, 28, 0.22);
+            border-color: #ef4444;
+        }
+        50% {
+            background: rgba(220, 38, 38, 0.40);
+            border-color: #fca5a5;
         }
     }
 
@@ -480,19 +422,24 @@
 
     .v14-machine-code {
         font-family: 'JetBrains Mono', monospace;
-        font-size: 0.98rem;
-        font-weight: 800;
-        padding: 3px 11px;
-        border-radius: 10px;
-        background: var(--v14-glass-strong);
-        border: 1px solid var(--v14-border);
-        color: var(--v14-text);
-        letter-spacing: 0.02em;
+        font-size: 0.95rem;
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 4px;
+        background: var(--rm-surface-alt);
+        border: 1px solid var(--rm-border);
+        color: var(--rm-text);
     }
 
     .v14-machine-card.is-downtime .v14-machine-code {
-        background: rgba(255, 255, 255, 0.22);
-        border-color: rgba(255, 255, 255, 0.4);
+        background: #dc2626;
+        border-color: #dc2626;
+        color: #ffffff;
+    }
+
+    .v14-machine-card.is-minor .v14-machine-code {
+        background: #d97706;
+        border-color: #d97706;
         color: #ffffff;
     }
 
@@ -500,54 +447,89 @@
         display: inline-flex;
         align-items: center;
         gap: 5px;
-        padding: 3px 10px;
-        border-radius: 999px;
-        font-size: 10.5px;
-        font-weight: 800;
+        padding: 2px 7px;
+        border-radius: 4px;
+        font-size: 10px;
+        font-weight: 700;
         letter-spacing: 0.04em;
-        backdrop-filter: blur(8px);
     }
 
     .v14-status-badge.normal {
-        background: var(--v14-success-soft);
-        color: var(--v14-success);
+        background: var(--rm-green-bg);
+        color: var(--rm-green);
+        border: 1px solid var(--rm-green-border);
+    }
+
+    .v14-status-badge.minor {
+        background: #d97706;
+        color: #ffffff;
     }
 
     .v14-status-badge.downtime {
-        background: rgba(255, 255, 255, 0.95);
-        color: #b91c1c;
-        animation: badgeFlash 0.9s infinite;
+        background: #dc2626;
+        color: #ffffff;
     }
 
-    @keyframes badgeFlash {
-        0%, 100% { opacity: 1; }
-        50% { opacity: 0.7; }
+    .v14-status-badge.offline {
+        background: transparent;
+        color: var(--rm-muted);
+        border: 1px solid var(--rm-border);
     }
 
     .v14-dot {
-        width: 7px;
-        height: 7px;
+        width: 6px;
+        height: 6px;
         border-radius: 50%;
         background: currentColor;
+    }
+
+    .v14-cat-chip {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-size: 10px;
+        font-weight: 700;
+    }
+
+    .v14-cat-chip.minor {
+        background: var(--rm-amber-bg);
+        color: var(--rm-amber);
+        border: 1px solid var(--rm-amber-border);
+    }
+
+    .v14-cat-chip.downtime {
+        background: var(--rm-red-bg);
+        color: var(--rm-red);
+        border: 1px solid var(--rm-red-border);
     }
 
     .v14-card-body {
         display: flex;
         flex-direction: column;
-        gap: 3px;
-        min-height: 36px;
+        gap: 2px;
+        min-height: 34px;
         justify-content: center;
     }
 
-    /* ── OEE & CT Product Frosted Mini Strip on Card ── */
+    /* ── OEE & CT Product Data Strip ── */
     .v14-oee-strip {
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 6px;
-        padding: 6px 9px;
-        border-radius: 11px;
-        background: var(--v14-glass-subtle);
-        border: 1px solid var(--v14-border);
+        padding: 5px 8px;
+        border-radius: 5px;
+        background: var(--rm-surface-alt);
+        border: 1px solid var(--rm-border);
+    }
+
+    .v14-machine-card.is-downtime .v14-oee-strip {
+        background: rgba(255, 255, 255, 0.65);
+        border-color: rgba(220, 38, 38, 0.25);
+    }
+
+    [data-layout-mode="dark"] .v14-machine-card.is-downtime .v14-oee-strip {
+        background: rgba(0, 0, 0, 0.25);
     }
 
     .v14-oee-cell {
@@ -557,68 +539,45 @@
     }
 
     .v14-oee-cell-label {
-        font-size: 9.5px;
+        font-size: 9px;
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.04em;
-        color: var(--v14-muted);
+        color: var(--rm-muted);
         line-height: 1.1;
     }
 
     .v14-oee-cell-val {
         font-family: 'JetBrains Mono', monospace;
         font-size: 12.5px;
-        font-weight: 800;
-        color: var(--v14-text);
+        font-weight: 700;
+        color: var(--rm-text);
         line-height: 1.25;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
     }
 
-    body.v14-mode-tv .v14-oee-strip {
-        padding: 4px 8px;
-    }
-
-    body.v14-mode-tv .v14-oee-cell-val {
-        font-size: 13px;
-    }
-
     .v14-live-timer {
         font-family: 'JetBrains Mono', monospace;
-        font-size: 1.38rem;
+        font-size: 1.3rem;
         font-weight: 800;
-        color: #ffffff;
+        color: var(--rm-red);
         line-height: 1.1;
-        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
     }
 
     .v14-reason-tag {
         font-size: 11.5px;
-        font-weight: 700;
-        color: var(--v14-text);
+        font-weight: 600;
+        color: var(--rm-text);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
     }
 
-    .v14-engine-tag {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        font-size: 10px;
-        font-weight: 800;
-        color: #fff;
-        background: rgba(0, 0, 0, 0.35);
-        border: 1px solid rgba(255, 255, 255, 0.3);
-        padding: 2px 8px;
-        border-radius: 999px;
-        width: fit-content;
-    }
-
     .v14-idle-info {
-        font-size: 12px;
-        color: var(--v14-muted);
+        font-size: 11.5px;
+        color: var(--rm-muted);
         font-weight: 500;
         white-space: nowrap;
         overflow: hidden;
@@ -629,11 +588,11 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding-top: 7px;
-        border-top: 1px solid var(--v14-border-subtle);
-        font-size: 11px;
-        font-weight: 700;
-        color: var(--v14-muted);
+        padding-top: 6px;
+        border-top: 1px solid var(--rm-border);
+        font-size: 10.5px;
+        font-weight: 600;
+        color: var(--rm-muted);
     }
 
     .v14-footer-metric {
@@ -671,25 +630,17 @@
         max-height: 100vh !important;
         overflow: hidden !important;
         padding: 10px 14px !important;
-        gap: 10px !important;
+        gap: 8px !important;
     }
 
-    body.v14-mode-tv .v14-header {
-        padding: 9px 16px;
-    }
-
-    body.v14-mode-tv .v14-kpi-card {
-        padding: 9px 14px;
-    }
-
-    body.v14-mode-tv .v14-kpi-val {
-        font-size: 1.32rem;
-    }
+    body.v14-mode-tv .v14-header { padding: 8px 14px; }
+    body.v14-mode-tv .v14-kpi-card { padding: 8px 12px; }
+    body.v14-mode-tv .v14-kpi-val { font-size: 1.25rem; }
 
     body.v14-mode-tv .v14-machine-grid {
         grid-template-columns: repeat(5, 1fr);
         grid-template-rows: repeat(4, 1fr);
-        gap: 10px;
+        gap: 8px;
         flex: 1;
         min-height: 0;
         overflow: hidden;
@@ -697,31 +648,19 @@
 
     body.v14-mode-tv .v14-machine-card {
         height: 100%;
-        padding: 8px 12px;
+        padding: 8px 11px;
         gap: 4px;
     }
 
-    body.v14-mode-tv .v14-card-body {
-        min-height: 0;
-        gap: 2px;
-    }
-
-    body.v14-mode-tv .v14-card-footer {
-        padding-top: 5px;
-    }
-
-    body.v14-mode-tv .v14-machine-code {
-        font-size: 1.02rem;
-    }
-
-    body.v14-mode-tv .v14-live-timer {
-        font-size: 1.38rem;
-    }
+    body.v14-mode-tv .v14-card-body { min-height: 0; }
+    body.v14-mode-tv .v14-oee-strip { padding: 4px 7px; }
+    body.v14-mode-tv .v14-card-footer { padding-top: 4px; }
+    body.v14-mode-tv .v14-live-timer { font-size: 1.32rem; }
 
     /* ── MODE LAPTOP ── */
     body.v14-mode-laptop .v14-machine-grid {
         grid-template-columns: repeat(4, 1fr);
-        gap: 13px;
+        gap: 10px;
     }
 
     @media (min-width: 1440px) {
@@ -737,19 +676,19 @@
 
     body.v14-mode-tablet .v14-machine-grid {
         grid-template-columns: repeat(3, 1fr);
-        gap: 14px;
+        gap: 12px;
     }
 
     body.v14-mode-tablet .v14-machine-card {
-        padding: 16px;
-        min-height: 156px;
+        padding: 14px;
+        min-height: 148px;
     }
 
     body.v14-mode-tablet .v14-pill-btn,
     body.v14-mode-tablet .v14-mode-btn {
-        min-height: 38px;
-        padding: 7px 14px;
-        font-size: 13px;
+        min-height: 36px;
+        padding: 6px 13px;
+        font-size: 12.5px;
     }
 
     @media (max-width: 768px) {
@@ -769,18 +708,16 @@
     }
 
     /* ══════════════════════════════════════════════════════
-       SLIDE-OVER REALTIME HISTORY DRAWER (GLASSMORPHISM V14)
+       SLIDE-OVER REALTIME HISTORY DRAWER
     ══════════════════════════════════════════════════════ */
     .v14-drawer-backdrop {
         position: fixed;
         inset: 0;
-        background: rgba(15, 23, 42, 0.42);
-        backdrop-filter: blur(6px);
-        -webkit-backdrop-filter: blur(6px);
+        background: rgba(17, 24, 39, 0.45);
         z-index: 1050;
         opacity: 0;
         pointer-events: none;
-        transition: opacity .22s ease;
+        transition: opacity .2s ease;
     }
 
     .v14-drawer-backdrop.open {
@@ -790,23 +727,19 @@
 
     .v14-drawer {
         position: fixed;
-        top: 12px;
-        right: 12px;
-        height: calc(100vh - 24px);
-        width: min(560px, calc(100vw - 24px));
-        background: var(--v14-glass-strong);
-        backdrop-filter: blur(28px) saturate(180%);
-        -webkit-backdrop-filter: blur(28px) saturate(180%);
-        border: 1px solid var(--v14-border);
-        border-radius: 22px;
-        box-shadow: -12px 12px 48px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+        top: 0;
+        right: 0;
+        height: 100vh;
+        width: min(540px, 100vw);
+        background: var(--rm-surface);
+        border-left: 1px solid var(--rm-border);
+        box-shadow: -8px 0 28px rgba(0, 0, 0, 0.16);
         z-index: 1055;
-        transform: translateX(calc(100% + 24px));
-        transition: transform .28s cubic-bezier(0.22, 1, 0.36, 1);
+        transform: translateX(100%);
+        transition: transform .22s ease;
         display: flex;
         flex-direction: column;
         font-family: 'Plus Jakarta Sans', sans-serif;
-        overflow: hidden;
     }
 
     .v14-drawer.open {
@@ -814,8 +747,8 @@
     }
 
     .v14-drawer-header {
-        padding: 18px 20px;
-        border-bottom: 1px solid var(--v14-border-subtle);
+        padding: 15px 18px;
+        border-bottom: 1px solid var(--rm-border);
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -825,53 +758,48 @@
     .v14-drawer-body {
         flex: 1;
         overflow-y: auto;
-        padding: 18px 20px;
+        padding: 16px 18px;
         display: flex;
         flex-direction: column;
-        gap: 14px;
+        gap: 12px;
     }
 
     .v14-ongoing-banner {
-        background: var(--v14-ruby-grad);
-        border: 1.5px solid rgba(255, 255, 255, 0.45);
-        border-radius: 14px;
-        padding: 14px 16px;
+        background: var(--rm-red-bg);
+        border: 1px solid var(--rm-red-border);
+        border-left: 4px solid #dc2626;
+        border-radius: 6px;
+        padding: 12px 14px;
         display: none;
-        color: #ffffff;
-        box-shadow: 0 10px 28px rgba(185, 28, 28, 0.35);
-    }
-
-    .v14-ongoing-banner * {
-        color: #ffffff !important;
     }
 
     .v14-drawer-stats {
         display: grid;
         grid-template-columns: repeat(2, 1fr);
-        gap: 10px;
+        gap: 8px;
     }
 
     .v14-drawer-stat-box {
-        background: var(--v14-glass-subtle);
-        border: 1px solid var(--v14-border);
-        border-radius: 13px;
-        padding: 11px 13px;
+        background: var(--rm-surface-alt);
+        border: 1px solid var(--rm-border);
+        border-radius: 6px;
+        padding: 9px 11px;
     }
 
     .v14-history-item {
-        background: var(--v14-glass-subtle);
-        border: 1px solid var(--v14-border);
-        border-left: 4px solid var(--v14-ink-pill);
-        border-radius: 13px;
-        padding: 12px 14px;
+        background: var(--rm-surface-alt);
+        border: 1px solid var(--rm-border);
+        border-left: 3px solid var(--rm-accent);
+        border-radius: 6px;
+        padding: 10px 12px;
         display: flex;
         flex-direction: column;
-        gap: 6px;
+        gap: 5px;
     }
 
     .v14-history-item.ongoing {
-        border-left-color: #ef4444;
-        background: var(--v14-danger-soft);
+        border-left-color: #dc2626;
+        background: var(--rm-red-bg);
     }
 
     .v14-mono {
@@ -887,14 +815,9 @@
         {{-- ── HEADER BAR ── --}}
         <div class="v14-header">
             <div class="v14-title-group">
-                <div class="v14-logo-badge">
-                    <i class="ri-radar-line"></i>
-                </div>
                 <div>
-                    <h1 class="v14-title">
-                        Retail Machine Monitor
-                    </h1>
-                    <p class="v14-subtitle">Monitoring realtime 20 mesin (D1 – D20) • Klik mesin untuk riwayat downtime</p>
+                    <h1 class="v14-title">Retail Machine Monitor</h1>
+                    <p class="v14-subtitle">Line D1 – D20 • Klik kartu mesin untuk melihat riwayat downtime</p>
                 </div>
             </div>
 
@@ -925,47 +848,35 @@
 
         {{-- ── KPI SUMMARY BAR ── --}}
         <div class="v14-kpi-grid">
-            <div class="v14-kpi-card" id="kpi-card-downtime">
+            <div class="v14-kpi-card kpi-dt" id="kpi-card-downtime">
                 <div>
                     <div class="v14-kpi-label">Sedang Downtime</div>
-                    <div class="v14-kpi-val" id="kpi-downtime-now" style="color: var(--v14-danger);">0</div>
-                    <div class="v14-kpi-sub" id="kpi-downtime-sub">Semua mesin normal</div>
-                </div>
-                <div class="v14-kpi-icon" style="background: var(--v14-danger-soft); color: var(--v14-danger);">
-                    <i class="ri-alarm-warning-fill"></i>
+                    <div class="v14-kpi-val" id="kpi-downtime-now" style="color: var(--rm-red);">0</div>
+                    <div class="v14-kpi-sub" id="kpi-downtime-sub">Semua mesin aktif normal</div>
                 </div>
             </div>
 
-            <div class="v14-kpi-card">
+            <div class="v14-kpi-card kpi-ok">
                 <div>
-                    <div class="v14-kpi-label">Mesin Normal</div>
-                    <div class="v14-kpi-val" id="kpi-normal-now" style="color: var(--v14-success);">20 / 20</div>
-                    <div class="v14-kpi-sub">Status HMI Standby / Run</div>
-                </div>
-                <div class="v14-kpi-icon" style="background: var(--v14-success-soft); color: var(--v14-success);">
-                    <i class="ri-checkbox-circle-fill"></i>
+                    <div class="v14-kpi-label">Mesin Aktif</div>
+                    <div class="v14-kpi-val" id="kpi-normal-now" style="color: var(--rm-green);">0 / 20</div>
+                    <div class="v14-kpi-sub" id="kpi-normal-sub">Menunggu data mesin...</div>
                 </div>
             </div>
 
-            <div class="v14-kpi-card">
+            <div class="v14-kpi-card kpi-ev">
                 <div>
                     <div class="v14-kpi-label">Kejadian Hari Ini</div>
-                    <div class="v14-kpi-val" id="kpi-events-today" style="color: var(--v14-primary);">0</div>
-                    <div class="v14-kpi-sub">Total klik HMI Downtime</div>
-                </div>
-                <div class="v14-kpi-icon" style="background: var(--v14-primary-soft); color: var(--v14-primary);">
-                    <i class="ri-history-line"></i>
+                    <div class="v14-kpi-val" id="kpi-events-today" style="color: var(--rm-blue);">0</div>
+                    <div class="v14-kpi-sub">Total stop hari ini</div>
                 </div>
             </div>
 
-            <div class="v14-kpi-card">
+            <div class="v14-kpi-card kpi-dur">
                 <div>
                     <div class="v14-kpi-label">Total Durasi Hari Ini</div>
-                    <div class="v14-kpi-val" id="kpi-minutes-today" style="color: var(--v14-warning);">0.0 <span style="font-size: 13px; font-weight: 600;">min</span></div>
+                    <div class="v14-kpi-val" id="kpi-minutes-today" style="color: var(--rm-amber);">0.0 <span style="font-size: 12px; font-weight: 600;">min</span></div>
                     <div class="v14-kpi-sub">Akumulasi D1 – D20</div>
-                </div>
-                <div class="v14-kpi-icon" style="background: var(--v14-warning-soft); color: var(--v14-warning);">
-                    <i class="ri-timer-flash-line"></i>
                 </div>
             </div>
         </div>
@@ -976,6 +887,9 @@
                 <button type="button" class="v14-pill-btn active" data-filter="all">Semua (20)</button>
                 <button type="button" class="v14-pill-btn danger-pill" data-filter="downtime">
                     <i class="ri-alarm-warning-line"></i> Downtime (<span id="filter-dt-count">0</span>)
+                </button>
+                <button type="button" class="v14-pill-btn" data-filter="minor">
+                    <i class="ri-time-line"></i> Minor (<span id="filter-minor-count">0</span>)
                 </button>
                 <button type="button" class="v14-pill-btn" data-filter="d1-d10">D1 – D10</button>
                 <button type="button" class="v14-pill-btn" data-filter="d11-d20">D11 – D20</button>
@@ -999,6 +913,7 @@
                      data-machine="{{ $code }}"
                      data-group="{{ $group }}"
                      data-downtime="0"
+                     data-minor="0"
                      onclick="openMachineDrawer('{{ $code }}')">
 
                     <div class="v14-card-top">
@@ -1205,13 +1120,30 @@
             }) + ' WIB';
         }
 
-        // Smooth 1-second local tick for ongoing downtime timers
+        // Smooth 1-second local tick for ongoing MINOR & DOWNTIME timers
         const deltaSec = Math.floor((Date.now() - liveSyncedAt) / 1000);
         Object.values(latestMachineMap).forEach(m => {
-            if (m.is_downtime && m.active_event) {
+            if ((m.is_downtime || m.is_minor) && m.active_event) {
+                const currentElapsed = (m.active_event.elapsed_seconds || 0) + deltaSec;
                 const timerEl = document.getElementById(`timer-${m.machine_id}`);
                 if (timerEl) {
-                    timerEl.textContent = formatDurationClock((m.active_event.elapsed_seconds || 0) + deltaSec);
+                    timerEl.textContent = formatDurationClock(currentElapsed);
+                }
+                // Auto-escalate MINOR -> DOWNTIME (blinking red) at exact 120s
+                if (m.is_minor && currentElapsed >= 120) {
+                    m.is_minor = false;
+                    m.is_downtime = true;
+                    const card = document.getElementById(`machine-card-${m.machine_id}`);
+                    const badge = document.getElementById(`badge-${m.machine_id}`);
+                    const badgeText = document.getElementById(`badge-text-${m.machine_id}`);
+                    if (card) {
+                        card.classList.remove('is-minor');
+                        card.classList.add('is-downtime');
+                        card.dataset.minor = '0';
+                        card.dataset.downtime = '1';
+                    }
+                    if (badge) badge.className = 'v14-status-badge downtime';
+                    if (badgeText) badgeText.textContent = 'DOWNTIME';
                 }
             }
         });
@@ -1236,9 +1168,11 @@
             const code = card.dataset.machine.toLowerCase();
             const group = card.dataset.group;
             const isDt = card.dataset.downtime === '1';
+            const isMinor = card.dataset.minor === '1';
 
             let matchFilter = true;
             if (activeFilter === 'downtime') matchFilter = isDt;
+            else if (activeFilter === 'minor') matchFilter = isMinor;
             else if (activeFilter === 'd1-d10' || activeFilter === 'd11-d20') matchFilter = (group === activeFilter);
 
             const matchSearch = !q || code.includes(q) || (`mesin ${code}`).includes(q);
@@ -1265,16 +1199,36 @@
 
         const s = data.summary || {};
         const dtNow = s.downtime_now ?? 0;
+        const minorNow = s.minor_now ?? 0;
+
+        let connectedTotal = 0;
+        let normalConnected = 0;
+        (data.machines || []).forEach(m => {
+            const conn = (m.is_connected !== undefined)
+                ? !!m.is_connected
+                : Boolean((m.oee && m.oee.has_data) || m.running_hours || m.active_event || m.last_event);
+            m._is_connected = conn;
+            if (conn) {
+                connectedTotal++;
+                if (!m.is_downtime && !m.is_minor) normalConnected++;
+            }
+        });
 
         document.getElementById('kpi-downtime-now').textContent = dtNow;
         document.getElementById('kpi-downtime-sub').textContent = dtNow > 0
-            ? `${dtNow} mesin sedang berkedip merah`
-            : 'Semua mesin normal';
+            ? `${dtNow} downtime (≥2m)${minorNow > 0 ? ' • ' + minorNow + ' minor' : ''}`
+            : (minorNow > 0 ? `${minorNow} mesin minor stop (<2m)` : 'Semua mesin aktif normal');
         document.getElementById('kpi-card-downtime').classList.toggle('alert-active', dtNow > 0);
-        document.getElementById('kpi-normal-now').textContent = `${s.normal_now ?? 20} / ${s.total_machines ?? 20}`;
+        document.getElementById('kpi-normal-now').textContent = `${connectedTotal} / ${s.total_machines ?? 20}`;
+        const normalSubEl = document.getElementById('kpi-normal-sub');
+        if (normalSubEl) {
+            normalSubEl.textContent = `${normalConnected} Normal • ${20 - connectedTotal} Offline`;
+        }
         document.getElementById('kpi-events-today').textContent = s.events_today ?? 0;
         document.getElementById('kpi-minutes-today').innerHTML = `${s.total_minutes_today ?? 0} <span style="font-size: 13px; font-weight: 600;">min</span>`;
         document.getElementById('filter-dt-count').textContent = dtNow;
+        const minorCountEl = document.getElementById('filter-minor-count');
+        if (minorCountEl) minorCountEl.textContent = minorNow;
 
         latestMachineMap = {};
 
@@ -1289,25 +1243,36 @@
 
             if (!card) return;
 
+            const isConn = !!m._is_connected;
             card.dataset.downtime = m.is_downtime ? '1' : '0';
+            card.dataset.minor = m.is_minor ? '1' : '0';
             card.classList.toggle('is-downtime', !!m.is_downtime);
+            card.classList.toggle('is-minor', !m.is_downtime && !!m.is_minor);
+            card.classList.toggle('is-offline', !isConn);
 
-            if (m.is_downtime && m.active_event) {
+            if (!isConn) {
+                badge.className = 'v14-status-badge offline';
+                badgeText.textContent = 'OFFLINE';
+                body.innerHTML = `<div class="v14-idle-info">Belum ada data masuk</div>`;
+            } else if (m.is_downtime && m.active_event) {
                 badge.className = 'v14-status-badge downtime';
                 badgeText.textContent = 'DOWNTIME';
-
-                const engineTag = m.active_event.off_engine
-                    ? `<span class="v14-engine-tag"><i class="ri-error-warning-fill"></i> ENGINE BREAKDOWN</span>`
-                    : '';
 
                 body.innerHTML = `
                     <div class="v14-live-timer" id="timer-${m.machine_id}">${formatDurationClock(m.active_event.elapsed_seconds)}</div>
                     <div class="v14-reason-tag" title="${escapeHtml(m.active_event.reason)}">${escapeHtml(m.active_event.reason)}</div>
-                    ${engineTag}
+                `;
+            } else if (m.is_minor && m.active_event) {
+                badge.className = 'v14-status-badge minor';
+                badgeText.textContent = 'MINOR';
+
+                body.innerHTML = `
+                    <div class="v14-live-timer" id="timer-${m.machine_id}">${formatDurationClock(m.active_event.elapsed_seconds)}</div>
+                    <div class="v14-reason-tag" title="${escapeHtml(m.active_event.reason)}">${escapeHtml(m.active_event.reason)}</div>
                 `;
             } else {
                 badge.className = 'v14-status-badge normal';
-                badgeText.textContent = 'NORMAL';
+                badgeText.textContent = 'AKTIF';
 
                 if (m.last_event) {
                     const lastTime = (m.last_event.end_time || m.last_event.start_time || '').slice(11, 16);
@@ -1333,16 +1298,16 @@
             if (oeeEl && ctEl) {
                 if (m.oee && m.oee.has_data) {
                     const pct = Number(m.oee.oee_pct ?? 0);
-                    const pctColor = pct >= 85 ? 'var(--v14-success)' : (pct >= 60 ? 'var(--v14-warning)' : 'var(--v14-danger)');
+                    const pctColor = pct >= 85 ? 'var(--rm-green)' : (pct >= 60 ? 'var(--rm-amber)' : 'var(--rm-red)');
                     oeeEl.textContent = `${pct.toFixed(1)}%`;
                     oeeEl.style.color = pctColor;
                     ctEl.textContent = `${Number(m.oee.ct_product || 0).toLocaleString('id-ID')}`;
-                    ctEl.style.color = 'var(--v14-primary)';
+                    ctEl.style.color = 'var(--rm-blue)';
                 } else {
                     oeeEl.textContent = '--';
-                    oeeEl.style.color = 'var(--v14-muted)';
+                    oeeEl.style.color = 'var(--rm-muted)';
                     ctEl.textContent = '--';
-                    ctEl.style.color = 'var(--v14-muted)';
+                    ctEl.style.color = 'var(--rm-muted)';
                 }
             }
 
@@ -1462,22 +1427,21 @@
 
         listEl.innerHTML = data.history.map(item => {
             const isOngoing = item.status === 'ONGOING';
+            const isMinorCat = item.category === 'MINOR';
+            const catBadge = `<span class="v14-cat-chip ${isMinorCat ? 'minor' : 'downtime'}">${isMinorCat ? 'MINOR (<2m)' : 'DOWNTIME'}</span>`;
             const badgeHtml = isOngoing
-                ? `<span class="v14-status-badge downtime"><span class="v14-dot"></span>ONGOING</span>`
+                ? `<span class="v14-status-badge ${isMinorCat ? 'minor' : 'downtime'}"><span class="v14-dot"></span>ONGOING</span>`
                 : `<span class="v14-status-badge normal"><span class="v14-dot"></span>COMPLETED</span>`;
-            const engineHtml = item.off_engine
-                ? `<span class="v14-engine-tag"><i class="ri-error-warning-fill"></i> ENGINE BREAKDOWN</span>`
-                : '';
 
             return `
                 <div class="v14-history-item ${isOngoing ? 'ongoing' : ''}">
                     <div class="d-flex justify-content-between align-items-center gap-2">
-                        <div class="fw-bold" style="color: var(--v14-text); font-size: 13.5px;">
-                            ${escapeHtml(item.reason)}
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <span class="fw-bold" style="color: var(--v14-text); font-size: 13.5px;">${escapeHtml(item.reason)}</span>
+                            ${catBadge}
                         </div>
                         ${badgeHtml}
                     </div>
-                    ${engineHtml}
                     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 small" style="color: var(--v14-muted);">
                         <span class="v14-mono">
                             <i class="ri-play-circle-line"></i> ${escapeHtml(item.start_time)}
