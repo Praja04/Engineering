@@ -49,7 +49,7 @@
                 @endcan
 
                 <!-- /////////////////////Dashboard/////////////// -->
-                @if ($departement === 'engineering' || $departement === 'it')
+                @if (in_array($departement, ['engineering', 'it', 'ite']) || $jabatan === 'admin')
                     <li class="menu-title"><span data-key="t-dashboard">Dashboard</span></li>
 
                     @include('layouts.components.sidebar-scoring.dashboard-scoring')
@@ -59,10 +59,6 @@
                     @include('layouts.components.sidebar-ejo.dashboard-ejo')
                     @include('layouts.components.sidebar-epr.dashboard-epr')
                     @include('layouts.components.sidebar-operasional.dashboard')
-                @endif
-
-
-                @if ($departement === 'engineering' || $departement === 'it')
 
                     <!-- /////////////////////menu/////////////// -->
                     <li class="menu-title"><span data-key="t-menu">Engineering Menu</span></li>
@@ -110,6 +106,72 @@
                 @else
                     <li class="menu-title"><span data-key="t-menu">Menu</span></li>
                     @include('layouts.components.sidebar-dept.dept_lain')
+
+                    {{-- Jika user dept lain memiliki permission menu Engineering --}}
+                    @if (auth()->user()->hasAnyPermission([
+                                'utility_dashboard',
+                                'wwtp_dashboard',
+                                'project_utility_dashboard',
+                                'mtc_dashboard',
+                                'utility_kpi_menu',
+                                'utility_menu',
+                                'project_utility_menu',
+                                'wwtp_menu',
+                                'mtc_menu',
+                                'mtc_master',
+                                'user_manage',
+                                'access_manage',
+                            ]))
+                        @if (auth()->user()->hasAnyPermission([
+                                    'utility_dashboard',
+                                    'wwtp_dashboard',
+                                    'project_utility_dashboard',
+                                    'mtc_dashboard',
+                                ]))
+                            <li class="menu-title"><span data-key="t-dashboard">Dashboard</span></li>
+                            @include('layouts.components.sidebar-boiler.dashboard')
+                            @include('layouts.components.sidebar-utility.dashboard')
+                            @include('layouts.components.sidebar-maintenance.dashboard-maintenance')
+                        @endif
+
+                        @if (auth()->user()->hasAnyPermission([
+                                    'utility_kpi_menu',
+                                    'utility_menu',
+                                    'project_utility_menu',
+                                    'wwtp_menu',
+                                    'mtc_menu',
+                                ]))
+                            <li class="menu-title"><span data-key="t-menu">Engineering Menu</span></li>
+                            @include('layouts.components.sidebar-utility.kpi')
+                            @include('layouts.components.sidebar-utility.utility')
+                            @include('layouts.components.sidebar-utility.utility_project')
+                            @include('layouts.components.sidebar-utility.wwtp')
+                            @include('layouts.components.sidebar-maintenance.menu-maintenance')
+                        @endif
+
+                        @if (auth()->user()->hasAnyPermission(['mtc_master']))
+                            <li class="menu-title"><span data-key="t-menu">Data Master</span></li>
+                            @include('layouts.components.sidebar-maintenance.master-maintenance')
+                        @endif
+
+                        @can('permission', 'user_manage')
+                            <li class="nav-item">
+                                <a href="{{ url('users/index') }}"
+                                    class="nav-link menu-link {{ request()->routeIs('users.*') ? 'active' : '' }}">
+                                    <i class="mdi mdi-folder-account"></i> <span data-key="t-tkbm">Manage User</span>
+                                </a>
+                            </li>
+                        @endcan
+
+                        @can('permission', 'access_manage')
+                            <li class="nav-item">
+                                <a href="{{ route('access-control.index') }}"
+                                    class="nav-link menu-link {{ request()->routeIs('access-control.*') ? 'active' : '' }}">
+                                    <i class="mdi mdi-shield-key-outline"></i> <span data-key="t-roles">Role & Permission</span>
+                                </a>
+                            </li>
+                        @endcan
+                    @endif
                 @endif
             </ul>
         </div>
