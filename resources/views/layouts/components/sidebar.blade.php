@@ -1,8 +1,8 @@
 <div class="app-menu navbar-menu">
     @php
-        $jabatan = strtolower(Auth::user()->jabatan ?? '');
-        $bagian = trim(Auth::user()->bagian ?? '');
-        $departement = strtolower(Auth::user()->departemen ?? '');
+        $jabatan = strtolower(Auth::user()?->jabatan ?? '');
+        $bagian = trim(Auth::user()?->bagian ?? '');
+        $departement = strtolower(Auth::user()?->departemen ?? '');
     @endphp
 
     <!-- LOGO -->
@@ -108,7 +108,7 @@
                     @include('layouts.components.sidebar-dept.dept_lain')
 
                     {{-- Jika user dept lain memiliki permission menu Engineering --}}
-                    @if (auth()->user()->hasAnyPermission([
+                    @if (auth()->user()?->hasAnyPermission([
                                 'utility_dashboard',
                                 'wwtp_dashboard',
                                 'project_utility_dashboard',
@@ -122,7 +122,7 @@
                                 'user_manage',
                                 'access_manage',
                             ]))
-                        @if (auth()->user()->hasAnyPermission([
+                        @if (auth()->user()?->hasAnyPermission([
                                     'utility_dashboard',
                                     'wwtp_dashboard',
                                     'project_utility_dashboard',
@@ -134,7 +134,7 @@
                             @include('layouts.components.sidebar-maintenance.dashboard-maintenance')
                         @endif
 
-                        @if (auth()->user()->hasAnyPermission([
+                        @if (auth()->user()?->hasAnyPermission([
                                     'utility_kpi_menu',
                                     'utility_menu',
                                     'project_utility_menu',
@@ -149,7 +149,7 @@
                             @include('layouts.components.sidebar-maintenance.menu-maintenance')
                         @endif
 
-                        @if (auth()->user()->hasAnyPermission(['mtc_master']))
+                        @if (auth()->user()?->hasAnyPermission(['mtc_master']))
                             <li class="menu-title"><span data-key="t-menu">Data Master</span></li>
                             @include('layouts.components.sidebar-maintenance.master-maintenance')
                         @endif
