@@ -560,7 +560,7 @@ class MtcSipilUserController extends Controller
             ], 403);
         }
 
-        if ($main->status === 'approved') {
+        if ($main->status === 'approved' && !$request->boolean('allow_edit_approved')) {
             return response()->json([
                 'status'  => false,
                 'message' => 'Data yang sudah disetujui final tidak dapat diubah.',

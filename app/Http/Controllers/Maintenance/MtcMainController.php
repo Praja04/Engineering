@@ -57,11 +57,18 @@ class MtcMainController extends Controller
 
         $user = null;
         $normalizedDept = $approverService->normalizeDeptCode($userDept);
-        if ($request->boolean('external_user') && in_array($normalizedDept, ['WRH', 'EXP'], true)) {
-            $warehouseUrl = rtrim((string) env('WAREHOUSE_BASE_URL', ''), '/');
-            if ($warehouseUrl !== '') {
+        if ($request->boolean('external_user') && in_array($normalizedDept, ['WRH', 'EXP', 'QC'], true)) {
+            if ($normalizedDept === 'QC') {
+                $externalBaseUrl = rtrim((string) env('QC_BASE_URL', ''), '/');
+                $extSourceApp = 'qc';
+                $extDeptLabel = 'QC';
+            } else {
+                $externalBaseUrl = rtrim((string) env('WAREHOUSE_BASE_URL', ''), '/');
                 $extSourceApp = $normalizedDept === 'EXP' ? 'expedisi' : 'warehouse';
                 $extDeptLabel = $normalizedDept === 'EXP' ? 'Expedisi' : 'Warehouse';
+            }
+
+            if ($externalBaseUrl !== '') {
                 try {
                     $headers = ['Accept' => 'application/json'];
                     $apiKey = env('MTC_EXTERNAL_API_KEY');
@@ -71,7 +78,7 @@ class MtcMainController extends Controller
 
                     $response = Http::withHeaders($headers)
                         ->timeout(5)
-                        ->get($warehouseUrl . '/api/mtc-sipil/approvers', [
+                        ->get($externalBaseUrl . '/api/mtc-sipil/approvers', [
                             'dept' => $extSourceApp,
                         ]);
 
@@ -90,7 +97,7 @@ class MtcMainController extends Controller
                         }
                     }
                 } catch (\Throwable $e) {
-                    Log::warning('MtcMainController::getApprovers external warehouse fetch failed: ' . $e->getMessage());
+                    Log::warning('MtcMainController::getApprovers external fetch failed: ' . $e->getMessage());
                 }
             }
         }
