@@ -244,74 +244,73 @@
 
                         <div id="editSections"><!-- injected checklist items --></div>
 
-                            <div class="row g-3 mt-3">
-                                <div class="col-md-6">
-                                    <label class="form-label">Rekomendasi</label>
-                                    <textarea class="form-control" name="rekomendasi" id="editRekomendasi" rows="2"></textarea>
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label">Korektif</label>
-                                    <textarea class="form-control" name="korektif" id="editKorektif" rows="2"></textarea>
-                                </div>
+                        <div class="row g-3 mt-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Rekomendasi</label>
+                                <textarea class="form-control" name="rekomendasi" id="editRekomendasi" rows="2"></textarea>
                             </div>
-
-                            <hr class="my-4">
-
-                            <div class="fw-bold mb-2">Kebutuhan Material</div>
-
-                            <div class="table-responsive">
-                                <table class="table table-bordered align-middle" id="materialTableEdit">
-                                    <thead class="table-light text-nowrap">
-                                        <tr>
-                                            <th style="width: 20%">MID</th>
-                                            <th>Deskripsi</th>
-                                            <th style="width: 15%">Jumlah</th>
-                                            <th class="text-center" style="width: 10%">
-                                                <button type="button" class="btn btn-sm btn-primary"
-                                                    id="btnAddMaterialEdit">
-                                                    +
-                                                </button>
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <!-- dynamic rows -->
-                                    </tbody>
-                                </table>
-                            </div>
-
-                            <div class="fw-bold mb-2 mt-4">Penggantian Material</div>
-
-                            <div class="table-responsive">
-                                <table class="table table-bordered align-middle" id="replacementTableEdit">
-                                    <thead class="table-light text-nowrap">
-                                        <tr>
-                                            <th style="width: 20%">MID</th>
-                                            <th>Deskripsi</th>
-                                            <th style="width: 15%">Jumlah</th>
-                                            <th class="text-center" style="width: 10%">
-                                                <button type="button" class="btn btn-sm btn-primary"
-                                                    id="btnAddReplacementEdit">
-                                                    +
-                                                </button>
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <!-- dynamic rows -->
-                                    </tbody>
-                                </table>
+                            <div class="col-md-6">
+                                <label class="form-label">Korektif</label>
+                                <textarea class="form-control" name="korektif" id="editKorektif" rows="2"></textarea>
                             </div>
                         </div>
 
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-outline-secondary"
-                                data-bs-dismiss="modal">Batal</button>
-                            <button type="submit" class="btn btn-primary" id="btnSaveEdit">
-                                <span class="spinner-border spinner-border-sm me-2 d-none" id="spinEdit"></span>
-                                Simpan Perubahan
-                            </button>
+                        <hr class="my-4">
+
+                        <div class="fw-bold mb-2">Kebutuhan Material</div>
+
+                        <div class="table-responsive">
+                            <table class="table table-bordered align-middle" id="materialTableEdit">
+                                <thead class="table-light text-nowrap">
+                                    <tr>
+                                        <th style="width: 20%">MID</th>
+                                        <th>Deskripsi</th>
+                                        <th style="width: 15%">Jumlah</th>
+                                        <th class="text-center" style="width: 10%">
+                                            <button type="button" class="btn btn-sm btn-primary"
+                                                id="btnAddMaterialEdit">
+                                                +
+                                            </button>
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- dynamic rows -->
+                                </tbody>
+                            </table>
                         </div>
+
+                        <div class="fw-bold mb-2 mt-4">Penggantian Material</div>
+
+                        <div class="table-responsive">
+                            <table class="table table-bordered align-middle" id="replacementTableEdit">
+                                <thead class="table-light text-nowrap">
+                                    <tr>
+                                        <th style="width: 20%">MID</th>
+                                        <th>Deskripsi</th>
+                                        <th style="width: 15%">Jumlah</th>
+                                        <th class="text-center" style="width: 10%">
+                                            <button type="button" class="btn btn-sm btn-primary"
+                                                id="btnAddReplacementEdit">
+                                                +
+                                            </button>
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- dynamic rows -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary" id="btnSaveEdit">
+                            <span class="spinner-border spinner-border-sm me-2 d-none" id="spinEdit"></span>
+                            Simpan Perubahan
+                        </button>
+                    </div>
                 </form>
             </div>
         </div>
@@ -343,7 +342,7 @@
             const API_URL = "{{ url('api/mtc/sipil/get-data') }}";
             const DELETE_URL = "{{ url('mtc/main/delete') }}";
             const UPDATE_URL = "{{ url('mtc/data/sipil/update') }}";
-            const CAN_EDIT_DELETE = @json(auth()->user()?->hasPermission('mtc-data-plus') ?? false);
+            const CAN_EDIT_DELETE = @json(auth()->user()?->hasPermission('mtc_data_plus') ?? false);
 
             const fpEditWaktuMulai = typeof flatpickr !== 'undefined' ? flatpickr('#editWaktuMulai', {
                 enableTime: true,
@@ -451,56 +450,58 @@
                     `;
                 };
 
-                    let checklistContent = '';
-                    const results = row.checklist_results || row.checklistResults || [];
-                    if (results && results.length > 0) {
-                        const grouped = {};
-                        results.forEach(res => {
-                            const grp = res.checklist?.group?.nama_group || 'Checklist';
-                            if (!grouped[grp]) grouped[grp] = [];
-                            grouped[grp].push(res);
-                        });
+                let checklistContent = '';
+                const results = row.checklist_results || row.checklistResults || [];
+                if (results && results.length > 0) {
+                    const grouped = {};
+                    results.forEach(res => {
+                        const grp = res.checklist?.group?.nama_group || 'Checklist';
+                        if (!grouped[grp]) grouped[grp] = [];
+                        grouped[grp].push(res);
+                    });
 
-                        checklistContent = Object.keys(grouped).map(groupName => {
-                            const cells = grouped[groupName].map(res => {
-                                let badge = '';
-                                if (res.checklist?.tipe_input === 'boolean_ok_ng' || res.status) {
-                                    badge = (res.status || '').toLowerCase() === 'ok' ? '<span class="badge bg-success">OK</span>' : '<span class="badge bg-danger">Tidak OK</span>';
-                                } else if (res.nilai) {
-                                    badge = `<span class="badge bg-info">${res.nilai}</span>`;
-                                } else {
-                                    badge = '<span class="badge bg-secondary">-</span>';
-                                }
-                                return `
+                    checklistContent = Object.keys(grouped).map(groupName => {
+                        const cells = grouped[groupName].map(res => {
+                            let badge = '';
+                            if (res.checklist?.tipe_input === 'boolean_ok_ng' || res.status) {
+                                badge = (res.status || '').toLowerCase() === 'ok' ?
+                                    '<span class="badge bg-success">OK</span>' :
+                                    '<span class="badge bg-danger">Tidak OK</span>';
+                            } else if (res.nilai) {
+                                badge = `<span class="badge bg-info">${res.nilai}</span>`;
+                            } else {
+                                badge = '<span class="badge bg-secondary">-</span>';
+                            }
+                            return `
                                     <div class="item-cell">
                                         <div class="item-label">${res.checklist?.label || '-'}</div>
                                         <div>${badge}</div>
                                         ${res.keterangan ? `<div class="small text-danger mt-1">Ket: ${res.keterangan}</div>` : ''}
                                     </div>
                                 `;
-                            }).join('');
+                        }).join('');
 
-                            return `
+                        return `
                                 <div class="mb-3">
                                     <div class="group-title">${groupName}</div>
                                     <div class="items-grid">${cells}</div>
                                 </div>
                             `;
-                        }).join('');
-                    } else {
-                        checklistContent = section('Sipil', sipil, row.sipil);
-                    }
+                    }).join('');
+                } else {
+                    checklistContent = section('Sipil', sipil, row.sipil);
+                }
 
-                    const isUserSipil = row.jenis_mtc === 'Sipil User';
-                    const reporterName = row.submitted_by_name || row.created_by?.username || '-';
-                    const tipeBadge = isUserSipil
-                        ? `<span class="badge bg-info-subtle text-info">User Area</span>`
-                        : `<span class="badge bg-primary-subtle text-primary">Teknisi</span>`;
-                    const sourceBadge = (row.source_app && row.source_app !== 'engineering')
-                        ? ` <span class="badge bg-secondary-subtle text-secondary">${String(row.source_app).toUpperCase()}</span>`
-                        : '';
+                const isUserSipil = row.jenis_mtc === 'Sipil User';
+                const reporterName = row.submitted_by_name || row.created_by?.username || '-';
+                const tipeBadge = isUserSipil ?
+                    `<span class="badge bg-info-subtle text-info">User Area</span>` :
+                    `<span class="badge bg-primary-subtle text-primary">Teknisi</span>`;
+                const sourceBadge = (row.source_app && row.source_app !== 'engineering') ?
+                    ` <span class="badge bg-secondary-subtle text-secondary">${String(row.source_app).toUpperCase()}</span>` :
+                    '';
 
-                    return `
+                return `
                         <div class="detail-meta row g-3 mb-2">
                             <div class="col-md-3">
                                 <div class="meta-label">Tipe Form</div>
@@ -540,36 +541,36 @@
                             <div>${row.keterangan ?? '-'}</div>
                         </div>
                         ${isUserSipil ? `
-                        <div class="col-md-6">
-                            <div class="group-title">Catatan</div>
-                            <div>${row.catatan ?? '-'}</div>
-                        </div>
-                        ` : `
-                        <div class="col-md-4">
-                            <div class="group-title">Tindakan Korektif</div>
-                            <div>${row.korektif ?? '-'}</div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="group-title">Kebutuhan Material</div>
-                       ${
-                                row.kebutuhan_material && row.kebutuhan_material.length
-                                ? row.kebutuhan_material.map(m => `
+                            <div class="col-md-6">
+                                <div class="group-title">Catatan</div>
+                                <div>${row.catatan ?? '-'}</div>
+                            </div>
+                            ` : `
+                            <div class="col-md-4">
+                                <div class="group-title">Tindakan Korektif</div>
+                                <div>${row.korektif ?? '-'}</div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="group-title">Kebutuhan Material</div>
+                           ${
+                                    row.kebutuhan_material && row.kebutuhan_material.length
+                                    ? row.kebutuhan_material.map(m => `
                                     <div>MID: ${m.mid || '-'} - Deskripsi: ${m.deskripsi || '-'} - Qty: ${m.qty} ${m.uom ? '(' + m.uom + ')' : ''}</div>
                                 `).join('')
-                                : '<div>-</div>'
-                            }
-                        </div>
-                        <div class="col-md-6">
-                            <div class="group-title">Penggantian Material</div>
-                       ${
-                                row.penggantian_material && row.penggantian_material.length
-                                ? row.penggantian_material.map(m => `
+                                    : '<div>-</div>'
+                                }
+                            </div>
+                            <div class="col-md-6">
+                                <div class="group-title">Penggantian Material</div>
+                           ${
+                                    row.penggantian_material && row.penggantian_material.length
+                                    ? row.penggantian_material.map(m => `
                                     <div>MID: ${m.mid || '-'} - Deskripsi: ${m.deskripsi || '-'} - Qty: ${m.qty} ${m.uom ? '(' + m.uom + ')' : ''}</div>
                                 `).join('')
-                                : '<div>-</div>'
-                            }
-                        </div>
-                        `}
+                                    : '<div>-</div>'
+                                }
+                            </div>
+                            `}
                     </div>
                 `;
             }
@@ -697,19 +698,22 @@
                         currentRows.forEach((row, index) => {
                             const rowNum = start + index + 1;
                             const isUserSipil = row.jenis_mtc === 'Sipil User';
-                            const tipeBadge = isUserSipil
-                                ? `<span class="badge bg-info-subtle text-info">User Area</span>`
-                                : `<span class="badge bg-primary-subtle text-primary">Teknisi</span>`;
-                            const sourceTag = (row.source_app && row.source_app !== 'engineering')
-                                ? `<div><small class="text-muted">${String(row.source_app).toUpperCase()}</small></div>`
-                                : '';
+                            const tipeBadge = isUserSipil ?
+                                `<span class="badge bg-info-subtle text-info">User Area</span>` :
+                                `<span class="badge bg-primary-subtle text-primary">Teknisi</span>`;
+                            const sourceTag = (row.source_app && row.source_app !==
+                                    'engineering') ?
+                                `<div><small class="text-muted">${String(row.source_app).toUpperCase()}</small></div>` :
+                                '';
                             const showBtn =
                                 `<button class="btn btn-sm btn-primary btn-detail me-1" data-id="${row.id}" title="Detail"><i class="mdi mdi-eye"></i></button>`;
                             const editDisabled = row.status === 'rejected' || isUserSipil;
                             const editBtn = CAN_EDIT_DELETE ?
-                                `<button class="btn btn-sm btn-info btn-edit me-1" data-id="${row.id}" title="${isUserSipil ? 'Data dari User Area' : (row.status === 'rejected' ? 'Silakan isi form kembali' : 'Edit')}" ${editDisabled ? 'disabled style="pointer-events: auto;"' : ''}><i class="mdi mdi-pencil"></i></button>` : '';
+                                `<button class="btn btn-sm btn-info btn-edit me-1" data-id="${row.id}" title="${isUserSipil ? 'Data dari User Area' : (row.status === 'rejected' ? 'Silakan isi form kembali' : 'Edit')}" ${editDisabled ? 'disabled style="pointer-events: auto;"' : ''}><i class="mdi mdi-pencil"></i></button>` :
+                                '';
                             const delBtn = CAN_EDIT_DELETE ?
-                                `<button class="btn btn-sm btn-danger btn-delete me-1" data-id="${row.id}" title="Hapus"><i class="mdi mdi-delete"></i></button>` : '';
+                                `<button class="btn btn-sm btn-danger btn-delete me-1" data-id="${row.id}" title="Hapus"><i class="mdi mdi-delete"></i></button>` :
+                                '';
                             const printBtn =
                                 `<button class="btn btn-sm btn-warning btn-print" data-id="${row.id}" data-jenis="${row.jenis_mtc || 'Sipil'}" title="Download"><i class="mdi mdi-download"></i></button>`;
 
@@ -1503,9 +1507,13 @@
                     denyButtonColor: '#198754',
                 }).then((result) => {
                     if (result.isConfirmed) {
-                        window.open(`/mtc/download-data/${encodeURIComponent(jenisMtc)}/${id}?format=pdf`, '_blank');
+                        window.open(
+                            `/mtc/download-data/${encodeURIComponent(jenisMtc)}/${id}?format=pdf`,
+                            '_blank');
                     } else if (result.isDenied) {
-                        window.open(`/mtc/download-data/${encodeURIComponent(jenisMtc)}/${id}?format=excel`, '_blank');
+                        window.open(
+                            `/mtc/download-data/${encodeURIComponent(jenisMtc)}/${id}?format=excel`,
+                            '_blank');
                     }
                 });
             });

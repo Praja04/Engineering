@@ -368,7 +368,7 @@
             const API_URL = "{{ url('api/mtc/utility/get-data') }}";
             const DELETE_URL = "{{ url('mtc/main/delete') }}";
             const UPDATE_URL = "{{ url('mtc/data/utility/update') }}";
-            const CAN_EDIT_DELETE = @json(auth()->user()?->hasPermission('mtc-data-plus') ?? false);
+            const CAN_EDIT_DELETE = @json(auth()->user()?->hasPermission('mtc_data_plus') ?? false);
 
             const fpEditWaktuMulai = typeof flatpickr !== 'undefined' ? flatpickr('#editWaktuMulai', {
                 enableTime: true,
@@ -607,11 +607,11 @@
                                 <div class="meta-value">${row.waktu_selesai ?? '-'}</div>
                             </div>
                             ${row.paket === 'Korektif' ? `
-                                                                                            <div class="col-md-3">
-                                                                                                <div class="meta-label">Tanggal Selesai</div>
-                                                                                                <div class="meta-value">${fmtDate(row.tanggal_selesai)}</div>
-                                                                                            </div>
-                                                                                            ` : ''}
+                                                                                                <div class="col-md-3">
+                                                                                                    <div class="meta-label">Tanggal Selesai</div>
+                                                                                                    <div class="meta-value">${fmtDate(row.tanggal_selesai)}</div>
+                                                                                                </div>
+                                                                                                ` : ''}
                             <div class="col-md-2">
                                 <div class="meta-label">Paket</div>
                                 <div class="meta-value">${row.paket ?? '-'}</div>
@@ -638,8 +638,8 @@
                                             ${
                         row.kebutuhan_material && row.kebutuhan_material.length
                         ? row.kebutuhan_material.map(m => `
-                                <div>MID: ${m.mid || '-'} - Deskripsi: ${m.deskripsi || '-'} - Qty: ${m.qty} ${m.uom ? '(' + m.uom + ')' : ''}</div>
-                            `).join('')
+                                    <div>MID: ${m.mid || '-'} - Deskripsi: ${m.deskripsi || '-'} - Qty: ${m.qty} ${m.uom ? '(' + m.uom + ')' : ''}</div>
+                                `).join('')
                         : '<div>-</div>'
                     }
                         </div>
@@ -648,8 +648,8 @@
                                             ${
                         row.penggantian_material && row.penggantian_material.length
                         ? row.penggantian_material.map(m => `
-                                <div>MID: ${m.mid || '-'} - Deskripsi: ${m.deskripsi || '-'} - Qty: ${m.qty} ${m.uom ? '(' + m.uom + ')' : ''}</div>
-                            `).join('')
+                                    <div>MID: ${m.mid || '-'} - Deskripsi: ${m.deskripsi || '-'} - Qty: ${m.qty} ${m.uom ? '(' + m.uom + ')' : ''}</div>
+                                `).join('')
                         : '<div>-</div>'
                     }
                         </div>
@@ -787,9 +787,11 @@
                                 `<button class="btn btn-sm btn-primary btn-detail me-1" data-id="${row.id}" title="Detail"><i class="mdi mdi-eye"></i></button>`;
                             const editDisabled = row.status === 'rejected';
                             const editBtn = CAN_EDIT_DELETE ?
-                                `<button class="btn btn-sm btn-info btn-edit me-1" data-id="${row.id}" title="${editDisabled ? 'Silakan isi form kembali' : 'Edit'}" ${editDisabled ? 'disabled style="pointer-events: auto;"' : ''}><i class="mdi mdi-pencil"></i></button>` : '';
+                                `<button class="btn btn-sm btn-info btn-edit me-1" data-id="${row.id}" title="${editDisabled ? 'Silakan isi form kembali' : 'Edit'}" ${editDisabled ? 'disabled style="pointer-events: auto;"' : ''}><i class="mdi mdi-pencil"></i></button>` :
+                                '';
                             const delBtn = CAN_EDIT_DELETE ?
-                                `<button class="btn btn-sm btn-danger btn-delete me-1" data-id="${row.id}" title="Hapus"><i class="mdi mdi-delete"></i></button>` : '';
+                                `<button class="btn btn-sm btn-danger btn-delete me-1" data-id="${row.id}" title="Hapus"><i class="mdi mdi-delete"></i></button>` :
+                                '';
                             const printBtn =
                                 `<button class="btn btn-sm btn-warning btn-print" data-id="${row.id}" title="Download"><i class="mdi mdi-download"></i></button>`;
 
@@ -1582,9 +1584,13 @@
                     denyButtonColor: '#198754',
                 }).then((result) => {
                     if (result.isConfirmed) {
-                        window.open(`/mtc/download-data/${encodeURIComponent(jenisMtc)}/${id}?format=pdf`, '_blank');
+                        window.open(
+                            `/mtc/download-data/${encodeURIComponent(jenisMtc)}/${id}?format=pdf`,
+                            '_blank');
                     } else if (result.isDenied) {
-                        window.open(`/mtc/download-data/${encodeURIComponent(jenisMtc)}/${id}?format=excel`, '_blank');
+                        window.open(
+                            `/mtc/download-data/${encodeURIComponent(jenisMtc)}/${id}?format=excel`,
+                            '_blank');
                     }
                 });
             });

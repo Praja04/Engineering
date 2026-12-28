@@ -349,7 +349,7 @@
             const API_URL = "{{ url('api/mtc/battery/get-data') }}";
             const DELETE_URL = "{{ url('mtc/main/delete') }}";
             const UPDATE_URL = "{{ url('mtc/data/battery/update') }}";
-            const CAN_EDIT_DELETE = @json(auth()->user()?->hasPermission('mtc-data-plus') ?? false);
+            const CAN_EDIT_DELETE = @json(auth()->user()?->hasPermission('mtc_data_plus') ?? false);
 
             const fpEditWaktuMulai = typeof flatpickr !== 'undefined' ? flatpickr('#editWaktuMulai', {
                 enableTime: true,
@@ -424,9 +424,11 @@
                                 `<button class="btn btn-sm btn-primary btnDetail me-1" data-id="${row.id}" title="Detail"><i class="mdi mdi-eye"></i></button>`;
                             const editDisabled = row.status === 'rejected';
                             const editBtn = CAN_EDIT_DELETE ?
-                                `<button class="btn btn-sm btn-info btnEdit me-1" data-id="${row.id}" title="${editDisabled ? 'Silakan isi form kembali' : 'Edit'}" ${editDisabled ? 'disabled style="pointer-events: auto;"' : ''}><i class="mdi mdi-pencil"></i></button>` : '';
+                                `<button class="btn btn-sm btn-info btnEdit me-1" data-id="${row.id}" title="${editDisabled ? 'Silakan isi form kembali' : 'Edit'}" ${editDisabled ? 'disabled style="pointer-events: auto;"' : ''}><i class="mdi mdi-pencil"></i></button>` :
+                                '';
                             const delBtn = CAN_EDIT_DELETE ?
-                                `<button class="btn btn-sm btn-danger btnDelete me-1" data-id="${row.id}" title="Hapus"><i class="mdi mdi-delete"></i></button>` : '';
+                                `<button class="btn btn-sm btn-danger btnDelete me-1" data-id="${row.id}" title="Hapus"><i class="mdi mdi-delete"></i></button>` :
+                                '';
                             const printBtn =
                                 `<button class="btn btn-sm btn-warning btn-print" data-id="${row.id}" title="Download"><i class="mdi mdi-download"></i></button>`;
 
@@ -1222,9 +1224,13 @@
                     denyButtonColor: '#198754',
                 }).then((result) => {
                     if (result.isConfirmed) {
-                        window.open(`/mtc/download-data/${encodeURIComponent(jenisMtc)}/${id}?format=pdf`, '_blank');
+                        window.open(
+                            `/mtc/download-data/${encodeURIComponent(jenisMtc)}/${id}?format=pdf`,
+                            '_blank');
                     } else if (result.isDenied) {
-                        window.open(`/mtc/download-data/${encodeURIComponent(jenisMtc)}/${id}?format=excel`, '_blank');
+                        window.open(
+                            `/mtc/download-data/${encodeURIComponent(jenisMtc)}/${id}?format=excel`,
+                            '_blank');
                     }
                 });
             });
