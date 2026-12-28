@@ -15,7 +15,7 @@ class MtcApproverService
         'ENG'  => ['eng', 'engineering', 'eut', 'epr'],
         'PRD'  => ['prd', 'produksi', 'production', 'prod'],
         'WRH'  => ['wrh', 'warehouse', 'gudang', 'wh'],
-        'QC'   => ['qc', 'quality control', 'quality_control', 'qa'],
+        'QC'   => ['qc', 'quality control', 'quality_control', 'quality-control', 'Quality Control (QC)'],
         'HRGA' => ['hrga', 'hr', 'ga', 'hrd', 'human resource', 'human resources'],
         'EXP'  => ['exp', 'expedisi', 'ekspedisi'],
         'IT'   => ['it'],
@@ -32,6 +32,14 @@ class MtcApproverService
             if (in_array($clean, $aliases, true)) {
                 return $code;
             }
+        }
+
+        if (
+            str_contains($clean, 'quality control')
+            || str_contains($clean, 'quality assurance')
+            || preg_match('/\b(qc|qa)\b/i', $clean)
+        ) {
+            return 'QC';
         }
 
         return strtoupper($clean);
@@ -51,6 +59,11 @@ class MtcApproverService
             if (in_array($clean, $aliases, true)) {
                 return $aliases;
             }
+        }
+
+        $code = $this->normalizeDeptCode($departemen);
+        if ($code !== '' && isset(self::DEPT_ALIAS_GROUPS[$code])) {
+            return array_values(array_unique(array_merge(self::DEPT_ALIAS_GROUPS[$code], [$clean])));
         }
 
         return [$clean];
